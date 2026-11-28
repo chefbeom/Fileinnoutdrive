@@ -421,4 +421,101 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
       vi.useRealTimers();
     }
   });
+
+  it("renders persistent always-visible video controls without auto-hiding native controls inline and disables horizontal file swipe on preview video", async () => {
+    const v1 = {
+      id: "801",
+      name: "touch-video-1.mp4",
+      extension: "mp4",
+      mediaKind: "video",
+      downloadUrl: "/api/file/preview/801",
+      sizeBytes: 12 * 1024 * 1024,
+      sizeLabel: "12 MB",
+      folderPathLabel: "홈 / 영상",
+      durationSeconds: 90,
+    };
+    const v2 = {
+      id: "802",
+      name: "touch-video-2.mp4",
+      extension: "mp4",
+      mediaKind: "video",
+      downloadUrl: "/api/file/preview/802",
+      sizeBytes: 15 * 1024 * 1024,
+      sizeLabel: "15 MB",
+      folderPathLabel: "홈 / 영상",
+      durationSeconds: 120,
+    };
+    storeState.candidateVideoById.set("801", v1);
+    storeState.candidateVideoById.set("802", v2);
+
+    // 1. MediaTheaterModal inline video omits native controls, renders persistent seek bar + mute + fullscreen
+    const theaterWrapper = mount(MediaTheaterModal, {
+      props: { videoId: "801", playlistIds: ["801", "802"] },
+      global: { stubs: { Teleport: true } },
+    });
+    await nextTick();
+
+    const theaterVideo = theaterWrapper.get("video");
+    expect(theaterVideo.attributes("controls")).toBeUndefined();
+    expect(theaterWrapper.find("[data-testid='theater-seek-bar']").exists()).toBe(true);
+    expect(theaterWrapper.find("[data-testid='theater-mute-btn']").exists()).toBe(true);
+    expect(theaterWrapper.find("[data-testid='theater-fullscreen-btn']").exists()).toBe(true);
+    // While initial autoplay is pending, center play overlay must not flash prematurely
+    expect(theaterWrapper.find("[data-testid='theater-center-play']").exists()).toBe(false);
+
+    await theaterVideo.trigger("pause");
+    await nextTick();
+    expect(theaterWrapper.find("[data-testid='theater-center-play']").exists()).toBe(true);
+
+    // Buffered percent updates are integer-quantized to avoid per-packet float re-renders
+    Object.defineProperty(theaterVideo.element, "duration", { value: 90, configurable: true });
+    Object.defineProperty(theaterVideo.element, "buffered", {
+      value: { length: 1, end: () => 12.34 },
+      configurable: true,
+    });
+    await theaterVideo.trigger("progress");
+    await nextTick();
+    expect(theaterWrapper.get("[data-testid='theater-buffered-bar']").attributes("style")).toContain("width: 14%");
+
+    const seekInput = theaterWrapper.get("[data-testid='theater-seek-bar']");
+    await seekInput.setValue("25");
+    await seekInput.trigger("change");
+    await nextTick();
+    expect(Number(theaterWrapper.get("video").element.currentTime)).toBe(25);
+    expect(theaterWrapper.get("[data-testid='theater-time-clock']").text()).toContain("00:25");
+    theaterWrapper.unmount();
+
+    // 2. FilePreviewModal inline video omits native controls, keeps fixed mobile stage height, exposes persistent dock, and blocks accidental swipe switch
+    const previewWrapper = mount(FilePreviewModal, {
+      props: { file: v1, files: [v1, v2] },
+      global: { stubs: { Teleport: true } },
+    });
+    await nextTick();
+
+    const previewStage = previewWrapper.get("[data-testid='preview-video-stage']");
+    expect(previewStage.classes()).toContain("h-[36vh]");
+
+    const previewVideo = previewWrapper.get("video");
+    expect(previewVideo.attributes("controls")).toBeUndefined();
+    expect(previewWrapper.find("[data-testid='preview-video-controls']").exists()).toBe(true);
+    expect(previewWrapper.find("[data-testid='preview-seek-bar']").exists()).toBe(true);
+    expect(previewWrapper.find("[data-testid='preview-mute-btn']").exists()).toBe(true);
+    expect(previewWrapper.find("[data-testid='preview-fullscreen-btn']").exists()).toBe(true);
+
+    const previewSeek = previewWrapper.get("[data-testid='preview-seek-bar']");
+    Object.defineProperty(previewVideo.element, "duration", { value: 90, configurable: true });
+    await previewVideo.trigger("loadedmetadata");
+    await previewSeek.setValue("30");
+    await previewSeek.trigger("change");
+    await nextTick();
+    expect(previewWrapper.get("[data-testid='preview-video-controls']").text()).toContain("00:30");
+    expect(Number(previewWrapper.get("video").element.currentTime)).toBe(30);
+
+    // Horizontal drag inside video stage does not trigger next-file navigation
+    const section = previewWrapper.get("section");
+    await section.trigger("touchstart", { touches: [{ clientX: 250, clientY: 200 }] });
+    await section.trigger("touchend", { touches: [], changedTouches: [{ clientX: 80, clientY: 202 }] });
+    expect(previewWrapper.emitted("select-file")).toBeFalsy();
+    previewWrapper.unmount();
+  });
 });

@@ -245,7 +245,7 @@ class VaultStreamControllerTest {
     }
 
     @Test
-    void capsInlineOpenEndedRangeAtMaxInlineWindowWhileDownloadRemainsUncapped() throws Exception {
+    void streamsFullRemainingRangeForInlineAndDownloadOpenEndedRequests() throws Exception {
         long tenMbPlainSize = 10L * 1024 * 1024;
         FileInfo largeEncryptedVideo = FileInfo.builder()
                 .idx(18L)
@@ -269,7 +269,7 @@ class VaultStreamControllerTest {
 
         String st = secretTokenService.createVaultStreamToken(7L, 18L);
 
-        // Inline open-ended Range: bytes=0- caps at 4 MiB (0..4194303)
+        // Inline open-ended Range: bytes=0- streams full remaining length in 1 MiB chunks without 4 MiB truncation
         MvcResult inlineHead = mockMvc.perform(head("/file/secret/stream/{fileIdx}", 18L)
                         .param("st", st)
                         .header(HttpHeaders.RANGE, "bytes=0-"))
@@ -278,10 +278,10 @@ class VaultStreamControllerTest {
 
         mockMvc.perform(asyncDispatch(inlineHead))
                 .andExpect(status().isPartialContent())
-                .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 0-4194303/" + tenMbPlainSize))
-                .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, 4L * 1024 * 1024));
+                .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 0-" + (tenMbPlainSize - 1L) + "/" + tenMbPlainSize))
+                .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, tenMbPlainSize));
 
-        // Explicit download=1 keeps full remaining length
+        // Explicit download=1 also keeps full remaining length
         MvcResult downloadHead = mockMvc.perform(head("/file/secret/stream/{fileIdx}", 18L)
                         .param("st", st)
                         .param("download", "1")

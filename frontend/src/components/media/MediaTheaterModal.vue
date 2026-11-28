@@ -44,9 +44,14 @@ const mediaPhotoStore = useMediaPhotoStore();
 const videoRef = ref(null);
 const subtitleInputRef = ref(null);
 const isPlaying = ref(false);
+const isAutoplayPending = ref(false);
 const isBuffering = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
+const isNativeFullscreen = ref(false);
+const isScrubbing = ref(false);
+const scrubTime = ref(0);
+const bufferedPercent = ref(0);
 const playbackRate = ref(1.0);
 const isRepeat = ref(false);
 const isMuted = ref(false);
@@ -260,17 +265,24 @@ const scheduleBufferingIndicator = () => {
 };
 
 const playSafely = (el) => {
-  if (!el || typeof el.play !== "function") return;
+  if (!el || typeof el.play !== "function") {
+    isAutoplayPending.value = false;
+    return;
+  }
   try {
     const promise = el.play();
     if (promise && typeof promise.catch === "function") {
       promise.catch(() => {
         isPlaying.value = false;
+        isAutoplayPending.value = false;
         clearBufferingIndicator();
       });
+    } else {
+      isAutoplayPending.value = false;
     }
   } catch {
     isPlaying.value = false;
+    isAutoplayPending.value = false;
     clearBufferingIndicator();
   }
 };
@@ -351,6 +363,7 @@ const onWaiting = () => {
 const onPlaying = () => {
   clearBufferingIndicator();
   isPlaying.value = true;
+  isAutoplayPending.value = false;
   playbackError.value = "";
 };
 
@@ -372,6 +385,13 @@ const restartFromBeginning = () => {
   void loadQueueThumbnails();
 };
 
+const effectiveDuration = computed(() => Math.max(0, Number(duration.value || currentItem.value?.durationSeconds || 0) || 0));
+const displayedTime = computed(() => (isScrubbing.value ? scrubTime.value : currentTime.value));
+const progressPercent = computed(() => {
+  if (effectiveDuration.value <= 0) return 0;
+  return Math.max(0, Math.min(100, (displayedTime.value / effectiveDuration.value) * 100));
+});
+
 const onTimeUpdate = (event) => {
   const el = event?.target || videoRef.value;
   if (!el || !currentItem.value) return;
@@ -379,7 +399,7 @@ const onTimeUpdate = (event) => {
   if (isBuffering.value && rawTime > currentTime.value) {
     clearBufferingIndicator();
   }
-  if (Math.floor(rawTime) !== Math.floor(currentTime.value)) {
+  if (!isScrubbing.value && Math.floor(rawTime) !== Math.floor(currentTime.value)) {
     currentTime.value = rawTime;
   }
   if (el.duration && Number.isFinite(el.duration) && el.duration !== duration.value) {
@@ -397,17 +417,70 @@ const onTimeUpdate = (event) => {
           targetEl.duration || duration.value,
         );
       }
-    }, 3500);
+    }, 15000);
   }
+};
+
+const onVideoProgress = (event) => {
+  const el = event?.target || videoRef.value;
+  if (!el || !el.buffered || el.buffered.length === 0) return;
+  const total = Number(el.duration || effectiveDuration.value || 0);
+  if (total <= 0) return;
+  try {
+    const end = el.buffered.end(el.buffered.length - 1);
+    const nextBuffered = Math.max(0, Math.min(100, Math.round((end / total) * 100)));
+    if (nextBuffered !== bufferedPercent.value) {
+      bufferedPercent.value = nextBuffered;
+    }
+  } catch {
+    // ignore invalid buffered range index
+  }
+};
+
+const onScrubStart = () => {
+  isScrubbing.value = true;
+  scrubTime.value = currentTime.value;
+};
+
+const onScrubInput = (event) => {
+  isScrubbing.value = true;
+  scrubTime.value = Number(event?.target?.value || 0);
+};
+
+const onScrubCommit = (event) => {
+  const nextTime = Math.max(
+    0,
+    Math.min(effectiveDuration.value || Infinity, Number(event?.target?.value ?? scrubTime.value ?? 0)),
+  );
+  isScrubbing.value = false;
+  scrubTime.value = nextTime;
+  currentTime.value = nextTime;
+  if (videoRef.value) {
+    videoRef.value.currentTime = nextTime;
+  }
+};
+
+const syncNativeFullscreen = () => {
+  if (typeof document === "undefined") {
+    isNativeFullscreen.value = false;
+    return;
+  }
+  isNativeFullscreen.value = Boolean(
+    document.fullscreenElement ||
+    document.webkitFullscreenElement ||
+    videoRef.value?.webkitDisplayingFullscreen,
+  );
 };
 
 const onPlay = () => {
   isPlaying.value = true;
+  isAutoplayPending.value = false;
   clearBufferingIndicator();
 };
 
 const onPause = () => {
   isPlaying.value = false;
+  isAutoplayPending.value = false;
   clearBufferingIndicator();
   if (currentItem.value && videoRef.value) {
     mediaPhotoStore.recordWatchProgress(
@@ -420,6 +493,7 @@ const onPause = () => {
 
 const onEnded = () => {
   isPlaying.value = false;
+  isAutoplayPending.value = false;
   clearBufferingIndicator();
   if (currentItem.value) {
     mediaPhotoStore.markVideoCompleted(currentItem.value.id);
@@ -442,6 +516,7 @@ const onVideoError = async (event) => {
     return;
   }
   isPlaying.value = false;
+  isAutoplayPending.value = false;
   clearBufferingIndicator();
   releaseTheaterThumbnailPriority();
   if (isEncryptedVaultFile(currentItem.value) && !hasRetriedStreamToken.value) {
@@ -727,7 +802,12 @@ watch(
 
     if (isDifferentVideo) {
       isPlaying.value = false;
+      isAutoplayPending.value = Boolean(currentItem.value && !isImageItem.value);
       clearBufferingIndicator();
+      isScrubbing.value = false;
+      scrubTime.value = 0;
+      bufferedPercent.value = 0;
+      isNativeFullscreen.value = false;
       pendingResumeTime.value = null;
       refreshedStreamUrl.value = "";
       lockedStreamUrl.value = currentItem.value ? resolveFilePlaybackUrl(currentItem.value) : "";
@@ -744,6 +824,7 @@ watch(
     if (newId != null && currentItem.value) {
       lockBodyScroll();
       if (isDifferentVideo && !isImageItem.value) {
+        isAutoplayPending.value = true;
         scheduleBufferingIndicator();
       }
       if (oldId != null) {
@@ -754,7 +835,11 @@ watch(
         historyManager.open(newId);
       }
     } else {
+      isAutoplayPending.value = false;
       clearBufferingIndicator();
+      isScrubbing.value = false;
+      bufferedPercent.value = 0;
+      isNativeFullscreen.value = false;
       lockedStreamUrl.value = "";
       unlockBodyScroll();
       historyManager.destroy();
@@ -774,12 +859,16 @@ watch(
 
 onMounted(() => {
   window.addEventListener("keydown", handleKeydown);
+  document.addEventListener("fullscreenchange", syncNativeFullscreen);
+  document.addEventListener("webkitfullscreenchange", syncNativeFullscreen);
 });
 
 onBeforeUnmount(() => {
   releaseTheaterThumbnailPriority();
   unlockBodyScroll();
   window.removeEventListener("keydown", handleKeydown);
+  document.removeEventListener("fullscreenchange", syncNativeFullscreen);
+  document.removeEventListener("webkitfullscreenchange", syncNativeFullscreen);
   if (progressThrottleTimer) clearTimeout(progressThrottleTimer);
   if (resumeToastTimer) clearTimeout(resumeToastTimer);
   clearBufferingIndicator();
@@ -923,7 +1012,7 @@ onBeforeUnmount(() => {
         <!-- Left/Center: Video / Image Stage -->
         <section
           class="relative flex min-h-0 w-full flex-col items-center justify-center bg-black p-2 sm:p-4 lg:flex-1"
-          :class="isMobileSidebarOpen ? 'max-h-[45dvh] shrink-0 lg:max-h-none' : 'flex-1'"
+          :class="isMobileSidebarOpen ? 'max-h-[45vh] shrink-0 lg:max-h-none' : 'flex-1'"
           @touchstart.passive="onImageStageTouchStart"
           @touchend.passive="onImageStageTouchEnd"
         >
@@ -1037,14 +1126,17 @@ onBeforeUnmount(() => {
               ref="videoRef"
               :key="`${currentItem.id}:${streamRetryCount}:${refreshedStreamUrl}`"
               :src="streamUrl"
-              controls
+              :controls="isNativeFullscreen"
               playsinline
               webkit-playsinline
               preload="auto"
-              class="max-h-full max-w-full w-full h-full bg-black object-contain shadow-2xl [transform:translateZ(0)]"
+              class="max-h-full max-w-full w-full h-full bg-black object-contain shadow-2xl [transform:translateZ(0)] cursor-pointer"
+              @click="togglePlayPause"
+              @dblclick="toggleFullscreen"
               @loadedmetadata="onLoadedMetadata"
               @loadeddata="onCanPlay"
               @canplay="onCanPlay"
+              @progress="onVideoProgress"
               @waiting="onWaiting"
               @playing="onPlaying"
               @emptied="onEmptied"
@@ -1052,6 +1144,8 @@ onBeforeUnmount(() => {
               @play="onPlay"
               @pause="onPause"
               @ended="onEnded"
+              @webkitbeginfullscreen="isNativeFullscreen = true"
+              @webkitendfullscreen="isNativeFullscreen = false"
               @error="onVideoError"
             >
               <track
@@ -1064,6 +1158,20 @@ onBeforeUnmount(() => {
               />
             </video>
 
+            <!-- Large Center Tap-to-Play Overlay when Paused -->
+            <button
+              v-if="!isPlaying && !isAutoplayPending && !isBuffering && !isScrubbing && !playbackError"
+              type="button"
+              data-testid="theater-center-play"
+              aria-label="영상 재생"
+              class="absolute inset-0 z-10 flex items-center justify-center"
+              @click.stop="togglePlayPause"
+            >
+              <span class="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500">
+                <i class="fa-solid fa-play ml-1 text-2xl"></i>
+              </span>
+            </button>
+
             <div
               v-if="isBuffering && !playbackError"
               data-testid="theater-buffering-indicator"
@@ -1075,139 +1183,204 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <!-- Custom Quick Controls Bar Under Player -->
+          <!-- Always-Visible Persistent Playback Dock Under Player -->
           <div
             v-if="!playbackError && !isImageItem"
-            class="mt-2 flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:flex-wrap [transform:translateZ(0)] isolate"
+            class="mt-2 flex w-full max-w-6xl shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-2.5 text-xs [transform:translateZ(0)] isolate"
+            @touchstart.stop
+            @touchend.stop
           >
-            <div class="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
-                :disabled="!hasPrevItem"
-                title="이전 콘텐츠"
-                @click="playPlaylistIndex(currentIndex - 1)"
-              >
-                <i class="fa-solid fa-backward-step"></i>
-                <span class="hidden sm:inline">이전</span>
-              </button>
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700"
-                title="10초 뒤로 (← / J)"
-                @click="seekBy(-10)"
-              >
-                <i class="fa-solid fa-rotate-left"></i>
-                <span>-10초</span>
-              </button>
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 sm:px-3.5 py-1.5 font-extrabold text-white transition hover:bg-blue-500"
-                title="재생/일시정지 (Space / K)"
-                @click="togglePlayPause"
-              >
-                <i :class="isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
-                <span>{{ isPlaying ? "일시정지" : "재생" }}</span>
-              </button>
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700"
-                title="10초 앞으로 (→ / L)"
-                @click="seekBy(10)"
-              >
-                <span>+10초</span>
-                <i class="fa-solid fa-rotate-right"></i>
-              </button>
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
-                :disabled="!hasNextItem"
-                title="다음 콘텐츠"
-                @click="playPlaylistIndex(currentIndex + 1)"
-              >
-                <span class="hidden sm:inline">다음</span>
-                <i class="fa-solid fa-forward-step"></i>
-              </button>
+            <!-- Wide Touch-Friendly Seek Bar -->
+            <div class="flex items-center gap-2.5">
+              <div class="relative flex h-9 flex-1 items-center">
+                <div class="pointer-events-none relative h-2 w-full overflow-hidden rounded-full bg-slate-700/80">
+                  <div
+                    data-testid="theater-buffered-bar"
+                    class="absolute inset-y-0 left-0 bg-slate-500/60"
+                    :style="{ width: `${bufferedPercent}%` }"
+                  ></div>
+                  <div
+                    class="absolute inset-y-0 left-0 bg-blue-500"
+                    :style="{ width: `${progressPercent}%` }"
+                  ></div>
+                </div>
+                <input
+                  type="range"
+                  data-testid="theater-seek-bar"
+                  aria-label="재생 위치 탐색"
+                  min="0"
+                  :max="effectiveDuration || 1"
+                  step="0.5"
+                  :value="displayedTime"
+                  :disabled="effectiveDuration <= 0"
+                  class="persistent-video-range absolute inset-0 h-full w-full cursor-pointer"
+                  @pointerdown="onScrubStart"
+                  @pointercancel="isScrubbing = false"
+                  @input="onScrubInput"
+                  @change="onScrubCommit"
+                />
+              </div>
 
               <span
                 data-testid="theater-time-clock"
-                class="ml-1 whitespace-nowrap font-mono tabular-nums text-[11px] font-bold text-slate-300"
+                class="shrink-0 whitespace-nowrap font-mono tabular-nums text-[11px] font-bold text-slate-300"
               >
-                {{ formatDurationClock(currentTime) }} / {{ formatDurationClock(duration || currentItem.durationSeconds) }}
+                {{ formatDurationClock(displayedTime) }} / {{ formatDurationClock(effectiveDuration) }}
               </span>
             </div>
 
-            <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <!-- Playback Speed -->
-              <div class="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
-                <span class="hidden sm:inline text-[11px] text-slate-400">배속</span>
-                <select
-                  :value="playbackRate"
-                  class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
-                  @change="setPlaybackSpeed(Number($event.target.value))"
+            <!-- Controls Row (large touch targets, never auto-hides) -->
+            <div class="flex items-center justify-between gap-2 overflow-x-auto sm:flex-wrap">
+              <div class="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700 disabled:opacity-40"
+                  :disabled="!hasPrevItem"
+                  title="이전 콘텐츠"
+                  @click="playPlaylistIndex(currentIndex - 1)"
                 >
-                  <option
-                    v-for="rate in playbackRateOptions"
-                    :key="rate"
-                    :value="rate"
-                    class="bg-slate-900 text-white"
-                  >
-                    {{ rate }}x
-                  </option>
-                </select>
+                  <i class="fa-solid fa-backward-step"></i>
+                  <span class="hidden sm:inline">이전</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                  title="10초 뒤로 (← / J)"
+                  @click="seekBy(-10)"
+                >
+                  <i class="fa-solid fa-rotate-left"></i>
+                  <span>-10초</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="theater-play-pause-btn"
+                  class="inline-flex min-h-[38px] min-w-[84px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 font-extrabold text-white transition-colors hover:bg-blue-500"
+                  title="재생/일시정지 (Space / K)"
+                  @click="togglePlayPause"
+                >
+                  <i :class="isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
+                  <span>{{ isPlaying ? "일시정지" : "재생" }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                  title="10초 앞으로 (→ / L)"
+                  @click="seekBy(10)"
+                >
+                  <span>+10초</span>
+                  <i class="fa-solid fa-rotate-right"></i>
+                </button>
+
+                <button
+                  type="button"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700 disabled:opacity-40"
+                  :disabled="!hasNextItem"
+                  title="다음 콘텐츠"
+                  @click="playPlaylistIndex(currentIndex + 1)"
+                >
+                  <span class="hidden sm:inline">다음</span>
+                  <i class="fa-solid fa-forward-step"></i>
+                </button>
               </div>
 
-              <!-- Repeat Toggle -->
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl border px-2 sm:px-2.5 py-1.5 font-bold transition"
-                :class="isRepeat
-                  ? 'border-blue-500/50 bg-blue-500/20 text-blue-300'
-                  : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'"
-                title="현재 동영상 반복 재생"
-                @click="isRepeat = !isRepeat"
-              >
-                <i class="fa-solid fa-repeat"></i>
-                <span class="hidden md:inline">반복</span>
-              </button>
+              <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <!-- Mute Toggle -->
+                <button
+                  type="button"
+                  data-testid="theater-mute-btn"
+                  class="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                  :class="isMuted
+                    ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                    : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'"
+                  title="음소거 (M)"
+                  aria-label="음소거"
+                  @click="toggleMute"
+                >
+                  <i :class="isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"></i>
+                </button>
 
-              <!-- Auto-Next Toggle -->
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl border px-2 sm:px-2.5 py-1.5 font-bold transition"
-                :class="mediaPhotoStore.preferences.autoPlayNext
-                  ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
-                  : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'"
-                title="다음 동영상 자동 연속 재생"
-                @click="mediaPhotoStore.updatePreferences({ autoPlayNext: !mediaPhotoStore.preferences.autoPlayNext })"
-              >
-                <i class="fa-solid fa-forward"></i>
-                <span class="hidden md:inline">연속 재생</span>
-              </button>
+                <!-- Playback Speed -->
+                <div class="flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
+                  <span class="hidden sm:inline text-[11px] text-slate-400">배속</span>
+                  <select
+                    :value="playbackRate"
+                    class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
+                    @change="setPlaybackSpeed(Number($event.target.value))"
+                  >
+                    <option
+                      v-for="rate in playbackRateOptions"
+                      :key="rate"
+                      :value="rate"
+                      class="bg-slate-900 text-white"
+                    >
+                      {{ rate }}x
+                    </option>
+                  </select>
+                </div>
 
-              <!-- Subtitle Loader -->
-              <input
-                ref="subtitleInputRef"
-                type="file"
-                accept=".srt,.vtt"
-                class="hidden"
-                @change="handleLocalSubtitleSelect"
-              />
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700"
-                title="자막 파일(.srt, .vtt) 불러오기"
-                @click="subtitleInputRef?.click()"
-              >
-                <i class="fa-regular fa-closed-captioning"></i>
-                <span class="hidden md:inline">
-                  {{ availableSubtitleTracks.length > 0 ? `자막 (${availableSubtitleTracks.length})` : "자막 추가" }}
-                </span>
-              </button>
+                <!-- Repeat Toggle -->
+                <button
+                  type="button"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                  :class="isRepeat
+                    ? 'border-blue-500/50 bg-blue-500/20 text-blue-300'
+                    : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'"
+                  title="현재 동영상 반복 재생"
+                  @click="isRepeat = !isRepeat"
+                >
+                  <i class="fa-solid fa-repeat"></i>
+                  <span class="hidden md:inline">반복</span>
+                </button>
+
+                <!-- Auto-Next Toggle -->
+                <button
+                  type="button"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                  :class="mediaPhotoStore.preferences.autoPlayNext
+                    ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
+                    : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'"
+                  title="다음 동영상 자동 연속 재생"
+                  @click="mediaPhotoStore.updatePreferences({ autoPlayNext: !mediaPhotoStore.preferences.autoPlayNext })"
+                >
+                  <i class="fa-solid fa-forward"></i>
+                  <span class="hidden md:inline">연속 재생</span>
+                </button>
+
+                <!-- Subtitle Loader -->
+                <input
+                  ref="subtitleInputRef"
+                  type="file"
+                  accept=".srt,.vtt"
+                  class="hidden"
+                  @change="handleLocalSubtitleSelect"
+                />
+                <button
+                  type="button"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                  title="자막 파일(.srt, .vtt) 불러오기"
+                  @click="subtitleInputRef?.click()"
+                >
+                  <i class="fa-regular fa-closed-captioning"></i>
+                  <span class="hidden md:inline">
+                    {{ availableSubtitleTracks.length > 0 ? `자막 (${availableSubtitleTracks.length})` : "자막 추가" }}
+                  </span>
+                </button>
+
+                <!-- Fullscreen Toggle -->
+                <button
+                  type="button"
+                  data-testid="theater-fullscreen-btn"
+                  class="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                  title="전체화면 (F)"
+                  aria-label="전체화면"
+                  @click="toggleFullscreen"
+                >
+                  <i :class="isNativeFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1243,7 +1416,7 @@ onBeforeUnmount(() => {
         <!-- Right Sidebar: Playlist Queue / File Info / Collections -->
         <aside
           class="w-full min-h-0 flex-1 flex-col border-t border-slate-800 bg-slate-900/95 lg:w-[360px] lg:flex-none lg:border-l lg:border-t-0"
-          :class="isMobileSidebarOpen ? 'flex max-h-[48dvh] lg:max-h-none' : 'hidden lg:flex'"
+          :class="isMobileSidebarOpen ? 'flex max-h-[48vh] lg:max-h-none' : 'hidden lg:flex'"
         >
           <!-- Sidebar Tabs -->
           <div class="grid grid-cols-3 border-b border-slate-800 p-1.5 text-xs font-bold shrink-0">
@@ -1446,3 +1619,43 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
 </template>
+<style scoped>
+.persistent-video-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  margin: 0;
+  touch-action: pan-x;
+}
+
+.persistent-video-range::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  background: transparent;
+}
+
+.persistent-video-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.15rem;
+  width: 1.15rem;
+  margin-top: -0.325rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.persistent-video-range::-moz-range-track {
+  height: 0.5rem;
+  background: transparent;
+}
+
+.persistent-video-range::-moz-range-thumb {
+  height: 1.15rem;
+  width: 1.15rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+</style>

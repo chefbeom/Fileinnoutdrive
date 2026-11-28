@@ -47,6 +47,16 @@ const mediaPhotoStore = useMediaPhotoStore();
 
 const videoPreviewRef = ref(null);
 const audioPreviewRef = ref(null);
+const isVideoPlaying = ref(false);
+const videoCurrentTime = ref(0);
+const videoDuration = ref(0);
+const isVideoMuted = ref(false);
+const videoPlaybackRate = ref(1.0);
+const isVideoScrubbing = ref(false);
+const videoScrubTime = ref(0);
+const videoBufferedPercent = ref(0);
+const isVideoNativeFullscreen = ref(false);
+const videoSpeedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 let isVideoPrioritySuspended = false;
 let videoPriorityReleaseTimer = null;
 
@@ -252,6 +262,152 @@ const handlePreviewAssetError = async (event) => {
         : "미디어를 재생하지 못했습니다.";
 };
 
+const videoDisplayedTime = computed(() => (isVideoScrubbing.value ? videoScrubTime.value : videoCurrentTime.value));
+const videoProgressPercent = computed(() => {
+  if (videoDuration.value <= 0) return 0;
+  return Math.max(0, Math.min(100, (videoDisplayedTime.value / videoDuration.value) * 100));
+});
+
+const formatVideoClock = (seconds) => {
+  const total = Math.max(0, Math.floor(Number(seconds || 0)));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+};
+
+const onVideoLoadedMetadata = (event) => {
+  const el = event?.target || videoPreviewRef.value;
+  if (el && Number.isFinite(el.duration) && el.duration > 0) {
+    videoDuration.value = el.duration;
+  }
+  onMediaReady();
+};
+
+const onVideoTimeUpdate = (event) => {
+  const el = event?.target || videoPreviewRef.value;
+  if (!el) return;
+  const raw = Number(el.currentTime || 0);
+  if (!isVideoScrubbing.value && Math.floor(raw) !== Math.floor(videoCurrentTime.value)) {
+    videoCurrentTime.value = raw;
+  }
+  if (Number.isFinite(el.duration) && el.duration > 0 && el.duration !== videoDuration.value) {
+    videoDuration.value = el.duration;
+  }
+};
+
+const onVideoProgress = (event) => {
+  const el = event?.target || videoPreviewRef.value;
+  if (!el || !el.buffered || el.buffered.length === 0) return;
+  const total = Number(el.duration || videoDuration.value || 0);
+  if (total <= 0) return;
+  try {
+    const end = el.buffered.end(el.buffered.length - 1);
+    const nextBuffered = Math.max(0, Math.min(100, Math.round((end / total) * 100)));
+    if (nextBuffered !== videoBufferedPercent.value) {
+      videoBufferedPercent.value = nextBuffered;
+    }
+  } catch {
+    // ignore buffered range error
+  }
+};
+
+const onVideoScrubStart = () => {
+  isVideoScrubbing.value = true;
+  videoScrubTime.value = videoCurrentTime.value;
+};
+
+const onVideoScrubInput = (event) => {
+  isVideoScrubbing.value = true;
+  videoScrubTime.value = Number(event?.target?.value || 0);
+};
+
+const onVideoScrubCommit = (event) => {
+  const nextTime = Math.max(
+    0,
+    Math.min(videoDuration.value || Infinity, Number(event?.target?.value ?? videoScrubTime.value ?? 0)),
+  );
+  isVideoScrubbing.value = false;
+  videoScrubTime.value = nextTime;
+  videoCurrentTime.value = nextTime;
+  if (videoPreviewRef.value) {
+    videoPreviewRef.value.currentTime = nextTime;
+  }
+};
+
+const togglePreviewPlayPause = () => {
+  const el = videoPreviewRef.value;
+  if (!el) return;
+  if (el.paused) {
+    if (typeof el.play === "function") {
+      const p = el.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          isVideoPlaying.value = false;
+        });
+      }
+    }
+  } else if (typeof el.pause === "function") {
+    el.pause();
+  }
+};
+
+const seekPreviewBy = (deltaSeconds) => {
+  const el = videoPreviewRef.value;
+  if (!el) return;
+  const maxTime = Number(el.duration || videoDuration.value || 0);
+  const nextTime = Math.max(0, Math.min(maxTime || Infinity, (el.currentTime || 0) + deltaSeconds));
+  el.currentTime = nextTime;
+  videoCurrentTime.value = nextTime;
+};
+
+const togglePreviewMute = () => {
+  const el = videoPreviewRef.value;
+  if (!el) return;
+  el.muted = !el.muted;
+  isVideoMuted.value = Boolean(el.muted);
+};
+
+const setPreviewSpeed = (rate) => {
+  videoPlaybackRate.value = rate;
+  if (videoPreviewRef.value) {
+    videoPreviewRef.value.playbackRate = rate;
+  }
+};
+
+const syncPreviewFullscreen = () => {
+  if (typeof document === "undefined") {
+    isVideoNativeFullscreen.value = false;
+    return;
+  }
+  isVideoNativeFullscreen.value = Boolean(
+    document.fullscreenElement ||
+    document.webkitFullscreenElement ||
+    videoPreviewRef.value?.webkitDisplayingFullscreen,
+  );
+};
+
+const togglePreviewFullscreen = () => {
+  const el = videoPreviewRef.value;
+  if (!el) return;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  } else if (el.requestFullscreen) {
+    el.requestFullscreen().catch(() => {});
+  } else if (el.webkitEnterFullscreen) {
+    el.webkitEnterFullscreen();
+  } else if (el.webkitRequestFullscreen) {
+    el.webkitRequestFullscreen();
+  }
+};
+
 const retryMediaLoad = async () => {
   if (!props.file) return;
   mediaLoadError.value = "";
@@ -398,7 +554,7 @@ const onStageTouchEnd = (event) => {
     if ((event?.touches?.length || 0) === 0) stageTouchMulti = false;
     return;
   }
-  if (event?.changedTouches?.length === 1 && previewKind.value !== "pdf") {
+  if (event?.changedTouches?.length === 1 && previewKind.value !== "pdf" && previewKind.value !== "video") {
     const deltaX = event.changedTouches[0].clientX - stageTouchStartX;
     const deltaY = event.changedTouches[0].clientY - stageTouchStartY;
     if (Math.abs(deltaX) > 52 && Math.abs(deltaX) > Math.abs(deltaY) * 1.4) {
@@ -509,6 +665,15 @@ watch(
       hasRetriedStreamToken.value = false;
       mediaLoadError.value = "";
       mediaRetryCount.value = 0;
+      isVideoPlaying.value = false;
+      videoCurrentTime.value = 0;
+      videoDuration.value = Number(file?.durationSeconds || 0) || 0;
+      isVideoScrubbing.value = false;
+      videoScrubTime.value = 0;
+      videoBufferedPercent.value = 0;
+      isVideoNativeFullscreen.value = false;
+      isVideoMuted.value = false;
+      videoPlaybackRate.value = 1.0;
     } else if (file && !lockedPreviewUrl.value) {
       lockedPreviewUrl.value = resolveFilePlaybackUrl(file);
     }
@@ -539,6 +704,13 @@ watch(
       isMediaLoading.value = false;
       mediaLoadError.value = "";
       lockedPreviewUrl.value = "";
+      isVideoPlaying.value = false;
+      videoCurrentTime.value = 0;
+      videoDuration.value = Number(file?.durationSeconds || 0) || 0;
+      isVideoScrubbing.value = false;
+      videoScrubTime.value = 0;
+      videoBufferedPercent.value = 0;
+      isVideoNativeFullscreen.value = false;
       releaseVideoThumbnailPriority();
       unlockBodyScroll();
       historyManager.destroy();
@@ -549,8 +721,17 @@ watch(
   { immediate: true },
 );
 
+if (typeof document !== "undefined") {
+  document.addEventListener("fullscreenchange", syncPreviewFullscreen);
+  document.addEventListener("webkitfullscreenchange", syncPreviewFullscreen);
+}
+
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handlePreviewKeydown);
+  if (typeof document !== "undefined") {
+    document.removeEventListener("fullscreenchange", syncPreviewFullscreen);
+    document.removeEventListener("webkitfullscreenchange", syncPreviewFullscreen);
+  }
   onBeforeCloseTeardown();
   unlockBodyScroll();
   historyManager.destroy();
@@ -700,35 +881,176 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <template v-else-if="previewKind === 'image' && previewUrl">
-              <img
-                :key="previewMediaKey"
-                :src="previewUrl"
-                :alt="file.name"
-                class="max-h-[44dvh] sm:max-h-[50dvh] max-w-full rounded-2xl object-contain lg:max-h-full"
-                @load="onMediaReady"
-                @error="handlePreviewAssetError"
-              />
-            </template>
+            <img
+              v-else-if="previewKind === 'image' && previewUrl"
+              :key="previewMediaKey"
+              :src="previewUrl"
+              :alt="file.name"
+              class="max-h-[44vh] sm:max-h-[50vh] max-w-full rounded-2xl object-contain lg:max-h-full"
+              @load="onMediaReady"
+              @error="handlePreviewAssetError"
+            />
 
-            <template v-else-if="previewKind === 'video' && previewUrl">
-              <video
-                ref="videoPreviewRef"
-                :key="previewMediaKey"
-                :src="previewUrl"
-                controls
-                playsinline
-                webkit-playsinline
-                preload="metadata"
-                class="max-h-[44dvh] sm:max-h-[50dvh] max-w-full rounded-2xl bg-black [transform:translateZ(0)] lg:max-h-full"
-                @loadedmetadata="onMediaReady"
-                @loadeddata="onMediaReady"
-                @canplay="onMediaReady"
-                @playing="onMediaReady"
-                @play="onMediaReady"
-                @error="handlePreviewAssetError"
-              ></video>
-            </template>
+            <div
+              v-else-if="previewKind === 'video' && previewUrl"
+              class="flex w-full flex-col items-center gap-2 lg:h-full lg:min-h-0"
+            >
+              <div
+                data-testid="preview-video-stage"
+                class="relative flex h-[36vh] sm:h-[44vh] w-full items-center justify-center overflow-hidden rounded-2xl bg-black lg:h-full lg:min-h-0 lg:flex-1 isolate [transform:translateZ(0)]"
+              >
+                <video
+                  ref="videoPreviewRef"
+                  :key="previewMediaKey"
+                  :src="previewUrl"
+                  :controls="isVideoNativeFullscreen"
+                  playsinline
+                  webkit-playsinline
+                  preload="metadata"
+                  class="h-full w-full rounded-2xl bg-black object-contain [transform:translateZ(0)] cursor-pointer"
+                  @click="togglePreviewPlayPause"
+                  @dblclick="togglePreviewFullscreen"
+                  @loadedmetadata="onVideoLoadedMetadata"
+                  @loadeddata="onMediaReady"
+                  @canplay="onMediaReady"
+                  @progress="onVideoProgress"
+                  @playing="isVideoPlaying = true; onMediaReady()"
+                  @play="isVideoPlaying = true; onMediaReady()"
+                  @pause="isVideoPlaying = false"
+                  @ended="isVideoPlaying = false"
+                  @timeupdate="onVideoTimeUpdate"
+                  @webkitbeginfullscreen="isVideoNativeFullscreen = true"
+                  @webkitendfullscreen="isVideoNativeFullscreen = false"
+                  @error="handlePreviewAssetError"
+                ></video>
+
+                <button
+                  v-if="!isVideoPlaying && !isMediaLoading && !isVideoScrubbing && !mediaLoadError"
+                  type="button"
+                  data-testid="preview-center-play"
+                  aria-label="영상 재생"
+                  class="absolute inset-0 z-10 flex items-center justify-center"
+                  @click.stop="togglePreviewPlayPause"
+                >
+                  <span class="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500">
+                    <i class="fa-solid fa-play ml-0.5 text-xl"></i>
+                  </span>
+                </button>
+              </div>
+
+              <!-- Persistent Always-Visible Touch Video Controls Dock -->
+              <div
+                data-testid="preview-video-controls"
+                class="flex w-full shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-100 [transform:translateZ(0)] isolate"
+                @touchstart.stop
+                @touchend.stop
+              >
+                <div class="flex items-center gap-2.5">
+                  <div class="relative flex h-9 flex-1 items-center">
+                    <div class="pointer-events-none relative h-2 w-full overflow-hidden rounded-full bg-slate-700/80">
+                      <div
+                        class="absolute inset-y-0 left-0 bg-slate-500/60"
+                        :style="{ width: `${videoBufferedPercent}%` }"
+                      ></div>
+                      <div
+                        class="absolute inset-y-0 left-0 bg-blue-500"
+                        :style="{ width: `${videoProgressPercent}%` }"
+                      ></div>
+                    </div>
+                    <input
+                      type="range"
+                      data-testid="preview-seek-bar"
+                      aria-label="영상 탐색"
+                      min="0"
+                      :max="videoDuration || 1"
+                      step="0.5"
+                      :value="videoDisplayedTime"
+                      :disabled="videoDuration <= 0"
+                      class="persistent-video-range absolute inset-0 h-full w-full cursor-pointer"
+                      @pointerdown="onVideoScrubStart"
+                      @pointercancel="isVideoScrubbing = false"
+                      @input="onVideoScrubInput"
+                      @change="onVideoScrubCommit"
+                    />
+                  </div>
+                  <span class="shrink-0 whitespace-nowrap font-mono tabular-nums text-[11px] font-bold text-slate-300">
+                    {{ formatVideoClock(videoDisplayedTime) }} / {{ formatVideoClock(videoDuration) }}
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between gap-1.5 overflow-x-auto sm:flex-wrap">
+                  <div class="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="preview-play-pause-btn"
+                      class="inline-flex min-h-[38px] min-w-[82px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 font-extrabold text-white transition-colors hover:bg-blue-500"
+                      @click="togglePreviewPlayPause"
+                    >
+                      <i :class="isVideoPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
+                      <span>{{ isVideoPlaying ? "일시정지" : "재생" }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                      @click="seekPreviewBy(-10)"
+                    >
+                      <i class="fa-solid fa-rotate-left"></i>
+                      <span>-10초</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                      @click="seekPreviewBy(10)"
+                    >
+                      <span>+10초</span>
+                      <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+                  </div>
+
+                  <div class="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="preview-mute-btn"
+                      class="inline-flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                      :class="isVideoMuted
+                        ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                        : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'"
+                      aria-label="음소거"
+                      @click="togglePreviewMute"
+                    >
+                      <i :class="isVideoMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"></i>
+                    </button>
+
+                    <div class="flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
+                      <select
+                        :value="videoPlaybackRate"
+                        class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
+                        @change="setPreviewSpeed(Number($event.target.value))"
+                      >
+                        <option
+                          v-for="rate in videoSpeedOptions"
+                          :key="rate"
+                          :value="rate"
+                          class="bg-slate-900 text-white"
+                        >
+                          {{ rate }}x
+                        </option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      data-testid="preview-fullscreen-btn"
+                      class="inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                      aria-label="전체화면"
+                      @click="togglePreviewFullscreen"
+                    >
+                      <i :class="isVideoNativeFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <audio
               v-else-if="previewKind === 'audio' && previewUrl"
@@ -739,9 +1061,9 @@ onBeforeUnmount(() => {
               class="w-full max-w-xl px-2"
               @error="handlePreviewAssetError"
             ></audio>
-            <iframe v-else-if="previewKind === 'pdf' && previewUrl" :src="previewUrl" class="h-[46dvh] sm:h-[55dvh] w-full rounded-2xl bg-white lg:h-full" title="PDF 미리보기"></iframe>
+            <iframe v-else-if="previewKind === 'pdf' && previewUrl" :src="previewUrl" class="h-[46vh] sm:h-[55vh] w-full rounded-2xl bg-white lg:h-full" title="PDF 미리보기"></iframe>
 
-            <div v-else-if="previewKind === 'text'" class="flex h-[44dvh] sm:h-[52dvh] w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 lg:h-full">
+            <div v-else-if="previewKind === 'text'" class="flex h-[44vh] sm:h-[52vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 lg:h-full">
               <div v-if="isTextPreviewLoading" class="flex h-full items-center justify-center text-sm text-slate-300">텍스트 미리보기를 불러오는 중입니다.</div>
               <div v-else-if="textPreviewError" class="flex h-full items-center justify-center px-6 text-center text-sm text-rose-300">{{ textPreviewError }}</div>
               <div v-else class="flex h-full min-h-0 flex-col">
@@ -1026,5 +1348,44 @@ onBeforeUnmount(() => {
 
 .status-pill--encrypted .status-pill__icon {
   background: rgba(79, 70, 229, 0.14);
+}
+
+.persistent-video-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  margin: 0;
+  touch-action: pan-x;
+}
+
+.persistent-video-range::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  background: transparent;
+}
+
+.persistent-video-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.15rem;
+  width: 1.15rem;
+  margin-top: -0.325rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.persistent-video-range::-moz-range-track {
+  height: 0.5rem;
+  background: transparent;
+}
+
+.persistent-video-range::-moz-range-thumb {
+  height: 1.15rem;
+  width: 1.15rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 </style>
