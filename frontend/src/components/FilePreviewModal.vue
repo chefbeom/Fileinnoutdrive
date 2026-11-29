@@ -71,6 +71,7 @@ const FULLSCREEN_CONTROLS_HIDE_MS = 3000;
 let previewFullscreenHideTimer = null;
 let previewStageOverlayTimer = null;
 let lastPreviewTouchTs = 0;
+let hasVideoScrubChanged = false;
 const videoSpeedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 let isVideoPrioritySuspended = false;
 let videoPriorityReleaseTimer = null;
@@ -245,6 +246,10 @@ const canManageVersions = computed(() => Boolean(
 const onMediaReady = () => {
   isMediaLoading.value = false;
   mediaLoadError.value = "";
+  const el = videoPreviewRef.value;
+  if (el && Number.isFinite(el.duration) && el.duration > 0) {
+    videoDuration.value = el.duration;
+  }
   releaseVideoThumbnailPriority();
 };
 
@@ -333,7 +338,7 @@ const onVideoTimeUpdate = (event) => {
     schedulePreviewFullscreenHide();
   }
   const raw = Number(el.currentTime || 0);
-  if (!isVideoScrubbing.value && Math.floor(raw) !== Math.floor(videoCurrentTime.value)) {
+  if (!isVideoScrubbing.value && !el.seeking && Math.floor(raw) !== Math.floor(videoCurrentTime.value)) {
     videoCurrentTime.value = raw;
   }
   if (Number.isFinite(el.duration) && el.duration > 0 && el.duration !== videoDuration.value) {
@@ -477,8 +482,25 @@ const onPreviewSelectBlur = () => {
   schedulePreviewFullscreenHide();
 };
 
+const commitPreviewScrub = (rawValue) => {
+  const maxTime = Number(videoPreviewRef.value?.duration || videoDuration.value || 0);
+  const nextTime = Math.max(
+    0,
+    Math.min(maxTime > 0 ? maxTime : Infinity, Number(rawValue ?? videoScrubTime.value ?? 0)),
+  );
+  isVideoScrubbing.value = false;
+  hasVideoScrubChanged = false;
+  videoScrubTime.value = nextTime;
+  videoCurrentTime.value = nextTime;
+  if (videoPreviewRef.value && Math.abs((videoPreviewRef.value.currentTime || 0) - nextTime) > 0.15) {
+    videoPreviewRef.value.currentTime = nextTime;
+  }
+  revealPreviewFullscreenControls();
+};
+
 const onVideoScrubStart = () => {
   isVideoScrubbing.value = true;
+  hasVideoScrubChanged = false;
   videoScrubTime.value = videoCurrentTime.value;
   clearPreviewFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
@@ -486,28 +508,31 @@ const onVideoScrubStart = () => {
 
 const onVideoScrubInput = (event) => {
   isVideoScrubbing.value = true;
-  videoScrubTime.value = Number(event?.target?.value || 0);
+  hasVideoScrubChanged = true;
+  videoScrubTime.value = Number(event?.target?.value ?? 0);
   clearPreviewFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
 };
 
-const onVideoScrubEnd = () => {
+const onVideoScrubEnd = (event) => {
+  if (!isVideoScrubbing.value) {
+    schedulePreviewFullscreenHide();
+    return;
+  }
+  if (hasVideoScrubChanged) {
+    commitPreviewScrub(videoScrubTime.value);
+    return;
+  }
+  if (event?.target?.value != null && Math.abs(Number(event.target.value) - videoCurrentTime.value) > 0.25) {
+    commitPreviewScrub(event.target.value);
+    return;
+  }
   isVideoScrubbing.value = false;
   schedulePreviewFullscreenHide();
 };
 
 const onVideoScrubCommit = (event) => {
-  const nextTime = Math.max(
-    0,
-    Math.min(videoDuration.value || Infinity, Number(event?.target?.value ?? videoScrubTime.value ?? 0)),
-  );
-  isVideoScrubbing.value = false;
-  videoScrubTime.value = nextTime;
-  videoCurrentTime.value = nextTime;
-  if (videoPreviewRef.value) {
-    videoPreviewRef.value.currentTime = nextTime;
-  }
-  revealPreviewFullscreenControls();
+  commitPreviewScrub(event?.target?.value ?? videoScrubTime.value);
 };
 
 const togglePreviewPlayPause = () => {
@@ -577,6 +602,7 @@ const seekPreviewBy = (deltaSeconds) => {
   const maxTime = Number(el.duration || videoDuration.value || 0);
   const nextTime = Math.max(0, Math.min(maxTime || Infinity, (el.currentTime || 0) + deltaSeconds));
   el.currentTime = nextTime;
+  videoScrubTime.value = nextTime;
   videoCurrentTime.value = nextTime;
   revealPreviewFullscreenControls();
 };
@@ -982,6 +1008,7 @@ watch(
       videoCurrentTime.value = 0;
       videoDuration.value = Number(file?.durationSeconds || 0) || 0;
       isVideoScrubbing.value = false;
+      hasVideoScrubChanged = false;
       videoScrubTime.value = 0;
       videoBufferedPercent.value = 0;
       isVideoFullscreen.value = false;
@@ -1032,6 +1059,7 @@ watch(
       videoCurrentTime.value = 0;
       videoDuration.value = Number(file?.durationSeconds || 0) || 0;
       isVideoScrubbing.value = false;
+      hasVideoScrubChanged = false;
       videoScrubTime.value = 0;
       videoBufferedPercent.value = 0;
       isVideoFullscreen.value = false;
@@ -1251,6 +1279,7 @@ onBeforeUnmount(() => {
                   @click="handlePreviewVideoClick"
                   @dblclick="togglePreviewFullscreen"
                   @loadedmetadata="onVideoLoadedMetadata"
+                  @durationchange="onVideoLoadedMetadata"
                   @loadeddata="onMediaReady"
                   @canplay="onMediaReady"
                   @progress="onVideoProgress"
@@ -1749,7 +1778,7 @@ onBeforeUnmount(() => {
   appearance: none;
   background: transparent;
   margin: 0;
-  touch-action: pan-x;
+  touch-action: none;
 }
 
 .persistent-video-range::-webkit-slider-runnable-track {

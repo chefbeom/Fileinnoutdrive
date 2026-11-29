@@ -812,6 +812,34 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
         await root.get(`[data-testid='${ids.centerPause}']`).trigger("click");
         await nextTick();
         expect(pauseSpy).toHaveBeenCalledTimes(1);
+
+        // 5. Seek bar commits target position on pointerup/touchend BEFORE change fires (no snap-back)
+        Object.defineProperty(getVideo(), "duration", { value: 180, configurable: true });
+        await root.get("video").trigger("loadedmetadata");
+        getVideo().currentTime = 10;
+        await root.get("video").trigger("timeupdate");
+        await nextTick();
+
+        const seekBar = root.get(`[data-testid='${ids.seekBar}']`);
+        await seekBar.trigger("pointerdown");
+        seekBar.element.value = "95";
+        await seekBar.trigger("input");
+        await seekBar.trigger("pointerup");
+        await nextTick();
+        expect(Number(getVideo().currentTime)).toBe(95);
+        expect(root.get(`[data-testid='${ids.seekBar}']`).element.value).toBe("95");
+
+        await root.get(`[data-testid='${ids.seekBar}']`).trigger("change");
+        await nextTick();
+        expect(Number(getVideo().currentTime)).toBe(95);
+
+        // Mobile touch seek commits on touchend without requiring change
+        await seekBar.trigger("pointerdown");
+        seekBar.element.value = "120";
+        await seekBar.trigger("input");
+        await seekBar.trigger("touchend");
+        await nextTick();
+        expect(Number(getVideo().currentTime)).toBe(120);
       } finally {
         Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
         wrapper.unmount();
@@ -828,6 +856,7 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
         {
           shell: "preview-player-shell",
           dock: "preview-video-controls",
+          seekBar: "preview-seek-bar",
           volumeControl: "preview-volume-control",
           volumeWrap: "preview-volume-slider-wrap",
           volumeSlider: "preview-volume-slider",
@@ -845,6 +874,7 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
         {
           shell: "theater-player-shell",
           dock: "theater-video-controls",
+          seekBar: "theater-seek-bar",
           volumeControl: "theater-volume-control",
           volumeWrap: "theater-volume-slider-wrap",
           volumeSlider: "theater-volume-slider",

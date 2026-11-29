@@ -91,6 +91,7 @@ let bufferingShowTimer = null;
 let theaterFullscreenHideTimer = null;
 let theaterStageOverlayTimer = null;
 let lastTheaterTouchTs = 0;
+let hasScrubChanged = false;
 let isClosingToMiniPlayer = false;
 let stageTouchStartX = 0;
 let stageTouchStartY = 0;
@@ -364,11 +365,23 @@ const onLoadedMetadata = () => {
   void loadQueueThumbnails();
 };
 
+const onDurationChange = (event) => {
+  const el = event?.target || videoRef.value;
+  if (el && Number.isFinite(el.duration) && el.duration > 0) {
+    duration.value = el.duration;
+  }
+};
+
 const onCanPlay = () => {
   releaseTheaterThumbnailPriority();
   clearBufferingIndicator();
-  if (videoRef.value && pendingResumeTime.value != null) {
-    tryApplyPendingResume(videoRef.value);
+  if (videoRef.value) {
+    if (Number.isFinite(videoRef.value.duration) && videoRef.value.duration > 0) {
+      duration.value = videoRef.value.duration;
+    }
+    if (pendingResumeTime.value != null) {
+      tryApplyPendingResume(videoRef.value);
+    }
   }
 };
 
@@ -440,7 +453,7 @@ const onTimeUpdate = (event) => {
   if (isBuffering.value && rawTime > currentTime.value) {
     clearBufferingIndicator();
   }
-  if (!isScrubbing.value && Math.floor(rawTime) !== Math.floor(currentTime.value)) {
+  if (!isScrubbing.value && !el.seeking && Math.floor(rawTime) !== Math.floor(currentTime.value)) {
     currentTime.value = rawTime;
   }
   if (el.duration && Number.isFinite(el.duration) && el.duration !== duration.value) {
@@ -642,8 +655,25 @@ const handleTheaterCenterPlayPauseClick = () => {
   }
 };
 
+const commitTheaterScrub = (rawValue) => {
+  const maxTime = Number(videoRef.value?.duration || effectiveDuration.value || 0);
+  const nextTime = Math.max(
+    0,
+    Math.min(maxTime > 0 ? maxTime : Infinity, Number(rawValue ?? scrubTime.value ?? 0)),
+  );
+  isScrubbing.value = false;
+  hasScrubChanged = false;
+  scrubTime.value = nextTime;
+  currentTime.value = nextTime;
+  if (videoRef.value && Math.abs((videoRef.value.currentTime || 0) - nextTime) > 0.15) {
+    videoRef.value.currentTime = nextTime;
+  }
+  revealTheaterFullscreenControls();
+};
+
 const onScrubStart = () => {
   isScrubbing.value = true;
+  hasScrubChanged = false;
   scrubTime.value = currentTime.value;
   clearTheaterFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
@@ -651,28 +681,31 @@ const onScrubStart = () => {
 
 const onScrubInput = (event) => {
   isScrubbing.value = true;
-  scrubTime.value = Number(event?.target?.value || 0);
+  hasScrubChanged = true;
+  scrubTime.value = Number(event?.target?.value ?? 0);
   clearTheaterFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
 };
 
-const onScrubEnd = () => {
+const onScrubEnd = (event) => {
+  if (!isScrubbing.value) {
+    scheduleTheaterFullscreenHide();
+    return;
+  }
+  if (hasScrubChanged) {
+    commitTheaterScrub(scrubTime.value);
+    return;
+  }
+  if (event?.target?.value != null && Math.abs(Number(event.target.value) - currentTime.value) > 0.25) {
+    commitTheaterScrub(event.target.value);
+    return;
+  }
   isScrubbing.value = false;
   scheduleTheaterFullscreenHide();
 };
 
 const onScrubCommit = (event) => {
-  const nextTime = Math.max(
-    0,
-    Math.min(effectiveDuration.value || Infinity, Number(event?.target?.value ?? scrubTime.value ?? 0)),
-  );
-  isScrubbing.value = false;
-  scrubTime.value = nextTime;
-  currentTime.value = nextTime;
-  if (videoRef.value) {
-    videoRef.value.currentTime = nextTime;
-  }
-  revealTheaterFullscreenControls();
+  commitTheaterScrub(event?.target?.value ?? scrubTime.value);
 };
 
 const syncNativeFullscreen = () => {
@@ -814,6 +847,7 @@ const seekBy = (deltaSeconds) => {
   const maxTime = Number(el.duration || duration.value || 0);
   const nextTime = Math.max(0, Math.min(maxTime || Infinity, (el.currentTime || 0) + deltaSeconds));
   el.currentTime = nextTime;
+  scrubTime.value = nextTime;
   currentTime.value = nextTime;
   revealTheaterFullscreenControls();
 };
@@ -1123,6 +1157,7 @@ watch(
       isAutoplayPending.value = Boolean(currentItem.value && !isImageItem.value);
       clearBufferingIndicator();
       isScrubbing.value = false;
+      hasScrubChanged = false;
       scrubTime.value = 0;
       bufferedPercent.value = 0;
       isFullscreen.value = false;
@@ -1484,6 +1519,7 @@ onBeforeUnmount(() => {
                 @click="handleTheaterVideoClick"
                 @dblclick="toggleFullscreen"
                 @loadedmetadata="onLoadedMetadata"
+                @durationchange="onDurationChange"
                 @loadeddata="onCanPlay"
                 @canplay="onCanPlay"
                 @progress="onVideoProgress"
@@ -2031,7 +2067,7 @@ onBeforeUnmount(() => {
   appearance: none;
   background: transparent;
   margin: 0;
-  touch-action: pan-x;
+  touch-action: none;
 }
 
 .persistent-video-range::-webkit-slider-runnable-track {
