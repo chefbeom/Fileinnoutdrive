@@ -58,6 +58,9 @@ const videoScrubTime = ref(0);
 const videoBufferedPercent = ref(0);
 const isVideoFullscreen = ref(false);
 const isIosNativeVideoFullscreen = ref(false);
+const isFullscreenControlsVisible = ref(true);
+const FULLSCREEN_CONTROLS_HIDE_MS = 3000;
+let previewFullscreenHideTimer = null;
 const videoSpeedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 let isVideoPrioritySuspended = false;
 let videoPriorityReleaseTimer = null;
@@ -317,14 +320,59 @@ const onVideoProgress = (event) => {
   }
 };
 
+const clearPreviewFullscreenHideTimer = () => {
+  if (previewFullscreenHideTimer) {
+    clearTimeout(previewFullscreenHideTimer);
+    previewFullscreenHideTimer = null;
+  }
+};
+
+const schedulePreviewFullscreenHide = () => {
+  clearPreviewFullscreenHideTimer();
+  if (
+    !isVideoFullscreen.value ||
+    isIosNativeVideoFullscreen.value ||
+    !isVideoPlaying.value ||
+    isVideoScrubbing.value
+  ) {
+    return;
+  }
+  previewFullscreenHideTimer = setTimeout(() => {
+    previewFullscreenHideTimer = null;
+    if (
+      isVideoFullscreen.value &&
+      !isIosNativeVideoFullscreen.value &&
+      isVideoPlaying.value &&
+      !isVideoScrubbing.value
+    ) {
+      isFullscreenControlsVisible.value = false;
+    }
+  }, FULLSCREEN_CONTROLS_HIDE_MS);
+};
+
+const revealPreviewFullscreenControls = () => {
+  isFullscreenControlsVisible.value = true;
+  schedulePreviewFullscreenHide();
+};
+
+const handlePreviewShellPointerMove = (event) => {
+  if (!isVideoFullscreen.value || isIosNativeVideoFullscreen.value) return;
+  if (event?.pointerType && event.pointerType !== "mouse") return;
+  revealPreviewFullscreenControls();
+};
+
 const onVideoScrubStart = () => {
   isVideoScrubbing.value = true;
   videoScrubTime.value = videoCurrentTime.value;
+  clearPreviewFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
 };
 
 const onVideoScrubInput = (event) => {
   isVideoScrubbing.value = true;
   videoScrubTime.value = Number(event?.target?.value || 0);
+  clearPreviewFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
 };
 
 const onVideoScrubCommit = (event) => {
@@ -338,6 +386,7 @@ const onVideoScrubCommit = (event) => {
   if (videoPreviewRef.value) {
     videoPreviewRef.value.currentTime = nextTime;
   }
+  revealPreviewFullscreenControls();
 };
 
 const togglePreviewPlayPause = () => {
@@ -357,6 +406,17 @@ const togglePreviewPlayPause = () => {
   }
 };
 
+const handlePreviewVideoClick = () => {
+  if (isVideoFullscreen.value && !isIosNativeVideoFullscreen.value && !isFullscreenControlsVisible.value) {
+    revealPreviewFullscreenControls();
+    return;
+  }
+  togglePreviewPlayPause();
+  if (isVideoFullscreen.value && !isIosNativeVideoFullscreen.value) {
+    revealPreviewFullscreenControls();
+  }
+};
+
 const seekPreviewBy = (deltaSeconds) => {
   const el = videoPreviewRef.value;
   if (!el) return;
@@ -364,6 +424,7 @@ const seekPreviewBy = (deltaSeconds) => {
   const nextTime = Math.max(0, Math.min(maxTime || Infinity, (el.currentTime || 0) + deltaSeconds));
   el.currentTime = nextTime;
   videoCurrentTime.value = nextTime;
+  revealPreviewFullscreenControls();
 };
 
 const togglePreviewMute = () => {
@@ -371,6 +432,7 @@ const togglePreviewMute = () => {
   if (!el) return;
   el.muted = !el.muted;
   isVideoMuted.value = Boolean(el.muted);
+  revealPreviewFullscreenControls();
 };
 
 const setPreviewSpeed = (rate) => {
@@ -378,12 +440,15 @@ const setPreviewSpeed = (rate) => {
   if (videoPreviewRef.value) {
     videoPreviewRef.value.playbackRate = rate;
   }
+  revealPreviewFullscreenControls();
 };
 
 const syncPreviewFullscreen = () => {
   if (typeof document === "undefined") {
     isVideoFullscreen.value = false;
     isIosNativeVideoFullscreen.value = false;
+    clearPreviewFullscreenHideTimer();
+    isFullscreenControlsVisible.value = true;
     return;
   }
   const iosNative = Boolean(videoPreviewRef.value?.webkitDisplayingFullscreen);
@@ -393,6 +458,12 @@ const syncPreviewFullscreen = () => {
     document.webkitFullscreenElement ||
     iosNative,
   );
+  if (isVideoFullscreen.value && !iosNative) {
+    revealPreviewFullscreenControls();
+  } else {
+    clearPreviewFullscreenHideTimer();
+    isFullscreenControlsVisible.value = true;
+  }
 };
 
 const togglePreviewFullscreen = () => {
@@ -682,6 +753,8 @@ watch(
       videoBufferedPercent.value = 0;
       isVideoFullscreen.value = false;
       isIosNativeVideoFullscreen.value = false;
+      clearPreviewFullscreenHideTimer();
+      isFullscreenControlsVisible.value = true;
       isVideoMuted.value = false;
       videoPlaybackRate.value = 1.0;
     } else if (file && !lockedPreviewUrl.value) {
@@ -722,6 +795,8 @@ watch(
       videoBufferedPercent.value = 0;
       isVideoFullscreen.value = false;
       isIosNativeVideoFullscreen.value = false;
+      clearPreviewFullscreenHideTimer();
+      isFullscreenControlsVisible.value = true;
       releaseVideoThumbnailPriority();
       unlockBodyScroll();
       historyManager.destroy();
@@ -743,6 +818,7 @@ onBeforeUnmount(() => {
     document.removeEventListener("fullscreenchange", syncPreviewFullscreen);
     document.removeEventListener("webkitfullscreenchange", syncPreviewFullscreen);
   }
+  clearPreviewFullscreenHideTimer();
   onBeforeCloseTeardown();
   unlockBodyScroll();
   historyManager.destroy();
@@ -907,12 +983,13 @@ onBeforeUnmount(() => {
               ref="previewPlayerShellRef"
               data-testid="preview-player-shell"
               class="flex flex-col items-center gap-2"
-              :class="isVideoFullscreen ? 'h-full w-full justify-between bg-black p-2 sm:p-3' : 'w-full lg:h-full lg:min-h-0'"
+              :class="isVideoFullscreen ? 'relative h-full w-full justify-center overflow-hidden bg-black' : 'w-full lg:h-full lg:min-h-0'"
+              @pointermove="handlePreviewShellPointerMove"
             >
               <div
                 data-testid="preview-video-stage"
                 class="relative flex w-full items-center justify-center overflow-hidden rounded-2xl bg-black isolate [transform:translateZ(0)]"
-                :class="isVideoFullscreen ? 'min-h-0 flex-1 h-auto' : 'h-[36vh] sm:h-[44vh] lg:h-full lg:min-h-0 lg:flex-1'"
+                :class="isVideoFullscreen ? 'h-full min-h-0 flex-1 rounded-none' : 'h-[36vh] sm:h-[44vh] lg:h-full lg:min-h-0 lg:flex-1'"
               >
                 <video
                   ref="videoPreviewRef"
@@ -923,18 +1000,18 @@ onBeforeUnmount(() => {
                   webkit-playsinline
                   preload="metadata"
                   class="h-full w-full rounded-2xl bg-black object-contain [transform:translateZ(0)] cursor-pointer"
-                  @click="togglePreviewPlayPause"
+                  @click="handlePreviewVideoClick"
                   @dblclick="togglePreviewFullscreen"
                   @loadedmetadata="onVideoLoadedMetadata"
                   @loadeddata="onMediaReady"
                   @canplay="onMediaReady"
                   @progress="onVideoProgress"
-                  @playing="isVideoPlaying = true; onMediaReady()"
-                  @play="isVideoPlaying = true; onMediaReady()"
-                  @pause="isVideoPlaying = false"
-                  @ended="isVideoPlaying = false"
+                  @playing="isVideoPlaying = true; onMediaReady(); schedulePreviewFullscreenHide()"
+                  @play="isVideoPlaying = true; onMediaReady(); schedulePreviewFullscreenHide()"
+                  @pause="isVideoPlaying = false; clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
+                  @ended="isVideoPlaying = false; clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
                   @timeupdate="onVideoTimeUpdate"
-                  @webkitbeginfullscreen="isIosNativeVideoFullscreen = true; isVideoFullscreen = true"
+                  @webkitbeginfullscreen="isIosNativeVideoFullscreen = true; isVideoFullscreen = true; clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
                   @webkitendfullscreen="isIosNativeVideoFullscreen = false; syncPreviewFullscreen()"
                   @error="handlePreviewAssetError"
                 ></video>
@@ -945,7 +1022,7 @@ onBeforeUnmount(() => {
                   data-testid="preview-center-play"
                   aria-label="영상 재생"
                   class="absolute inset-0 z-10 flex items-center justify-center"
-                  @click.stop="togglePreviewPlayPause"
+                  @click.stop="handlePreviewVideoClick"
                 >
                   <span class="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500">
                     <i class="fa-solid fa-play ml-0.5 text-xl"></i>
@@ -953,12 +1030,22 @@ onBeforeUnmount(() => {
                 </button>
               </div>
 
-              <!-- Persistent Always-Visible Touch Video Controls Dock -->
+              <!-- Persistent Always-Visible Touch Video Controls Dock (auto-hides in fullscreen after 3s) -->
               <div
                 data-testid="preview-video-controls"
-                class="flex w-full shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-100 [transform:translateZ(0)] isolate"
-                @touchstart.stop
+                :data-controls-hidden="isVideoFullscreen && !isIosNativeVideoFullscreen && !isFullscreenControlsVisible ? 'true' : 'false'"
+                class="flex shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-3 py-2 text-xs text-slate-100 [transform:translateZ(0)] isolate transition-all duration-300"
+                :class="
+                  isVideoFullscreen && !isIosNativeVideoFullscreen
+                    ? [
+                        'w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-6xl absolute inset-x-0 mx-auto bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-20 shadow-2xl backdrop-blur-md',
+                        isFullscreenControlsVisible ? 'translate-y-0 opacity-100' : 'translate-y-[120%] opacity-0 pointer-events-none',
+                      ]
+                    : 'w-full'
+                "
+                @touchstart.stop="revealPreviewFullscreenControls"
                 @touchend.stop
+                @pointerdown.stop="revealPreviewFullscreenControls"
               >
                 <div class="flex items-center gap-2.5">
                   <div class="relative flex h-9 flex-1 items-center">

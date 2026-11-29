@@ -552,4 +552,133 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
     expect(previewWrapper.emitted("select-file")).toBeFalsy();
     previewWrapper.unmount();
   });
+
+  it("auto-hides fullscreen playback bars after 3s of inactivity and reveals them on click without pausing", async () => {
+    vi.useFakeTimers();
+    const v1 = {
+      id: "811",
+      name: "fullscreen-hide-test.mp4",
+      extension: "mp4",
+      mediaKind: "video",
+      downloadUrl: "/api/file/preview/811",
+      sizeBytes: 10 * 1024 * 1024,
+      sizeLabel: "10 MB",
+      folderPathLabel: "홈 / 영상",
+      durationSeconds: 120,
+    };
+    storeState.candidateVideoById.set("811", v1);
+
+    try {
+      // 1. FilePreviewModal
+      const previewWrapper = mount(FilePreviewModal, {
+        props: { file: v1, files: [v1] },
+        global: { stubs: { Teleport: true } },
+      });
+      await nextTick();
+
+      const previewShell = previewWrapper.get("[data-testid='preview-player-shell']").element;
+      const previewPauseSpy = vi.fn();
+      Object.defineProperty(previewWrapper.get("video").element, "paused", { value: false, configurable: true });
+      previewWrapper.get("video").element.pause = previewPauseSpy;
+
+      // Inline mode never hides controls even past 3s
+      await previewWrapper.get("video").trigger("playing");
+      vi.advanceTimersByTime(3500);
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      // Enter fullscreen -> visible up to 2900ms, hidden at 3000ms
+      Object.defineProperty(document, "fullscreenElement", { value: previewShell, configurable: true });
+      document.dispatchEvent(new Event("fullscreenchange"));
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      vi.advanceTimersByTime(2900);
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      vi.advanceTimersByTime(100);
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("true");
+
+      // First click on hidden fullscreen video reveals bar without pausing playback
+      await previewWrapper.get("video").trigger("click");
+      await nextTick();
+      expect(previewPauseSpy).not.toHaveBeenCalled();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      vi.advanceTimersByTime(3000);
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("true");
+
+      // Pausing keeps fullscreen controls visible indefinitely
+      await previewWrapper.get("video").trigger("pause");
+      await nextTick();
+      vi.advanceTimersByTime(3500);
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      // Exiting fullscreen restores controls visibility
+      await previewWrapper.get("video").trigger("playing");
+      vi.advanceTimersByTime(3000);
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("true");
+      Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+      document.dispatchEvent(new Event("fullscreenchange"));
+      await nextTick();
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      previewWrapper.unmount();
+
+      // 2. MediaTheaterModal
+      const theaterWrapper = mount(MediaTheaterModal, {
+        props: { videoId: "811", playlistIds: ["811"] },
+        global: { stubs: { Teleport: true } },
+      });
+      await nextTick();
+
+      const theaterShell = theaterWrapper.get("[data-testid='theater-player-shell']").element;
+      const theaterPauseSpy = vi.fn();
+      Object.defineProperty(theaterWrapper.get("video").element, "paused", { value: false, configurable: true });
+      theaterWrapper.get("video").element.pause = theaterPauseSpy;
+
+      await theaterWrapper.get("video").trigger("playing");
+      Object.defineProperty(document, "fullscreenElement", { value: theaterShell, configurable: true });
+      document.dispatchEvent(new Event("fullscreenchange"));
+      await nextTick();
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      vi.advanceTimersByTime(2900);
+      await nextTick();
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      vi.advanceTimersByTime(100);
+      await nextTick();
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("true");
+
+      // Click on video reveals controls without pausing
+      await theaterWrapper.get("video").trigger("click");
+      await nextTick();
+      expect(theaterPauseSpy).not.toHaveBeenCalled();
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      vi.advanceTimersByTime(3000);
+      await nextTick();
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("true");
+
+      await theaterWrapper.get("video").trigger("pause");
+      await nextTick();
+      vi.advanceTimersByTime(3500);
+      await nextTick();
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+
+      Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+      document.dispatchEvent(new Event("fullscreenchange"));
+      await nextTick();
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      theaterWrapper.unmount();
+    } finally {
+      Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+      vi.useRealTimers();
+    }
+  });
 });

@@ -51,6 +51,8 @@ const currentTime = ref(0);
 const duration = ref(0);
 const isFullscreen = ref(false);
 const isIosNativeFullscreen = ref(false);
+const isFullscreenControlsVisible = ref(true);
+const FULLSCREEN_CONTROLS_HIDE_MS = 3000;
 const isScrubbing = ref(false);
 const scrubTime = ref(0);
 const bufferedPercent = ref(0);
@@ -79,6 +81,7 @@ const pendingResumeTime = ref(null);
 let progressThrottleTimer = null;
 let resumeToastTimer = null;
 let bufferingShowTimer = null;
+let theaterFullscreenHideTimer = null;
 let isClosingToMiniPlayer = false;
 let stageTouchStartX = 0;
 let stageTouchStartY = 0;
@@ -367,6 +370,7 @@ const onPlaying = () => {
   isPlaying.value = true;
   isAutoplayPending.value = false;
   playbackError.value = "";
+  scheduleTheaterFullscreenHide();
 };
 
 const onEmptied = () => {
@@ -439,14 +443,70 @@ const onVideoProgress = (event) => {
   }
 };
 
+const clearTheaterFullscreenHideTimer = () => {
+  if (theaterFullscreenHideTimer) {
+    clearTimeout(theaterFullscreenHideTimer);
+    theaterFullscreenHideTimer = null;
+  }
+};
+
+const scheduleTheaterFullscreenHide = () => {
+  clearTheaterFullscreenHideTimer();
+  if (
+    !isFullscreen.value ||
+    isIosNativeFullscreen.value ||
+    !isPlaying.value ||
+    isScrubbing.value
+  ) {
+    return;
+  }
+  theaterFullscreenHideTimer = setTimeout(() => {
+    theaterFullscreenHideTimer = null;
+    if (
+      isFullscreen.value &&
+      !isIosNativeFullscreen.value &&
+      isPlaying.value &&
+      !isScrubbing.value
+    ) {
+      isFullscreenControlsVisible.value = false;
+    }
+  }, FULLSCREEN_CONTROLS_HIDE_MS);
+};
+
+const revealTheaterFullscreenControls = () => {
+  isFullscreenControlsVisible.value = true;
+  scheduleTheaterFullscreenHide();
+};
+
+const handleTheaterShellPointerMove = (event) => {
+  if (!isFullscreen.value || isIosNativeFullscreen.value) return;
+  if (event?.pointerType && event.pointerType !== "mouse") return;
+  revealTheaterFullscreenControls();
+};
+
+const handleTheaterVideoClick = () => {
+  if (isFullscreen.value && !isIosNativeFullscreen.value && !isFullscreenControlsVisible.value) {
+    revealTheaterFullscreenControls();
+    return;
+  }
+  togglePlayPause();
+  if (isFullscreen.value && !isIosNativeFullscreen.value) {
+    revealTheaterFullscreenControls();
+  }
+};
+
 const onScrubStart = () => {
   isScrubbing.value = true;
   scrubTime.value = currentTime.value;
+  clearTheaterFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
 };
 
 const onScrubInput = (event) => {
   isScrubbing.value = true;
   scrubTime.value = Number(event?.target?.value || 0);
+  clearTheaterFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
 };
 
 const onScrubCommit = (event) => {
@@ -460,12 +520,15 @@ const onScrubCommit = (event) => {
   if (videoRef.value) {
     videoRef.value.currentTime = nextTime;
   }
+  revealTheaterFullscreenControls();
 };
 
 const syncNativeFullscreen = () => {
   if (typeof document === "undefined") {
     isFullscreen.value = false;
     isIosNativeFullscreen.value = false;
+    clearTheaterFullscreenHideTimer();
+    isFullscreenControlsVisible.value = true;
     return;
   }
   const iosNative = Boolean(videoRef.value?.webkitDisplayingFullscreen);
@@ -475,18 +538,27 @@ const syncNativeFullscreen = () => {
     document.webkitFullscreenElement ||
     iosNative,
   );
+  if (isFullscreen.value && !iosNative) {
+    revealTheaterFullscreenControls();
+  } else {
+    clearTheaterFullscreenHideTimer();
+    isFullscreenControlsVisible.value = true;
+  }
 };
 
 const onPlay = () => {
   isPlaying.value = true;
   isAutoplayPending.value = false;
   clearBufferingIndicator();
+  scheduleTheaterFullscreenHide();
 };
 
 const onPause = () => {
   isPlaying.value = false;
   isAutoplayPending.value = false;
   clearBufferingIndicator();
+  clearTheaterFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
   if (currentItem.value && videoRef.value) {
     mediaPhotoStore.recordWatchProgress(
       currentItem.value.id,
@@ -500,6 +572,8 @@ const onEnded = () => {
   isPlaying.value = false;
   isAutoplayPending.value = false;
   clearBufferingIndicator();
+  clearTheaterFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
   if (currentItem.value) {
     mediaPhotoStore.markVideoCompleted(currentItem.value.id);
   }
@@ -580,6 +654,7 @@ const seekBy = (deltaSeconds) => {
   const nextTime = Math.max(0, Math.min(maxTime || Infinity, (el.currentTime || 0) + deltaSeconds));
   el.currentTime = nextTime;
   currentTime.value = nextTime;
+  revealTheaterFullscreenControls();
 };
 
 const setPlaybackSpeed = (rate) => {
@@ -587,6 +662,7 @@ const setPlaybackSpeed = (rate) => {
   if (videoRef.value) {
     videoRef.value.playbackRate = rate;
   }
+  revealTheaterFullscreenControls();
 };
 
 const toggleMute = () => {
@@ -594,6 +670,7 @@ const toggleMute = () => {
   if (!el) return;
   el.muted = !el.muted;
   isMuted.value = el.muted;
+  revealTheaterFullscreenControls();
 };
 
 const toggleFullscreen = () => {
@@ -816,6 +893,8 @@ watch(
       bufferedPercent.value = 0;
       isFullscreen.value = false;
       isIosNativeFullscreen.value = false;
+      clearTheaterFullscreenHideTimer();
+      isFullscreenControlsVisible.value = true;
       pendingResumeTime.value = null;
       refreshedStreamUrl.value = "";
       lockedStreamUrl.value = currentItem.value ? resolveFilePlaybackUrl(currentItem.value) : "";
@@ -849,6 +928,8 @@ watch(
       bufferedPercent.value = 0;
       isFullscreen.value = false;
       isIosNativeFullscreen.value = false;
+      clearTheaterFullscreenHideTimer();
+      isFullscreenControlsVisible.value = true;
       lockedStreamUrl.value = "";
       unlockBodyScroll();
       historyManager.destroy();
@@ -880,6 +961,7 @@ onBeforeUnmount(() => {
   document.removeEventListener("webkitfullscreenchange", syncNativeFullscreen);
   if (progressThrottleTimer) clearTimeout(progressThrottleTimer);
   if (resumeToastTimer) clearTimeout(resumeToastTimer);
+  clearTheaterFullscreenHideTimer();
   clearBufferingIndicator();
   clearSubtitleBlobs();
   historyManager.destroy();
@@ -1132,11 +1214,13 @@ onBeforeUnmount(() => {
             ref="theaterPlayerShellRef"
             data-testid="theater-player-shell"
             class="flex min-h-0 flex-1 w-full flex-col items-center justify-center"
-            :class="isFullscreen ? 'h-full bg-black p-2 sm:p-3' : ''"
+            :class="isFullscreen ? 'relative h-full overflow-hidden bg-black' : ''"
+            @pointermove="handleTheaterShellPointerMove"
           >
             <div
               v-if="streamUrl"
-              class="relative flex min-h-0 flex-1 w-full max-w-6xl items-center justify-center overflow-hidden rounded-2xl bg-black isolate [transform:translateZ(0)]"
+              class="relative flex min-h-0 flex-1 w-full items-center justify-center overflow-hidden bg-black isolate [transform:translateZ(0)]"
+              :class="isFullscreen ? 'max-w-none rounded-none' : 'max-w-6xl rounded-2xl'"
             >
               <video
                 ref="videoRef"
@@ -1147,7 +1231,7 @@ onBeforeUnmount(() => {
                 webkit-playsinline
                 preload="auto"
                 class="max-h-full max-w-full w-full h-full bg-black object-contain shadow-2xl [transform:translateZ(0)] cursor-pointer"
-                @click="togglePlayPause"
+                @click="handleTheaterVideoClick"
                 @dblclick="toggleFullscreen"
                 @loadedmetadata="onLoadedMetadata"
                 @loadeddata="onCanPlay"
@@ -1160,7 +1244,7 @@ onBeforeUnmount(() => {
                 @play="onPlay"
                 @pause="onPause"
                 @ended="onEnded"
-                @webkitbeginfullscreen="isIosNativeFullscreen = true; isFullscreen = true"
+                @webkitbeginfullscreen="isIosNativeFullscreen = true; isFullscreen = true; clearTheaterFullscreenHideTimer(); isFullscreenControlsVisible = true"
                 @webkitendfullscreen="isIosNativeFullscreen = false; syncNativeFullscreen()"
                 @error="onVideoError"
               >
@@ -1199,12 +1283,23 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <!-- Always-Visible Persistent Playback Dock Under Player -->
+            <!-- Always-Visible Persistent Playback Dock Under Player (auto-hides in fullscreen after 3s) -->
             <div
               v-if="!playbackError && !isImageItem"
-              class="mt-2 flex w-full max-w-6xl shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-2.5 text-xs [transform:translateZ(0)] isolate"
-              @touchstart.stop
+              data-testid="theater-video-controls"
+              :data-controls-hidden="isFullscreen && !isIosNativeFullscreen && !isFullscreenControlsVisible ? 'true' : 'false'"
+              class="flex max-w-6xl shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-2.5 text-xs [transform:translateZ(0)] isolate transition-all duration-300"
+              :class="
+                isFullscreen && !isIosNativeFullscreen
+                  ? [
+                      'w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] absolute inset-x-0 mx-auto bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-20 shadow-2xl backdrop-blur-md',
+                      isFullscreenControlsVisible ? 'translate-y-0 opacity-100' : 'translate-y-[120%] opacity-0 pointer-events-none',
+                    ]
+                  : 'mt-2 w-full'
+              "
+              @touchstart.stop="revealTheaterFullscreenControls"
               @touchend.stop
+              @pointerdown.stop="revealTheaterFullscreenControls"
             >
             <!-- Wide Touch-Friendly Seek Bar -->
             <div class="flex items-center gap-2.5">
