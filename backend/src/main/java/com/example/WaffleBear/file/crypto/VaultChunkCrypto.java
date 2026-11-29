@@ -69,6 +69,17 @@ public final class VaultChunkCrypto {
         return plaintextSize + (long) chunks * GCM_TAG_BYTES;
     }
 
+    public static long encryptedPartSize(long partPlaintextSize, int chunkSize, boolean allowEmptySingleChunk) {
+        validatePlaintextSizeAndChunkSize(partPlaintextSize, chunkSize);
+        if (partPlaintextSize == 0L) {
+            if (!allowEmptySingleChunk) {
+                throw new IllegalArgumentException("Non-empty vault part cannot have zero plaintext size");
+            }
+            return GCM_TAG_BYTES;
+        }
+        return partPlaintextSize + (long) chunkCount(partPlaintextSize, chunkSize) * GCM_TAG_BYTES;
+    }
+
     public static EncryptedByteSlice computeEncryptedRange(
             long plaintextSize,
             int chunkSize,
@@ -140,9 +151,49 @@ public final class VaultChunkCrypto {
             int chunkSize,
             byte streamKind
     ) {
+        return openPartEncryptingStream(
+                plainIn,
+                plaintextSize,
+                0,
+                true,
+                dek,
+                noncePrefix,
+                chunkSize,
+                streamKind
+        );
+    }
+
+    public static InputStream openPartEncryptingStream(
+            InputStream plainPartIn,
+            long partPlaintextSize,
+            int startChunkIndex,
+            boolean finalPart,
+            byte[] dek,
+            byte[] noncePrefix,
+            int chunkSize,
+            byte streamKind
+    ) {
         validateKeyAndNonce(dek, noncePrefix);
-        validatePlaintextSizeAndChunkSize(plaintextSize, chunkSize);
-        return new EncryptingChunkInputStream(plainIn, plaintextSize, dek, noncePrefix, chunkSize, streamKind);
+        validatePlaintextSizeAndChunkSize(partPlaintextSize, chunkSize);
+        if (startChunkIndex < 0) {
+            throw new IllegalArgumentException("startChunkIndex must be non-negative");
+        }
+        if (partPlaintextSize == 0L && !(finalPart && startChunkIndex == 0)) {
+            throw new IllegalArgumentException("Empty part is only allowed for zero-byte final single-chunk file");
+        }
+        if (!finalPart && (partPlaintextSize <= 0L || partPlaintextSize % chunkSize != 0L)) {
+            throw new IllegalArgumentException("Non-final vault part must be a positive multiple of chunkSize");
+        }
+        return new EncryptingChunkInputStream(
+                plainPartIn,
+                partPlaintextSize,
+                startChunkIndex,
+                finalPart,
+                dek,
+                noncePrefix,
+                chunkSize,
+                streamKind
+        );
     }
 
     public static InputStream openDecryptingStream(
@@ -298,6 +349,7 @@ public final class VaultChunkCrypto {
     }
 
     private static byte[] encryptSingleChunk(
+            Cipher cipher,
             SecretKeySpec keySpec,
             byte[] noncePrefix,
             int chunkIndex,
@@ -308,7 +360,6 @@ public final class VaultChunkCrypto {
             int plainLength
     ) throws IOException {
         try {
-            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             byte[] iv = buildChunkIv(noncePrefix, chunkIndex);
             byte[] aad = buildChunkAad(streamKind, chunkIndex, finalChunk, chunkSize);
             cipher.init(Cipher.ENCRYPT_MODE, keySpec, new GCMParameterSpec(GCM_TAG_BITS, iv));
@@ -378,14 +429,17 @@ public final class VaultChunkCrypto {
     }
 
     private static final class EncryptingChunkInputStream extends FilterInputStream {
-        private final long plaintextSize;
+        private final long partPlaintextSize;
+        private final int startChunkIndex;
+        private final boolean finalPart;
+        private final Cipher cipher;
         private final SecretKeySpec keySpec;
         private final byte[] noncePrefix;
         private final int chunkSize;
-        private final int totalChunks;
+        private final int partChunkCount;
         private final byte streamKind;
         private final byte[] readBuffer;
-        private int chunkIndex = 0;
+        private int localChunkIndex = 0;
         private long totalPlainRead = 0L;
         private byte[] currentCipherChunk = new byte[0];
         private int currentCipherPos = 0;
@@ -393,18 +447,27 @@ public final class VaultChunkCrypto {
 
         private EncryptingChunkInputStream(
                 InputStream in,
-                long plaintextSize,
+                long partPlaintextSize,
+                int startChunkIndex,
+                boolean finalPart,
                 byte[] dek,
                 byte[] noncePrefix,
                 int chunkSize,
                 byte streamKind
         ) {
             super(in);
-            this.plaintextSize = plaintextSize;
+            try {
+                this.cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            } catch (GeneralSecurityException exception) {
+                throw new IllegalStateException("Failed to initialize AES-GCM cipher", exception);
+            }
+            this.partPlaintextSize = partPlaintextSize;
+            this.startChunkIndex = startChunkIndex;
+            this.finalPart = finalPart;
             this.keySpec = new SecretKeySpec(dek, "AES");
             this.noncePrefix = Arrays.copyOf(noncePrefix, noncePrefix.length);
             this.chunkSize = chunkSize;
-            this.totalChunks = chunkCount(plaintextSize, chunkSize);
+            this.partChunkCount = chunkCount(partPlaintextSize, chunkSize);
             this.streamKind = streamKind;
             this.readBuffer = new byte[chunkSize];
         }
@@ -433,24 +496,24 @@ public final class VaultChunkCrypto {
 
         private boolean ensureChunkAvailable() throws IOException {
             while (currentCipherPos >= currentCipherChunk.length) {
-                if (finished || chunkIndex >= totalChunks) {
+                if (finished || localChunkIndex >= partChunkCount) {
                     finished = true;
                     return false;
                 }
-                if (plaintextSize == 0L) {
+                if (partPlaintextSize == 0L) {
                     if (in.read() != -1) {
                         throw new IOException("Plaintext stream longer than declared empty size");
                     }
                     currentCipherChunk = encryptSingleChunk(
-                            keySpec, noncePrefix, 0, true, chunkSize, streamKind, readBuffer, 0
+                            cipher, keySpec, noncePrefix, startChunkIndex, finalPart, chunkSize, streamKind, readBuffer, 0
                     );
                     currentCipherPos = 0;
-                    chunkIndex = 1;
+                    localChunkIndex = 1;
                     finished = true;
                     return true;
                 }
 
-                int expectedPlainLen = (int) Math.min(chunkSize, plaintextSize - totalPlainRead);
+                int expectedPlainLen = (int) Math.min(chunkSize, partPlaintextSize - totalPlainRead);
                 int readOffset = 0;
                 while (readOffset < expectedPlainLen) {
                     int n = in.read(readBuffer, readOffset, expectedPlainLen - readOffset);
@@ -460,17 +523,27 @@ public final class VaultChunkCrypto {
                     readOffset += n;
                 }
                 totalPlainRead += readOffset;
-                boolean isFinal = (chunkIndex == totalChunks - 1);
-                if (isFinal && in.read() != -1) {
-                    throw new IOException("Plaintext stream longer than declared size " + plaintextSize);
+                boolean isLastChunkInPart = (localChunkIndex == partChunkCount - 1);
+                if (isLastChunkInPart && in.read() != -1) {
+                    throw new IOException("Plaintext stream longer than declared size " + partPlaintextSize);
                 }
+                boolean isFinalFileChunk = finalPart && isLastChunkInPart;
+                int globalChunkIndex = startChunkIndex + localChunkIndex;
 
                 currentCipherChunk = encryptSingleChunk(
-                        keySpec, noncePrefix, chunkIndex, isFinal, chunkSize, streamKind, readBuffer, readOffset
+                        cipher,
+                        keySpec,
+                        noncePrefix,
+                        globalChunkIndex,
+                        isFinalFileChunk,
+                        chunkSize,
+                        streamKind,
+                        readBuffer,
+                        readOffset
                 );
                 currentCipherPos = 0;
-                chunkIndex++;
-                if (isFinal) {
+                localChunkIndex++;
+                if (isLastChunkInPart) {
                     finished = true;
                 }
                 return true;

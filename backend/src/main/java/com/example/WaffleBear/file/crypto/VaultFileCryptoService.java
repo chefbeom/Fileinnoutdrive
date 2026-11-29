@@ -55,6 +55,69 @@ public class VaultFileCryptoService {
     ) {
     }
 
+    public record PreparedVaultEncryption(
+            String encryptedObjectKey,
+            String encryptedSaveName,
+            int keyVersion,
+            String wrappedDek,
+            String noncePrefixBase64,
+            int chunkSize,
+            long plaintextSize,
+            long encryptedFileSize
+    ) {
+    }
+
+    public record StreamCryptoMaterial(byte[] dek, byte[] noncePrefix, int chunkSize) {
+    }
+
+    public boolean supportsStreamingPartEncryption(long partPlaintextBytes) {
+        int chunkSize = resolveDefaultChunkSize();
+        return chunkSize > 0 && partPlaintextBytes > 0L && (partPlaintextBytes % chunkSize == 0L);
+    }
+
+    public PreparedVaultEncryption prepareStreamingEncryption(Long userIdx, long plaintextSize) {
+        if (userIdx == null || userIdx <= 0) {
+            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+        }
+        int chunkSize = resolveDefaultChunkSize();
+        long normalizedPlainSize = Math.max(0L, plaintextSize);
+        long encryptedSize = VaultChunkCrypto.encryptedSize(normalizedPlainSize, chunkSize);
+
+        String saveName = UUID.randomUUID() + ".enc";
+        String targetObjectKey = userIdx + "/vault/" + saveName;
+
+        byte[] dek = keyManagementService.generateDek();
+        byte[] noncePrefix = keyManagementService.generateNoncePrefix();
+        String wrappedDek = keyManagementService.wrapDek(dek);
+        String noncePrefixBase64 = keyManagementService.encodeBase64Url(noncePrefix);
+
+        return new PreparedVaultEncryption(
+                targetObjectKey,
+                saveName,
+                keyManagementService.getCurrentKeyVersion(),
+                wrappedDek,
+                noncePrefixBase64,
+                chunkSize,
+                normalizedPlainSize,
+                encryptedSize
+        );
+    }
+
+    public StreamCryptoMaterial unwrapStreamMaterial(
+            String wrappedDek,
+            int keyVersion,
+            String noncePrefixBase64,
+            int chunkSize
+    ) {
+        if (wrappedDek == null || wrappedDek.isBlank() || noncePrefixBase64 == null || noncePrefixBase64.isBlank()) {
+            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+        }
+        byte[] dek = keyManagementService.unwrapDek(wrappedDek, keyVersion);
+        byte[] noncePrefix = keyManagementService.decodeBase64Url(noncePrefixBase64);
+        int resolvedChunkSize = chunkSize > 0 ? chunkSize : resolveDefaultChunkSize();
+        return new StreamCryptoMaterial(dek, noncePrefix, resolvedChunkSize);
+    }
+
     public VaultDecryptionResult decryptToPlaintextObject(Long userIdx, FileInfo encryptedFile) {
         if (userIdx == null || userIdx <= 0 || encryptedFile == null || !encryptedFile.isEncrypted()) {
             throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);

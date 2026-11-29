@@ -20,8 +20,19 @@ import io.minio.messages.DeleteObject;
 import io.minio.messages.Item;
 import io.minio.messages.Part;
 import lombok.RequiredArgsConstructor;
+import okhttp3.ConnectionPool;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okio.BufferedSink;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -35,12 +46,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
 public class UploadObjectStorageService {
     private static final int STORAGE_IO_PARALLELISM = 8;
     private static final int DELETE_BATCH_LIMIT = 1000;
+    private static final int STREAM_COPY_BUFFER_BYTES = 64 * 1024;
+    private static final MediaType OCTET_STREAM_MEDIA_TYPE = MediaType.get("application/octet-stream");
     private static final ExecutorService STORAGE_IO_EXECUTOR = Executors.newFixedThreadPool(
             STORAGE_IO_PARALLELISM,
             runnable -> {
@@ -54,6 +68,41 @@ public class UploadObjectStorageService {
     private final MinioPresignedUrlService minioPresignedUrlService;
     private final MinioMultipartClient minioMultipartClient;
     private final MinioProperties minioProperties;
+
+    @Autowired(required = false)
+    @Qualifier("vaultStreamingHttpClient")
+    private OkHttpClient vaultStreamingHttpClient;
+
+    private volatile OkHttpClient fallbackStreamingHttpClient;
+
+    void setVaultStreamingHttpClientForTest(OkHttpClient client) {
+        this.vaultStreamingHttpClient = client;
+    }
+
+    private OkHttpClient resolveStreamingHttpClient() {
+        OkHttpClient configured = this.vaultStreamingHttpClient;
+        if (configured != null) {
+            return configured;
+        }
+        OkHttpClient fallback = this.fallbackStreamingHttpClient;
+        if (fallback == null) {
+            synchronized (this) {
+                fallback = this.fallbackStreamingHttpClient;
+                if (fallback == null) {
+                    fallback = new OkHttpClient.Builder()
+                            .connectTimeout(15, TimeUnit.SECONDS)
+                            .writeTimeout(300, TimeUnit.SECONDS)
+                            .readTimeout(300, TimeUnit.SECONDS)
+                            .callTimeout(1800, TimeUnit.SECONDS)
+                            .retryOnConnectionFailure(false)
+                            .connectionPool(new ConnectionPool(16, 2, TimeUnit.MINUTES))
+                            .build();
+                    this.fallbackStreamingHttpClient = fallback;
+                }
+            }
+        }
+        return fallback;
+    }
 
     public int getPresignedUrlExpirySeconds() {
         return minioProperties.getPresignedUrlExpirySeconds();
@@ -116,6 +165,90 @@ public class UploadObjectStorageService {
                             ))
                             .build()
             );
+        } catch (Exception e) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+    }
+
+    public String uploadEncryptedStreamPart(
+            String objectKey,
+            String uploadId,
+            int partNumber,
+            InputStream encryptedStream,
+            long encryptedContentLength
+    ) {
+        if (objectKey == null || objectKey.isBlank() || encryptedStream == null || encryptedContentLength < 0L) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+        boolean multipart = uploadId != null && !uploadId.isBlank();
+        if (multipart && partNumber < 1) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+
+        try {
+            GetPresignedObjectUrlArgs.Builder argsBuilder = GetPresignedObjectUrlArgs.builder()
+                    .method(Method.PUT)
+                    .bucket(minioProperties.getBucket_cloud())
+                    .object(objectKey)
+                    .expiry(minioProperties.getPresignedUrlExpirySeconds());
+            if (multipart) {
+                argsBuilder.extraQueryParams(Map.of(
+                        "uploadId", uploadId,
+                        "partNumber", String.valueOf(partNumber)
+                ));
+            }
+            String internalPutUrl = minioClient.getPresignedObjectUrl(argsBuilder.build());
+            RequestBody streamingBody = new RequestBody() {
+                @Override
+                public MediaType contentType() {
+                    return OCTET_STREAM_MEDIA_TYPE;
+                }
+
+                @Override
+                public long contentLength() {
+                    return encryptedContentLength;
+                }
+
+                @Override
+                public boolean isOneShot() {
+                    return true;
+                }
+
+                @Override
+                public void writeTo(BufferedSink sink) throws IOException {
+                    byte[] buffer = new byte[STREAM_COPY_BUFFER_BYTES];
+                    long totalWritten = 0L;
+                    int read;
+                    while ((read = encryptedStream.read(buffer)) != -1) {
+                        totalWritten += read;
+                        if (totalWritten > encryptedContentLength) {
+                            throw new IOException("Encrypted vault part exceeded declared length " + encryptedContentLength);
+                        }
+                        sink.write(buffer, 0, read);
+                    }
+                    if (totalWritten != encryptedContentLength) {
+                        throw new IOException(
+                                "Encrypted vault part length mismatch: expected " + encryptedContentLength + ", wrote " + totalWritten
+                        );
+                    }
+                }
+            };
+
+            Request putRequest = new Request.Builder()
+                    .url(internalPutUrl)
+                    .put(streamingBody)
+                    .header("Content-Type", OCTET_STREAM_MEDIA_TYPE.toString())
+                    .build();
+
+            try (Response response = resolveStreamingHttpClient().newCall(putRequest).execute()) {
+                if (!response.isSuccessful()) {
+                    throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+                }
+                String eTag = response.header("ETag");
+                return eTag == null ? "" : eTag.trim();
+            }
+        } catch (BaseException exception) {
+            throw exception;
         } catch (Exception e) {
             throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
         }
@@ -469,6 +602,22 @@ public class UploadObjectStorageService {
             return actualFileSize;
         }
         return Math.max(0L, expectedFileSize);
+    }
+
+    public long getObjectSize(String objectKey) {
+        if (objectKey == null || objectKey.isBlank()) {
+            return -1L;
+        }
+        try {
+            return Math.max(0L, minioClient.statObject(
+                    StatObjectArgs.builder()
+                            .bucket(minioProperties.getBucket_cloud())
+                            .object(objectKey)
+                            .build()
+            ).size());
+        } catch (Exception exception) {
+            return -1L;
+        }
     }
 
     private long statObjectSize(String objectKey) {

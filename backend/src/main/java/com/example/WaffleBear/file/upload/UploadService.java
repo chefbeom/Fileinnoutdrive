@@ -6,6 +6,7 @@ import com.example.WaffleBear.administrator.storage.DataTransferStatus;
 import com.example.WaffleBear.common.exception.BaseException;
 import com.example.WaffleBear.common.model.BaseResponseStatus;
 import com.example.WaffleBear.file.FileUpDownloadRepository;
+import com.example.WaffleBear.file.crypto.VaultChunkCrypto;
 import com.example.WaffleBear.file.crypto.VaultFileCryptoService;
 import com.example.WaffleBear.file.model.FileInfo;
 import com.example.WaffleBear.file.model.FileNodeType;
@@ -21,6 +22,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -48,6 +52,9 @@ public class UploadService {
 
     @Autowired(required = false)
     private VaultFileCryptoService vaultFileCryptoService;
+
+    @Autowired(required = false)
+    private VaultUploadSessionStore vaultUploadSessionStore;
 
     @Autowired(required = false)
     private FileThumbnailService fileThumbnailService;
@@ -96,13 +103,19 @@ public class UploadService {
         // 업로드 예정 파일들의 "용량 예약 목록"을 저장할 리스트
         List<PendingUploadReservation> pendingReservations = new ArrayList<>();
         List<PendingMultipartSession> createdMultipartSessions = new ArrayList<>();
+        List<String> createdVaultSessions = new ArrayList<>();
         try {
             // 클라이언트가 보낸 파일 업로드 요청들을 하나씩 처리
             for (UploadDto.InitReq request : requests) {
                 // 파일 업로드를 시작하기 위한 초기 응답을 생성, presigned URL을 생성
                 long requestedSize = Math.max(0L, request.getFileSize() == null ? 0L : request.getFileSize());
                 long replaceExistingSize = 0L;
-                List<UploadDto.ChunkRes> initResponses = buildInitResponses(userIdx, request, createdMultipartSessions);
+                List<UploadDto.ChunkRes> initResponses = buildInitResponses(
+                        userIdx,
+                        request,
+                        createdMultipartSessions,
+                        createdVaultSessions
+                );
                 // 지금까지 문제가 없었으므로 해당 객체를 리스트에 저장
                 responses.addAll(initResponses);
 
@@ -124,10 +137,96 @@ public class UploadService {
             reservePendingUploadQuota(userIdx, storageQuota, pendingReservations);
         } catch (RuntimeException exception) {
             abortCreatedMultipartSessions(createdMultipartSessions);
+            deleteCreatedVaultSessions(createdVaultSessions);
             throw exception;
         }
 
         return responses;
+    }
+
+    public UploadDto.VaultPartRes uploadEncryptedVaultPart(
+            Long userIdx,
+            String rawObjectKey,
+            int partNumber,
+            InputStream plainPartStream,
+            long declaredContentLength
+    ) {
+        validateUser(userIdx);
+        uploadFolderService.requireVaultUnlocked(userIdx);
+        if (vaultFileCryptoService == null || vaultUploadSessionStore == null || plainPartStream == null) {
+            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+        }
+
+        String finalObjectKey = UploadObjectRules.normalizeOwnedObjectKey(userIdx, rawObjectKey);
+        VaultUploadSessionStore.VaultUploadSession session = vaultUploadSessionStore.find(finalObjectKey)
+                .orElseThrow(() -> BaseException.from(
+                        BaseResponseStatus.REQUEST_ERROR,
+                        "비밀 공간 업로드 세션이 만료되었습니다. 다시 업로드해 주세요."
+                ));
+
+        if (!Objects.equals(session.userIdx(), userIdx)
+                || partNumber < 1
+                || partNumber > session.partitionCount()) {
+            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+        }
+
+        long plainStart = (long) (partNumber - 1) * CHUNK_SIZE_BYTES;
+        long plainEnd = (partNumber == session.partitionCount())
+                ? session.plaintextSize()
+                : Math.min(plainStart + CHUNK_SIZE_BYTES, session.plaintextSize());
+        long expectedPlainPartLen = Math.max(0L, plainEnd - plainStart);
+        if (declaredContentLength >= 0L && declaredContentLength != expectedPlainPartLen) {
+            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+        }
+
+        int chunkSize = session.chunkSize();
+        if (plainStart % chunkSize != 0L) {
+            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+        }
+        int startChunkIndex = (int) (plainStart / chunkSize);
+        boolean finalPart = (partNumber == session.partitionCount());
+        long expectedEncryptedPartLen = VaultChunkCrypto.encryptedPartSize(
+                expectedPlainPartLen,
+                chunkSize,
+                finalPart && session.plaintextSize() == 0L
+        );
+
+        long ttlSeconds = (long) uploadObjectStorageService.getPresignedUrlExpirySeconds() + RESERVATION_GRACE_SECONDS;
+        vaultUploadSessionStore.refreshTtl(finalObjectKey, ttlSeconds);
+
+        VaultFileCryptoService.StreamCryptoMaterial material = vaultFileCryptoService.unwrapStreamMaterial(
+                session.wrappedDek(),
+                session.keyVersion(),
+                session.noncePrefixBase64(),
+                chunkSize
+        );
+
+        try (InputStream encryptingStream = VaultChunkCrypto.openPartEncryptingStream(
+                plainPartStream,
+                expectedPlainPartLen,
+                startChunkIndex,
+                finalPart,
+                material.dek(),
+                material.noncePrefix(),
+                material.chunkSize(),
+                VaultChunkCrypto.STREAM_KIND_FILE
+        )) {
+            String eTag = uploadObjectStorageService.uploadEncryptedStreamPart(
+                    finalObjectKey,
+                    session.partitioned() ? session.uploadId() : null,
+                    partNumber,
+                    encryptingStream,
+                    expectedEncryptedPartLen
+            );
+            return UploadDto.VaultPartRes.builder()
+                    .partNumber(partNumber)
+                    .eTag(eTag)
+                    .build();
+        } catch (BaseException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
     }
 
     public UploadDto.CompleteRes complete(Long userIdx, UploadDto.CompleteReq request) {
@@ -148,6 +247,7 @@ public class UploadService {
                 prepareCompleteUpload(userIdx, finalObjectKey, request.getReplaceFileId(), request)
         );
         if (uploadPlan != null && uploadPlan.existingFile().isPresent()) {
+            deleteVaultUploadSessionQuietly(finalObjectKey);
             releaseUploadQuota(finalObjectKey);
             FileInfo entity = uploadPlan.existingFile().get();
             return UploadDto.CompleteRes.builder()
@@ -158,6 +258,27 @@ public class UploadService {
                     .build();
         }
 
+        VaultUploadSessionStore.VaultUploadSession vaultSession = vaultUploadSessionStore != null
+                ? vaultUploadSessionStore.find(finalObjectKey).orElse(null)
+                : null;
+        boolean vaultObjectPath = finalObjectKey.startsWith(userIdx + "/vault/");
+        if (vaultSession != null) {
+            String sessionUploadId = vaultSession.uploadId() == null ? "" : vaultSession.uploadId().trim();
+            if (!Objects.equals(vaultSession.userIdx(), userIdx)
+                    || uploadPlan == null
+                    || !uploadPlan.vaultDestination()
+                    || !Objects.equals(sessionUploadId, uploadId)) {
+                cleanupFailedUpload(nativeMultipart, finalObjectKey, uploadId, chunkObjectKeys, null);
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
+        } else if (vaultObjectPath) {
+            cleanupFailedUpload(nativeMultipart, finalObjectKey, uploadId, chunkObjectKeys, null);
+            throw BaseException.from(
+                    BaseResponseStatus.REQUEST_ERROR,
+                    "비밀 공간 업로드 세션이 만료되었습니다. 다시 업로드해 주세요."
+            );
+        }
+
         if (nativeMultipart) {
             try {
                 if (!uploadObjectStorageService.objectExists(finalObjectKey)) {
@@ -165,9 +286,7 @@ public class UploadService {
                 }
                 uploadObjectStorageService.ensureUploadedObjectExists(finalObjectKey);
             } catch (RuntimeException exception) {
-                uploadObjectStorageService.abortMultipartUpload(finalObjectKey, uploadId);
-                UploadObjectCleanupScheduler.deleteQuietly(uploadObjectStorageService, List.of(finalObjectKey));
-                releaseUploadQuota(finalObjectKey);
+                cleanupFailedUpload(true, finalObjectKey, uploadId, List.of(), null);
                 throw exception;
             }
         } else if (chunkObjectKeys.isEmpty()) {
@@ -183,9 +302,27 @@ public class UploadService {
         long actualFileSize;
         VaultFileCryptoService.VaultEncryptionResult encryptionResult = null;
         try {
-            actualFileSize = uploadObjectStorageService.resolveCompletedObjectSize(finalObjectKey, expectedFileSize);
-            if (uploadPlan != null && uploadPlan.vaultDestination() && vaultFileCryptoService != null) {
-                encryptionResult = vaultFileCryptoService.encryptPlaintextObject(userIdx, finalObjectKey, actualFileSize);
+            if (vaultSession != null) {
+                long actualEncryptedSize = uploadObjectStorageService.getObjectSize(finalObjectKey);
+                if (actualEncryptedSize != vaultSession.encryptedFileSize()) {
+                    throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+                }
+                actualFileSize = vaultSession.plaintextSize();
+                encryptionResult = new VaultFileCryptoService.VaultEncryptionResult(
+                        vaultSession.finalObjectKey(),
+                        vaultSession.encryptedSaveName(),
+                        vaultSession.keyVersion(),
+                        vaultSession.wrappedDek(),
+                        vaultSession.noncePrefixBase64(),
+                        vaultSession.chunkSize(),
+                        vaultSession.plaintextSize(),
+                        vaultSession.encryptedFileSize()
+                );
+            } else {
+                actualFileSize = uploadObjectStorageService.resolveCompletedObjectSize(finalObjectKey, expectedFileSize);
+                if (uploadPlan != null && uploadPlan.vaultDestination() && vaultFileCryptoService != null) {
+                    encryptionResult = vaultFileCryptoService.encryptPlaintextObject(userIdx, finalObjectKey, actualFileSize);
+                }
             }
             final long storedFileSize = actualFileSize;
             final VaultFileCryptoService.VaultEncryptionResult finalizedEncryption = encryptionResult;
@@ -204,20 +341,10 @@ public class UploadService {
                 return null;
             });
         } catch (RuntimeException exception) {
-            if (nativeMultipart) {
-                uploadObjectStorageService.abortMultipartUpload(finalObjectKey, uploadId);
-            }
-            if (encryptionResult != null) {
-                UploadObjectCleanupScheduler.deleteQuietly(
-                        uploadObjectStorageService,
-                        List.of(encryptionResult.encryptedObjectKey())
-                );
-            }
-            UploadObjectCleanupScheduler.deleteQuietly(uploadObjectStorageService, List.of(finalObjectKey));
-            UploadObjectCleanupScheduler.deleteQuietly(uploadObjectStorageService, chunkObjectKeys);
-            releaseUploadQuota(finalObjectKey);
+            cleanupFailedUpload(nativeMultipart, finalObjectKey, uploadId, chunkObjectKeys, encryptionResult);
             throw exception;
         }
+        deleteVaultUploadSessionQuietly(finalObjectKey);
         String persistedObjectKey = encryptionResult != null ? encryptionResult.encryptedObjectKey() : finalObjectKey;
         String persistedSaveName = encryptionResult != null
                 ? encryptionResult.encryptedSaveName()
@@ -298,7 +425,7 @@ public class UploadService {
         }
         saveFinalFileInfo(userIdx, request, fileOriginName, fileFormat, actualFileSize, finalObjectKey, encryptionResult);
         UploadObjectCleanupScheduler.deleteAfterCommit(uploadObjectStorageService, chunkObjectKeys);
-        if (encryptionResult != null) {
+        if (encryptionResult != null && !Objects.equals(encryptionResult.encryptedObjectKey(), finalObjectKey)) {
             UploadObjectCleanupScheduler.deleteAfterCommit(uploadObjectStorageService, List.of(finalObjectKey));
         }
         String storedObjectKey = encryptionResult != null ? encryptionResult.encryptedObjectKey() : finalObjectKey;
@@ -335,6 +462,9 @@ public class UploadService {
         List<String> cleanupTargets = normalizeAbortTargets(userIdx, request);
         recordAbortedUploadBytes(userIdx, cleanupTargets, request != null ? request.getFinalObjectKey() : null);
         uploadObjectStorageService.deleteObjectKeys(cleanupTargets);
+        if (request != null && request.getFinalObjectKey() != null && !request.getFinalObjectKey().isBlank()) {
+            deleteVaultUploadSessionQuietly(UploadObjectRules.normalizeOwnedObjectKey(userIdx, request.getFinalObjectKey()));
+        }
         releaseUploadQuota(request != null ? request.getFinalObjectKey() : null);
 
         return UploadDto.ActionRes.builder()
@@ -367,11 +497,59 @@ public class UploadService {
         }
     }
 
+    private void deleteCreatedVaultSessions(List<String> vaultObjectKeys) {
+        if (vaultObjectKeys == null || vaultObjectKeys.isEmpty()) {
+            return;
+        }
+        for (String objectKey : vaultObjectKeys) {
+            deleteVaultUploadSessionQuietly(objectKey);
+        }
+    }
+
+    private void deleteVaultUploadSessionQuietly(String finalObjectKey) {
+        if (vaultUploadSessionStore != null && finalObjectKey != null && !finalObjectKey.isBlank()) {
+            vaultUploadSessionStore.delete(finalObjectKey);
+        }
+    }
+
+    private void cleanupFailedUpload(
+            boolean nativeMultipart,
+            String finalObjectKey,
+            String uploadId,
+            List<String> chunkObjectKeys,
+            VaultFileCryptoService.VaultEncryptionResult encryptionResult
+    ) {
+        if (nativeMultipart) {
+            uploadObjectStorageService.abortMultipartUpload(finalObjectKey, uploadId);
+        }
+        if (encryptionResult != null && !Objects.equals(encryptionResult.encryptedObjectKey(), finalObjectKey)) {
+            UploadObjectCleanupScheduler.deleteQuietly(
+                    uploadObjectStorageService,
+                    List.of(encryptionResult.encryptedObjectKey())
+            );
+        }
+        UploadObjectCleanupScheduler.deleteQuietly(uploadObjectStorageService, List.of(finalObjectKey));
+        UploadObjectCleanupScheduler.deleteQuietly(uploadObjectStorageService, chunkObjectKeys);
+        deleteVaultUploadSessionQuietly(finalObjectKey);
+        releaseUploadQuota(finalObjectKey);
+    }
+
+    private boolean isVaultInitDestination(Long userIdx, UploadDto.InitReq request) {
+        if (request == null) {
+            return false;
+        }
+        if (resolveReplaceTarget(userIdx, request.getReplaceFileId()).map(FileInfo::isVaultSpace).orElse(false)) {
+            return true;
+        }
+        return uploadFolderService.isVaultUploadDestination(userIdx, request);
+    }
+
     // 업로드를 요청한 사용자의 ID(userIdx)와, 프론트에서 보낸 업로드 초기 요청 정보(request)를 받아서, 업로드용 응답 목록(List<ChunkRes>)을 만드는 메서드
     private List<UploadDto.ChunkRes> buildInitResponses(
             Long userIdx,
             UploadDto.InitReq request,
-            List<PendingMultipartSession> createdMultipartSessions
+            List<PendingMultipartSession> createdMultipartSessions,
+            List<String> createdVaultSessions
     ) {
         // 파일 원본이름 가져오기
         String fileOriginName = UploadObjectRules.normalizeOriginName(request.getFileOriginName());
@@ -387,20 +565,67 @@ public class UploadService {
 
         int partitionCount = calculatePartitionCount(fileSize);
         boolean partitioned = partitionCount > 1;
-        String fileSaveName = buildFileSaveName(fileFormat);
-        String finalObjectKey = userIdx + "/" + fileSaveName;
+        boolean vaultDestination = isVaultInitDestination(userIdx, request);
+        boolean useVaultStreaming = vaultDestination
+                && vaultFileCryptoService != null
+                && vaultUploadSessionStore != null
+                && vaultFileCryptoService.supportsStreamingPartEncryption(CHUNK_SIZE_BYTES);
+
+        String fileSaveName;
+        String finalObjectKey;
         String uploadId = null;
-        if (partitioned) {
-            uploadId = uploadObjectStorageService.initiateMultipartUpload(finalObjectKey, contentType);
-            createdMultipartSessions.add(new PendingMultipartSession(finalObjectKey, uploadId));
+        if (useVaultStreaming) {
+            uploadFolderService.requireVaultUnlocked(userIdx);
+            VaultFileCryptoService.PreparedVaultEncryption prepared =
+                    vaultFileCryptoService.prepareStreamingEncryption(userIdx, fileSize);
+            fileSaveName = prepared.encryptedSaveName();
+            finalObjectKey = prepared.encryptedObjectKey();
+            if (partitioned) {
+                uploadId = uploadObjectStorageService.initiateMultipartUpload(finalObjectKey, "application/octet-stream");
+                createdMultipartSessions.add(new PendingMultipartSession(finalObjectKey, uploadId));
+            }
+            long ttlSeconds = (long) uploadObjectStorageService.getPresignedUrlExpirySeconds() + RESERVATION_GRACE_SECONDS;
+            vaultUploadSessionStore.save(
+                    new VaultUploadSessionStore.VaultUploadSession(
+                            userIdx,
+                            finalObjectKey,
+                            fileSaveName,
+                            uploadId,
+                            prepared.keyVersion(),
+                            prepared.wrappedDek(),
+                            prepared.noncePrefixBase64(),
+                            prepared.chunkSize(),
+                            prepared.plaintextSize(),
+                            prepared.encryptedFileSize(),
+                            partitionCount,
+                            partitioned
+                    ),
+                    ttlSeconds
+            );
+            createdVaultSessions.add(finalObjectKey);
+        } else {
+            fileSaveName = buildFileSaveName(fileFormat);
+            finalObjectKey = userIdx + "/" + fileSaveName;
+            if (partitioned) {
+                uploadId = uploadObjectStorageService.initiateMultipartUpload(finalObjectKey, contentType);
+                createdMultipartSessions.add(new PendingMultipartSession(finalObjectKey, uploadId));
+            }
         }
 
         List<UploadDto.ChunkRes> responses = new ArrayList<>();
         for (int index = 0; index < partitionCount; index += 1) {
             int partNumber = index + 1;
-            String presignedUploadUrl = partitioned
-                    ? uploadObjectStorageService.generatePresignedPartUploadUrl(finalObjectKey, uploadId, partNumber)
-                    : uploadObjectStorageService.generatePresignedUploadUrl(finalObjectKey);
+            String presignedUploadUrl;
+            if (useVaultStreaming) {
+                presignedUploadUrl = "/file/upload/vault-part?objectKey="
+                        + URLEncoder.encode(finalObjectKey, StandardCharsets.UTF_8)
+                        + "&partNumber="
+                        + partNumber;
+            } else {
+                presignedUploadUrl = partitioned
+                        ? uploadObjectStorageService.generatePresignedPartUploadUrl(finalObjectKey, uploadId, partNumber)
+                        : uploadObjectStorageService.generatePresignedUploadUrl(finalObjectKey);
+            }
 
             responses.add(UploadDto.ChunkRes.builder()
                     .fileOriginName(fileOriginName)
@@ -421,6 +646,7 @@ public class UploadService {
                     .partitionCount(partitionCount)
                     .partitioned(partitioned)
                     .uploaded(false)
+                    .vaultStreaming(useVaultStreaming)
                     .build());
         }
         return responses;

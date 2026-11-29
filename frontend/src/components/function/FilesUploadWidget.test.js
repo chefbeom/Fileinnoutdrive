@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import axios from "axios";
 import FilesUploadWidget from "./FilesUploadWidget.vue";
 import FilesUploadStatusPanel from "./FilesUploadStatusPanel.vue";
-import { completeUpload, initUploadFiles, parseUploadResponse } from "@/api/filesApi.js";
+import { completeUpload, initUploadFiles, parseUploadResponse, uploadVaultPart } from "@/api/filesApi.js";
 
 const mockFileStore = reactive({
   currentFolderId: null,
@@ -64,6 +64,7 @@ vi.mock("@/api/filesApi.js", () => ({
   completeUpload: vi.fn(),
   initUploadFiles: vi.fn(),
   parseUploadResponse: vi.fn((data) => (Array.isArray(data) ? data : data?.result || [])),
+  uploadVaultPart: vi.fn(),
 }));
 
 function makeMockFile(name, size = 128, extra = {}) {
@@ -315,6 +316,68 @@ describe("FilesUploadWidget.vue", () => {
       }),
     );
     expect(wrapper.emitted("upload-complete")?.[0]?.[0]).toEqual(["big-video.mp4"]);
+    wrapper.unmount();
+  });
+
+  it("routes vaultStreaming chunks through uploadVaultPart and preserves vault ETags on complete", async () => {
+    mockSecretFolderStore.vaultMode = true;
+    const largeSize = 150 * 1024 * 1024;
+    initUploadFiles.mockResolvedValue({
+      data: [
+        {
+          fileOriginName: "secret-clip.mp4",
+          presignedUploadUrl: "/file/upload/vault-part?objectKey=1%2Fvault%2Fsec.enc&partNumber=1",
+          objectKey: "1/vault/sec.enc",
+          finalObjectKey: "1/vault/sec.enc",
+          uploadId: "mp-vault-99",
+          partNumber: 1,
+          partitionIndex: 1,
+          partitionCount: 2,
+          partitioned: true,
+          vaultStreaming: true,
+        },
+        {
+          fileOriginName: "secret-clip.mp4",
+          presignedUploadUrl: "/file/upload/vault-part?objectKey=1%2Fvault%2Fsec.enc&partNumber=2",
+          objectKey: "1/vault/sec.enc",
+          finalObjectKey: "1/vault/sec.enc",
+          uploadId: "mp-vault-99",
+          partNumber: 2,
+          partitionIndex: 2,
+          partitionCount: 2,
+          partitioned: true,
+          vaultStreaming: true,
+        },
+      ],
+    });
+    uploadVaultPart
+      .mockResolvedValueOnce({ data: { partNumber: 1, eTag: "\"vault-etag-1\"" } })
+      .mockResolvedValueOnce({ data: { partNumber: 2, eTag: "\"vault-etag-2\"" } });
+    completeUpload.mockResolvedValue({ idx: 201, fileOriginName: "secret-clip.mp4", fileFormat: "mp4" });
+
+    const wrapper = mountWidget();
+    const files = [makeMockFile("secret-clip.mp4", largeSize, { type: "video/mp4" })];
+
+    window.dispatchEvent(new CustomEvent("start-desktop-upload", { detail: { files } }));
+    await flushPromises();
+
+    expect(axios.put).not.toHaveBeenCalled();
+    expect(uploadVaultPart).toHaveBeenCalledTimes(2);
+    expect(completeUpload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileOriginName: "secret-clip.mp4",
+        fileSize: largeSize,
+        finalObjectKey: "1/vault/sec.enc",
+        uploadId: "mp-vault-99",
+        vaultMode: true,
+        spaceType: "VAULT",
+        parts: [
+          { partNumber: 1, eTag: "\"vault-etag-1\"" },
+          { partNumber: 2, eTag: "\"vault-etag-2\"" },
+        ],
+      }),
+    );
+    expect(wrapper.emitted("upload-complete")?.[0]?.[0]).toEqual(["secret-clip.mp4"]);
     wrapper.unmount();
   });
 });

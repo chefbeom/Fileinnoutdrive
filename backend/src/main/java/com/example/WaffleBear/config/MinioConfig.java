@@ -48,6 +48,18 @@ public class MinioConfig {
         return new MinioMultipartClient(builder.build());
     }
 
+    @Bean(name = "vaultStreamingHttpClient")
+    public OkHttpClient vaultStreamingHttpClient() {
+        return new OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .writeTimeout(300, TimeUnit.SECONDS)
+                .readTimeout(300, TimeUnit.SECONDS)
+                .callTimeout(1800, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(false)
+                .connectionPool(new ConnectionPool(16, 2, TimeUnit.MINUTES))
+                .build();
+    }
+
     private OkHttpClient buildHttpClient() {
         return new OkHttpClient.Builder()
                 .connectTimeout(5, TimeUnit.SECONDS)

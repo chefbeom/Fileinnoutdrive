@@ -4,7 +4,9 @@ import com.example.WaffleBear.common.exception.BaseException;
 import com.example.WaffleBear.config.MinioMultipartClient;
 import com.example.WaffleBear.config.MinioPresignedUrlService;
 import com.example.WaffleBear.config.MinioProperties;
+import com.example.WaffleBear.file.crypto.VaultChunkCrypto;
 import com.example.WaffleBear.file.upload.dto.UploadDto;
+import com.sun.net.httpserver.HttpServer;
 import io.minio.ComposeObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.ListObjectsArgs;
@@ -23,7 +25,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.InetSocketAddress;
+import java.security.SecureRandom;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -252,5 +261,131 @@ class UploadObjectStorageServiceTest {
 
         assertThat(uploadedBytes).isEqualTo(120L);
         verify(minioMultipartClient).abortMultipartUpload("fileinnout-test", null, "7/final.mp4", "upload-3");
+    }
+
+    @Test
+    void uploadEncryptedStreamPartStreamsExactEncryptedBytesToInternalPresignedUrl() throws Exception {
+        byte[] plaintext = new byte[2500];
+        new SecureRandom().nextBytes(plaintext);
+        byte[] dek = new byte[VaultChunkCrypto.AES_KEY_BYTES];
+        byte[] noncePrefix = new byte[VaultChunkCrypto.NONCE_PREFIX_BYTES];
+        new SecureRandom().nextBytes(dek);
+        new SecureRandom().nextBytes(noncePrefix);
+
+        long expectedCipherLen = VaultChunkCrypto.encryptedPartSize(plaintext.length, 1024, true);
+        AtomicReference<byte[]> receivedCipherRef = new AtomicReference<>();
+        AtomicLong receivedContentLength = new AtomicLong(-1L);
+        AtomicReference<String> receivedQuery = new AtomicReference<>();
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/minio-upload", exchange -> {
+            receivedQuery.set(exchange.getRequestURI().getQuery());
+            String contentLengthHeader = exchange.getRequestHeaders().getFirst("Content-Length");
+            receivedContentLength.set(contentLengthHeader == null ? -1L : Long.parseLong(contentLengthHeader));
+            try (InputStream body = exchange.getRequestBody()) {
+                receivedCipherRef.set(body.readAllBytes());
+            }
+            exchange.getResponseHeaders().add("ETag", "\"stream-etag-1\"");
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        server.start();
+
+        try {
+            int port = server.getAddress().getPort();
+            when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+            when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
+            when(minioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
+                    .thenReturn("http://127.0.0.1:" + port + "/minio-upload?uploadId=mp-stream&partNumber=2");
+
+            try (InputStream encStream = VaultChunkCrypto.openPartEncryptingStream(
+                    new ByteArrayInputStream(plaintext),
+                    plaintext.length,
+                    4,
+                    true,
+                    dek,
+                    noncePrefix,
+                    1024,
+                    VaultChunkCrypto.STREAM_KIND_FILE
+            )) {
+                String eTag = storageService.uploadEncryptedStreamPart(
+                        "7/vault/enc.enc",
+                        "mp-stream",
+                        2,
+                        encStream,
+                        expectedCipherLen
+                );
+                assertThat(eTag).isEqualTo("\"stream-etag-1\"");
+            }
+
+            assertThat(receivedQuery.get()).isEqualTo("uploadId=mp-stream&partNumber=2");
+            assertThat(receivedContentLength.get()).isEqualTo(expectedCipherLen);
+            assertThat(receivedCipherRef.get()).hasSize((int) expectedCipherLen);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void uploadEncryptedStreamPartHandlesSinglePartPutWithoutUploadId() throws Exception {
+        byte[] plaintext = "vault-single-part".getBytes();
+        byte[] dek = new byte[VaultChunkCrypto.AES_KEY_BYTES];
+        byte[] noncePrefix = new byte[VaultChunkCrypto.NONCE_PREFIX_BYTES];
+        long expectedCipherLen = VaultChunkCrypto.encryptedPartSize(plaintext.length, 1024, true);
+
+        AtomicReference<byte[]> receivedCipherRef = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/minio-single", exchange -> {
+            try (InputStream body = exchange.getRequestBody()) {
+                receivedCipherRef.set(body.readAllBytes());
+            }
+            exchange.getResponseHeaders().add("ETag", "\"single-etag\"");
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        server.start();
+
+        try {
+            int port = server.getAddress().getPort();
+            when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+            when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
+            when(minioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
+                    .thenReturn("http://127.0.0.1:" + port + "/minio-single");
+
+            try (InputStream encStream = VaultChunkCrypto.openPartEncryptingStream(
+                    new ByteArrayInputStream(plaintext),
+                    plaintext.length,
+                    0,
+                    true,
+                    dek,
+                    noncePrefix,
+                    1024,
+                    VaultChunkCrypto.STREAM_KIND_FILE
+            )) {
+                String eTag = storageService.uploadEncryptedStreamPart(
+                        "7/vault/single.enc",
+                        null,
+                        1,
+                        encStream,
+                        expectedCipherLen
+                );
+                assertThat(eTag).isEqualTo("\"single-etag\"");
+            }
+
+            try (InputStream dec = VaultChunkCrypto.openDecryptingStream(
+                    new ByteArrayInputStream(receivedCipherRef.get()),
+                    dek,
+                    noncePrefix,
+                    1024,
+                    plaintext.length,
+                    VaultChunkCrypto.STREAM_KIND_FILE
+            );
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                dec.transferTo(out);
+                assertThat(out.toByteArray()).isEqualTo(plaintext);
+            }
+        } finally {
+            server.stop(0);
+        }
     }
 }

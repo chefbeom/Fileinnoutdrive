@@ -43,7 +43,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import axios from "axios"
-import { abortUpload, completeUpload, fetchUploadSessions, initUploadFiles, parseUploadResponse } from "@/api/filesApi.js"
+import { abortUpload, completeUpload, fetchUploadSessions, initUploadFiles, parseUploadResponse, uploadVaultPart } from "@/api/filesApi.js"
 import {
   ACTIVE_UPLOAD_STATUSES,
   CHUNK_SIZE_BYTES,
@@ -316,6 +316,24 @@ const uploadToPresignedUrl = async (
   options = {},
 ) => {
   const { signal, onProgress } = options
+
+  if (uploadMeta?.vaultStreaming === true) {
+    const response = await uploadVaultPart(payload, uploadMeta, {
+      signal,
+      onProgress,
+    })
+    return {
+      eTag:
+        response?.data?.eTag ||
+        response?.data?.etag ||
+        response?.data?.result?.eTag ||
+        response?.data?.result?.etag ||
+        response?.headers?.etag ||
+        response?.headers?.ETag ||
+        "",
+    }
+  }
+
   const presignedUploadUrl = uploadMeta?.presignedUploadUrl
 
   if (!presignedUploadUrl) {
@@ -382,7 +400,7 @@ const uploadFileByChunks = async (file, uploadMetas, uploadItemId) => {
   setUploadItemState(uploadItemId, {
     status: "uploading",
     startedAt: Date.now(),
-    statusText: "업로드 시작 중",
+    statusText: uploadMetas[0]?.vaultStreaming === true ? "암호화 업로드 중" : "업로드 시작 중",
   })
 
   let completedBytes = 0
@@ -471,7 +489,9 @@ const completeUploadedFile = async (
 
   setUploadItemState(uploadItemId, {
     status: "merging",
-    statusText: vaultMode ? "암호화하여 안전하게 저장하는 중..." : defaultStatusText("merging"),
+    statusText: (vaultMode && firstMeta?.vaultStreaming !== true)
+      ? "암호화하여 안전하게 저장하는 중..."
+      : defaultStatusText("merging"),
     progress: 99,
     uploadedBytes: file.size || 0,
   })

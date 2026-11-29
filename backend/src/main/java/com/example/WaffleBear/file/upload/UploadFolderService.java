@@ -126,21 +126,37 @@ public class UploadFolderService {
         }
     }
 
+    public boolean isVaultUploadDestination(Long userIdx, UploadDto.InitReq request) {
+        if (request == null) {
+            return false;
+        }
+        return isVaultUploadDestination(userIdx, request.getSpaceType(), request.getVaultMode(), request.getParentId());
+    }
+
     public boolean isVaultUploadDestination(Long userIdx, UploadDto.CompleteReq request) {
         if (request == null) {
             return false;
         }
-        FileSpaceType requestedSpace = resolveRequestedSpace(request.getSpaceType(), request.getVaultMode());
+        return isVaultUploadDestination(userIdx, request.getSpaceType(), request.getVaultMode(), request.getParentId());
+    }
+
+    private boolean isVaultUploadDestination(Long userIdx, String spaceType, Boolean vaultMode, Long parentId) {
+        FileSpaceType requestedSpace = resolveRequestedSpace(spaceType, vaultMode);
         if (requestedSpace == FileSpaceType.VAULT) {
             return true;
         }
-        Long parentId = request.getParentId();
         if (parentId == null || parentId <= 0L || userIdx == null || userIdx <= 0L) {
             return false;
         }
         return fileUpDownloadRepository.findByIdxAndUser_Idx(parentId, userIdx)
                 .map(FileInfo::isVaultSpace)
                 .orElse(false);
+    }
+
+    public void requireVaultUnlocked(Long userIdx) {
+        if (secretAccessGuard != null) {
+            secretAccessGuard.requireVaultUnlocked(userIdx);
+        }
     }
 
     @Transactional

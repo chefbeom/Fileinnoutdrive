@@ -188,6 +188,25 @@ export function completeUpload(payload) {
   });
 }
 
+export function uploadVaultPart(blob, uploadMeta, options = {}) {
+  const rawUrl = uploadMeta?.presignedUploadUrl || "/file/upload/vault-part";
+  const hasQueryInUrl = rawUrl.includes("?");
+  const objectKey = uploadMeta?.finalObjectKey || uploadMeta?.objectKey || "";
+  const partNumber = Number(uploadMeta?.partNumber || uploadMeta?.partitionIndex || 1);
+
+  return api.put(rawUrl, blob, {
+    ...(hasQueryInUrl ? {} : { params: { objectKey, partNumber } }),
+    signal: options?.signal,
+    timeout: 1800000,
+    headers: {
+      "Content-Type": "application/octet-stream",
+    },
+    onUploadProgress: (event) => {
+      options?.onProgress?.(event?.loaded ?? 0);
+    },
+  });
+}
+
 export function abortUpload(payload) {
   return api.post("/file/upload/abort", payload, {
     timeout: 600000,

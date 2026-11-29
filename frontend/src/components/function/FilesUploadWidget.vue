@@ -106,7 +106,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import axios from "axios";
 import { onBeforeRouteLeave } from "vue-router";
-import { abortUpload, completeUpload, initUploadFiles, parseUploadResponse } from "@/api/filesApi.js";
+import { abortUpload, completeUpload, initUploadFiles, parseUploadResponse, uploadVaultPart } from "@/api/filesApi.js";
 import {
   ACTIVE_UPLOAD_STATUSES,
   CHUNK_SIZE_BYTES,
@@ -548,17 +548,30 @@ async function uploadChunkToUrl(blob, uploadMeta, contentType, options = {}) {
     }
 
     try {
-      const response = await axios.put(uploadMeta.presignedUploadUrl, blob, {
-        signal: options.signal,
-        headers: {
-          "Content-Type": contentType || "application/octet-stream",
-        },
-        onUploadProgress: (event) => {
-          options.onProgress?.(event?.loaded ?? 0);
-        },
-      });
+      const isVaultStream = uploadMeta?.vaultStreaming === true;
+      const response = isVaultStream
+        ? await uploadVaultPart(blob, uploadMeta, {
+          signal: options.signal,
+          onProgress: options.onProgress,
+        })
+        : await axios.put(uploadMeta.presignedUploadUrl, blob, {
+          signal: options.signal,
+          headers: {
+            "Content-Type": contentType || "application/octet-stream",
+          },
+          onUploadProgress: (event) => {
+            options.onProgress?.(event?.loaded ?? 0);
+          },
+        });
       return {
-        eTag: response?.headers?.etag || response?.headers?.ETag || "",
+        eTag:
+          response?.data?.eTag ||
+          response?.data?.etag ||
+          response?.data?.result?.eTag ||
+          response?.data?.result?.etag ||
+          response?.headers?.etag ||
+          response?.headers?.ETag ||
+          "",
       };
     } catch (error) {
       lastError = error;
@@ -600,6 +613,7 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
   });
 
   const totalFileSize = Number(file.size || 0);
+  const isVaultStreaming = uploadMetas[0]?.vaultStreaming === true;
   const chunkLoadedBytes = new Array(chunkCount).fill(0);
   const completedParts = new Array(chunkCount);
 
@@ -611,7 +625,9 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
     updateItemProgress(
       itemId,
       currentLoaded,
-      isMerging ? defaultStatusText("merging") : `업로드 중 (${progress}%)`,
+      isMerging
+        ? defaultStatusText("merging")
+        : (isVaultStreaming ? `암호화 업로드 중 (${progress}%)` : `업로드 중 (${progress}%)`),
     );
   };
 
@@ -700,7 +716,9 @@ async function completeUploadedFile(
 
   setItemState(itemId, {
     status: "merging",
-    statusText: vaultMode ? "암호화하여 안전하게 저장하는 중..." : defaultStatusText("merging"),
+    statusText: (vaultMode && firstMeta?.vaultStreaming !== true)
+      ? "암호화하여 안전하게 저장하는 중..."
+      : defaultStatusText("merging"),
     progress: 99,
     uploadedBytes: Number(file?.size || 0),
   });

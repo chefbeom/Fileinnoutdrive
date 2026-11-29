@@ -1,18 +1,26 @@
 package com.example.WaffleBear.file.upload;
 
+import com.example.WaffleBear.common.exception.BaseException;
+import com.example.WaffleBear.common.model.BaseResponseStatus;
 import com.example.WaffleBear.file.upload.dto.UploadDto;
 import com.example.WaffleBear.user.model.AuthUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 @RestController
@@ -37,6 +45,28 @@ public class UploadController {
         Long userIdx = dto != null ? dto.getIdx() : 0L;
         // 서비스 로직실행하고 프론트로 반환
         return ResponseEntity.ok(uploadService.init(userIdx, files));
+    }
+
+    @PutMapping(value = "/vault-part", consumes = MediaType.ALL_VALUE)
+    @Operation(summary = "Stream-encrypt and upload vault part", description = "Encrypts a vault upload part on the fly and streams it directly to object storage.")
+    public ResponseEntity<UploadDto.VaultPartRes> uploadVaultPart(
+            @AuthenticationPrincipal AuthUserDetails dto,
+            @RequestParam("objectKey") String objectKey,
+            @RequestParam(value = "partNumber", defaultValue = "1") int partNumber,
+            HttpServletRequest servletRequest
+    ) {
+        Long userIdx = dto != null ? dto.getIdx() : 0L;
+        try (InputStream plainPartStream = servletRequest.getInputStream()) {
+            return ResponseEntity.ok(uploadService.uploadEncryptedVaultPart(
+                    userIdx,
+                    objectKey,
+                    partNumber,
+                    plainPartStream,
+                    servletRequest.getContentLengthLong()
+            ));
+        } catch (IOException exception) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
     }
 
     // 업로드가 완료될 경우 실행하는 것인데, DB에 저장했다는 값을 적용 즉, 데이터 불일치를 없에기 위해 작업

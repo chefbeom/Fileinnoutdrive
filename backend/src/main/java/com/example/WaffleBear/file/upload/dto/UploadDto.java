@@ -1,5 +1,6 @@
 package com.example.WaffleBear.file.upload.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -54,6 +55,18 @@ public class UploadDto {
         private Integer partitionCount;
         private Boolean partitioned;
         private Boolean uploaded;
+        private Boolean vaultStreaming;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class VaultPartRes {
+        private Integer partNumber;
+        @JsonProperty("eTag")
+        private String eTag;
     }
 
     @Getter
