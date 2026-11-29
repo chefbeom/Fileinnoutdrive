@@ -207,7 +207,12 @@ public final class VaultChunkCrypto {
             int copyStart = (chunkIndex == slice.firstChunk()) ? slice.firstChunkSkipBytes() : 0;
             int copyEnd = (chunkIndex == slice.lastChunk()) ? slice.lastChunkMaxBytes() : plainChunk.length;
             if (copyEnd > copyStart) {
-                plainOut.write(plainChunk, copyStart, copyEnd - copyStart);
+                int offset = copyStart;
+                while (offset < copyEnd) {
+                    int sliceLen = Math.min(65536, copyEnd - offset);
+                    plainOut.write(plainChunk, offset, sliceLen);
+                    offset += sliceLen;
+                }
                 plainOut.flush();
             }
         }

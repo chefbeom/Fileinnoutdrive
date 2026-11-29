@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -183,14 +184,14 @@ public class VaultFileCryptoService {
                 plainEnd
         );
 
-        try (InputStream cipherSlice = minioClient.getObject(
+        try (InputStream cipherSlice = new BufferedInputStream(minioClient.getObject(
                 GetObjectArgs.builder()
                         .bucket(minioProperties.getBucket_cloud())
                         .object(file.getFileSavePath())
                         .offset(slice.encStart())
                         .length(slice.encLength())
                         .build()
-        )) {
+        ), 65536)) {
             VaultChunkCrypto.decryptRangeStream(
                     cipherSlice,
                     out,

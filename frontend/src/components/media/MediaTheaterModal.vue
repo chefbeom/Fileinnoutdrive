@@ -41,6 +41,7 @@ const emit = defineEmits(["close", "open-share"]);
 const router = useRouter();
 const mediaPhotoStore = useMediaPhotoStore();
 
+const theaterPlayerShellRef = ref(null);
 const videoRef = ref(null);
 const subtitleInputRef = ref(null);
 const isPlaying = ref(false);
@@ -48,7 +49,8 @@ const isAutoplayPending = ref(false);
 const isBuffering = ref(false);
 const currentTime = ref(0);
 const duration = ref(0);
-const isNativeFullscreen = ref(false);
+const isFullscreen = ref(false);
+const isIosNativeFullscreen = ref(false);
 const isScrubbing = ref(false);
 const scrubTime = ref(0);
 const bufferedPercent = ref(0);
@@ -462,13 +464,16 @@ const onScrubCommit = (event) => {
 
 const syncNativeFullscreen = () => {
   if (typeof document === "undefined") {
-    isNativeFullscreen.value = false;
+    isFullscreen.value = false;
+    isIosNativeFullscreen.value = false;
     return;
   }
-  isNativeFullscreen.value = Boolean(
+  const iosNative = Boolean(videoRef.value?.webkitDisplayingFullscreen);
+  isIosNativeFullscreen.value = iosNative;
+  isFullscreen.value = Boolean(
     document.fullscreenElement ||
     document.webkitFullscreenElement ||
-    videoRef.value?.webkitDisplayingFullscreen,
+    iosNative,
   );
 };
 
@@ -592,23 +597,25 @@ const toggleMute = () => {
 };
 
 const toggleFullscreen = () => {
-  const el = videoRef.value;
-  if (!el) return;
+  const shellEl = theaterPlayerShellRef.value;
+  const videoEl = videoRef.value;
+  if (!shellEl && !videoEl) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     if (document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
     }
-  } else {
-    if (el.requestFullscreen) {
-      el.requestFullscreen().catch(() => {});
-    } else if (el.webkitEnterFullscreen) {
-      // iOS Safari video fullscreen support
-      el.webkitEnterFullscreen();
-    } else if (el.webkitRequestFullscreen) {
-      el.webkitRequestFullscreen();
-    }
+    return;
+  }
+  const fullscreenTarget = shellEl || videoEl;
+  if (fullscreenTarget?.requestFullscreen) {
+    fullscreenTarget.requestFullscreen().catch(() => {});
+  } else if (fullscreenTarget?.webkitRequestFullscreen) {
+    fullscreenTarget.webkitRequestFullscreen();
+  } else if (videoEl?.webkitEnterFullscreen) {
+    // iOS Safari video fullscreen support
+    videoEl.webkitEnterFullscreen();
   }
 };
 
@@ -807,7 +814,8 @@ watch(
       isScrubbing.value = false;
       scrubTime.value = 0;
       bufferedPercent.value = 0;
-      isNativeFullscreen.value = false;
+      isFullscreen.value = false;
+      isIosNativeFullscreen.value = false;
       pendingResumeTime.value = null;
       refreshedStreamUrl.value = "";
       lockedStreamUrl.value = currentItem.value ? resolveFilePlaybackUrl(currentItem.value) : "";
@@ -839,7 +847,8 @@ watch(
       clearBufferingIndicator();
       isScrubbing.value = false;
       bufferedPercent.value = 0;
-      isNativeFullscreen.value = false;
+      isFullscreen.value = false;
+      isIosNativeFullscreen.value = false;
       lockedStreamUrl.value = "";
       unlockBodyScroll();
       historyManager.destroy();
@@ -1117,79 +1126,86 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <!-- Video Streaming Element -->
+          <!-- Video Streaming Element + Persistent Dock Shell (Container Fullscreen Target) -->
           <div
-            v-else-if="streamUrl"
-            class="relative flex min-h-0 flex-1 w-full max-w-6xl items-center justify-center overflow-hidden rounded-2xl bg-black isolate [transform:translateZ(0)]"
+            v-else
+            ref="theaterPlayerShellRef"
+            data-testid="theater-player-shell"
+            class="flex min-h-0 flex-1 w-full flex-col items-center justify-center"
+            :class="isFullscreen ? 'h-full bg-black p-2 sm:p-3' : ''"
           >
-            <video
-              ref="videoRef"
-              :key="`${currentItem.id}:${streamRetryCount}:${refreshedStreamUrl}`"
-              :src="streamUrl"
-              :controls="isNativeFullscreen"
-              playsinline
-              webkit-playsinline
-              preload="auto"
-              class="max-h-full max-w-full w-full h-full bg-black object-contain shadow-2xl [transform:translateZ(0)] cursor-pointer"
-              @click="togglePlayPause"
-              @dblclick="toggleFullscreen"
-              @loadedmetadata="onLoadedMetadata"
-              @loadeddata="onCanPlay"
-              @canplay="onCanPlay"
-              @progress="onVideoProgress"
-              @waiting="onWaiting"
-              @playing="onPlaying"
-              @emptied="onEmptied"
-              @timeupdate="onTimeUpdate"
-              @play="onPlay"
-              @pause="onPause"
-              @ended="onEnded"
-              @webkitbeginfullscreen="isNativeFullscreen = true"
-              @webkitendfullscreen="isNativeFullscreen = false"
-              @error="onVideoError"
-            >
-              <track
-                v-for="track in availableSubtitleTracks"
-                :key="track.id"
-                kind="subtitles"
-                :label="track.label"
-                :src="track.blobUrl"
-                :default="activeSubtitleId === track.id"
-              />
-            </video>
-
-            <!-- Large Center Tap-to-Play Overlay when Paused -->
-            <button
-              v-if="!isPlaying && !isAutoplayPending && !isBuffering && !isScrubbing && !playbackError"
-              type="button"
-              data-testid="theater-center-play"
-              aria-label="영상 재생"
-              class="absolute inset-0 z-10 flex items-center justify-center"
-              @click.stop="togglePlayPause"
-            >
-              <span class="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500">
-                <i class="fa-solid fa-play ml-1 text-2xl"></i>
-              </span>
-            </button>
-
             <div
-              v-if="isBuffering && !playbackError"
-              data-testid="theater-buffering-indicator"
-              class="pointer-events-none absolute inset-0 flex items-center justify-center"
+              v-if="streamUrl"
+              class="relative flex min-h-0 flex-1 w-full max-w-6xl items-center justify-center overflow-hidden rounded-2xl bg-black isolate [transform:translateZ(0)]"
             >
-              <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-900/90 text-blue-400 shadow-lg">
-                <i class="fa-solid fa-spinner fa-spin text-lg"></i>
+              <video
+                ref="videoRef"
+                :key="`${currentItem.id}:${streamRetryCount}:${refreshedStreamUrl}`"
+                :src="streamUrl"
+                :controls="isIosNativeFullscreen"
+                playsinline
+                webkit-playsinline
+                preload="auto"
+                class="max-h-full max-w-full w-full h-full bg-black object-contain shadow-2xl [transform:translateZ(0)] cursor-pointer"
+                @click="togglePlayPause"
+                @dblclick="toggleFullscreen"
+                @loadedmetadata="onLoadedMetadata"
+                @loadeddata="onCanPlay"
+                @canplay="onCanPlay"
+                @progress="onVideoProgress"
+                @waiting="onWaiting"
+                @playing="onPlaying"
+                @emptied="onEmptied"
+                @timeupdate="onTimeUpdate"
+                @play="onPlay"
+                @pause="onPause"
+                @ended="onEnded"
+                @webkitbeginfullscreen="isIosNativeFullscreen = true; isFullscreen = true"
+                @webkitendfullscreen="isIosNativeFullscreen = false; syncNativeFullscreen()"
+                @error="onVideoError"
+              >
+                <track
+                  v-for="track in availableSubtitleTracks"
+                  :key="track.id"
+                  kind="subtitles"
+                  :label="track.label"
+                  :src="track.blobUrl"
+                  :default="activeSubtitleId === track.id"
+                />
+              </video>
+
+              <!-- Large Center Tap-to-Play Overlay when Paused -->
+              <button
+                v-if="!isPlaying && !isAutoplayPending && !isBuffering && !isScrubbing && !playbackError"
+                type="button"
+                data-testid="theater-center-play"
+                aria-label="영상 재생"
+                class="absolute inset-0 z-10 flex items-center justify-center"
+                @click.stop="togglePlayPause"
+              >
+                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500">
+                  <i class="fa-solid fa-play ml-1 text-2xl"></i>
+                </span>
+              </button>
+
+              <div
+                v-if="isBuffering && !playbackError"
+                data-testid="theater-buffering-indicator"
+                class="pointer-events-none absolute inset-0 flex items-center justify-center"
+              >
+                <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-900/90 text-blue-400 shadow-lg">
+                  <i class="fa-solid fa-spinner fa-spin text-lg"></i>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- Always-Visible Persistent Playback Dock Under Player -->
-          <div
-            v-if="!playbackError && !isImageItem"
-            class="mt-2 flex w-full max-w-6xl shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-2.5 text-xs [transform:translateZ(0)] isolate"
-            @touchstart.stop
-            @touchend.stop
-          >
+            <!-- Always-Visible Persistent Playback Dock Under Player -->
+            <div
+              v-if="!playbackError && !isImageItem"
+              class="mt-2 flex w-full max-w-6xl shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-2.5 text-xs [transform:translateZ(0)] isolate"
+              @touchstart.stop
+              @touchend.stop
+            >
             <!-- Wide Touch-Friendly Seek Bar -->
             <div class="flex items-center gap-2.5">
               <div class="relative flex h-9 flex-1 items-center">
@@ -1378,15 +1394,16 @@ onBeforeUnmount(() => {
                   aria-label="전체화면"
                   @click="toggleFullscreen"
                 >
-                  <i :class="isNativeFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+                  <i :class="isFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
                 </button>
               </div>
             </div>
           </div>
+          </div>
 
           <!-- Image Item Prev/Next Quick Bar on Mobile & Desktop -->
           <div
-            v-else-if="!playbackError && isImageItem && playlistItems.length > 1"
+            v-if="!playbackError && isImageItem && playlistItems.length > 1"
             class="mt-2 flex shrink-0 items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-3 py-1.5 text-xs"
           >
             <button
@@ -1657,5 +1674,10 @@ onBeforeUnmount(() => {
   border: 2px solid #ffffff;
   background: #3b82f6;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+video:not([controls])::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
 }
 </style>

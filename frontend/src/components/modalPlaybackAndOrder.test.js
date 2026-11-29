@@ -483,6 +483,22 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
     await nextTick();
     expect(Number(theaterWrapper.get("video").element.currentTime)).toBe(25);
     expect(theaterWrapper.get("[data-testid='theater-time-clock']").text()).toContain("00:25");
+
+    // Clicking fullscreen targets the player shell container (so custom dock stays visible, not native Android controls)
+    const theaterShell = theaterWrapper.get("[data-testid='theater-player-shell']").element;
+    const theaterShellRequestFs = vi.fn().mockResolvedValue(undefined);
+    const theaterVideoRequestFs = vi.fn().mockResolvedValue(undefined);
+    theaterShell.requestFullscreen = theaterShellRequestFs;
+    theaterWrapper.get("video").element.requestFullscreen = theaterVideoRequestFs;
+    await theaterWrapper.get("[data-testid='theater-fullscreen-btn']").trigger("click");
+    expect(theaterShellRequestFs).toHaveBeenCalledTimes(1);
+    expect(theaterVideoRequestFs).not.toHaveBeenCalled();
+    expect(theaterWrapper.get("video").attributes("controls")).toBeUndefined();
+
+    // Only iOS Safari webkitbeginfullscreen enables native controls
+    await theaterWrapper.get("video").trigger("webkitbeginfullscreen");
+    await nextTick();
+    expect(theaterWrapper.get("video").attributes("controls")).toBeDefined();
     theaterWrapper.unmount();
 
     // 2. FilePreviewModal inline video omits native controls, keeps fixed mobile stage height, exposes persistent dock, and blocks accidental swipe switch
@@ -501,6 +517,24 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
     expect(previewWrapper.find("[data-testid='preview-seek-bar']").exists()).toBe(true);
     expect(previewWrapper.find("[data-testid='preview-mute-btn']").exists()).toBe(true);
     expect(previewWrapper.find("[data-testid='preview-fullscreen-btn']").exists()).toBe(true);
+
+    // Fullscreen in FilePreviewModal targets player shell container and keeps native controls disabled
+    const previewShell = previewWrapper.get("[data-testid='preview-player-shell']").element;
+    const previewShellRequestFs = vi.fn().mockResolvedValue(undefined);
+    const previewVideoRequestFs = vi.fn().mockResolvedValue(undefined);
+    previewShell.requestFullscreen = previewShellRequestFs;
+    previewVideo.element.requestFullscreen = previewVideoRequestFs;
+    await previewWrapper.get("[data-testid='preview-fullscreen-btn']").trigger("click");
+    expect(previewShellRequestFs).toHaveBeenCalledTimes(1);
+    expect(previewVideoRequestFs).not.toHaveBeenCalled();
+    expect(previewWrapper.get("video").attributes("controls")).toBeUndefined();
+
+    await previewWrapper.get("video").trigger("webkitbeginfullscreen");
+    await nextTick();
+    expect(previewWrapper.get("video").attributes("controls")).toBeDefined();
+    await previewWrapper.get("video").trigger("webkitendfullscreen");
+    await nextTick();
+    expect(previewWrapper.get("video").attributes("controls")).toBeUndefined();
 
     const previewSeek = previewWrapper.get("[data-testid='preview-seek-bar']");
     Object.defineProperty(previewVideo.element, "duration", { value: 90, configurable: true });

@@ -37,6 +37,14 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -63,6 +71,8 @@ public class VaultStreamController {
             @RequestParam(value = "st", required = false) String streamToken,
             @RequestParam(value = "download", required = false, defaultValue = "false") boolean forceDownload,
             @RequestHeader(value = HttpHeaders.RANGE, required = false) String rangeHeader,
+            @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
+            @RequestHeader(value = HttpHeaders.IF_RANGE, required = false) String ifRange,
             @AuthenticationPrincipal AuthUserDetails authUser,
             HttpServletRequest request
     ) {
@@ -92,13 +102,27 @@ public class VaultStreamController {
                 .filename(downloadName, StandardCharsets.UTF_8)
                 .build();
         MediaType mediaType = resolveSafeMediaType(downloadName, file.getFileFormat());
+        boolean inlineMedia = !attachment && isStreamableMediaType(mediaType);
+        String eTag = computeStrongETag(file, plaintextSize);
+        long lastModifiedMs = resolveLastModifiedEpochMs(file);
 
         boolean hasRange = rangeHeader != null && !rangeHeader.isBlank();
+        if (!hasRange && inlineMedia && matchesIfNoneMatch(ifNoneMatch, eTag)) {
+            ResponseEntity.BodyBuilder notModified = ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+                    .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                    .header(HttpHeaders.CACHE_CONTROL, "private, max-age=300")
+                    .eTag(eTag);
+            if (lastModifiedMs > 0L) {
+                notModified.lastModified(lastModifiedMs);
+            }
+            return notModified.build();
+        }
+
         long rangeStart = 0L;
         long rangeEnd = plaintextSize - 1L;
         HttpStatus status = HttpStatus.OK;
 
-        if (hasRange) {
+        if (hasRange && matchesIfRange(ifRange, eTag, lastModifiedMs)) {
             if (plaintextSize == 0L) {
                 return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
                         .header(HttpHeaders.CONTENT_RANGE, "bytes */0")
@@ -131,12 +155,21 @@ public class VaultStreamController {
         long contentLength = plaintextSize == 0L ? 0L : (rangeEnd - rangeStart + 1L);
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(status)
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                .header(HttpHeaders.CACHE_CONTROL, "private, no-store, no-cache, must-revalidate")
-                .header("Pragma", "no-cache")
                 .header("X-Content-Type-Options", "nosniff")
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .contentType(mediaType)
                 .contentLength(contentLength);
+
+        if (inlineMedia) {
+            builder.header(HttpHeaders.CACHE_CONTROL, "private, max-age=300")
+                    .eTag(eTag);
+            if (lastModifiedMs > 0L) {
+                builder.lastModified(lastModifiedMs);
+            }
+        } else {
+            builder.header(HttpHeaders.CACHE_CONTROL, "private, no-store, no-cache, must-revalidate")
+                    .header("Pragma", "no-cache");
+        }
 
         if (status == HttpStatus.PARTIAL_CONTENT) {
             builder.header(HttpHeaders.CONTENT_RANGE, "bytes " + rangeStart + "-" + rangeEnd + "/" + plaintextSize);
@@ -256,6 +289,81 @@ public class VaultStreamController {
             return MediaType.parseMediaType(FileContentUtils.resolveSafeMediaContentType(fileName, fileFormat));
         } catch (Exception ignored) {
             return MediaType.APPLICATION_OCTET_STREAM;
+        }
+    }
+
+    private boolean isStreamableMediaType(MediaType mediaType) {
+        if (mediaType == null) {
+            return false;
+        }
+        String type = mediaType.getType();
+        return "video".equalsIgnoreCase(type)
+                || "audio".equalsIgnoreCase(type)
+                || "image".equalsIgnoreCase(type);
+    }
+
+    private String computeStrongETag(FileInfo file, long plaintextSize) {
+        String raw = String.join(
+                ":",
+                String.valueOf(file.getIdx() == null ? 0L : file.getIdx()),
+                file.getFileSaveName() == null ? "" : file.getFileSaveName(),
+                String.valueOf(plaintextSize),
+                String.valueOf(file.getEncryptedFileSize() == null ? 0L : file.getEncryptedFileSize()),
+                String.valueOf(file.getEncryptionKeyVersion() == null ? 0 : file.getEncryptionKeyVersion())
+        );
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
+            return "\"" + HexFormat.of().formatHex(digest, 0, 16) + "\"";
+        } catch (NoSuchAlgorithmException exception) {
+            return "\"" + Long.toHexString(file.getIdx() == null ? 0L : file.getIdx()) + "-" + Long.toHexString(plaintextSize) + "\"";
+        }
+    }
+
+    private long resolveLastModifiedEpochMs(FileInfo file) {
+        LocalDateTime modifiedAt = file.getLastModifyDate() != null ? file.getLastModifyDate() : file.getUploadDate();
+        if (modifiedAt == null) {
+            return -1L;
+        }
+        return modifiedAt.atZone(ZoneOffset.UTC).toInstant().truncatedTo(ChronoUnit.SECONDS).toEpochMilli();
+    }
+
+    private boolean matchesIfNoneMatch(String ifNoneMatch, String eTag) {
+        if (ifNoneMatch == null || ifNoneMatch.isBlank() || eTag == null) {
+            return false;
+        }
+        for (String rawCandidate : ifNoneMatch.split(",")) {
+            String candidate = rawCandidate.trim();
+            if ("*".equals(candidate)) {
+                return true;
+            }
+            if (candidate.startsWith("W/")) {
+                candidate = candidate.substring(2).trim();
+            }
+            if (eTag.equals(candidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesIfRange(String ifRange, String eTag, long lastModifiedMs) {
+        if (ifRange == null || ifRange.isBlank()) {
+            return true;
+        }
+        String trimmed = ifRange.trim();
+        if (trimmed.startsWith("\"") || trimmed.startsWith("W/")) {
+            return eTag != null && eTag.equals(trimmed);
+        }
+        if (lastModifiedMs <= 0L) {
+            return false;
+        }
+        try {
+            long headerEpochMs = ZonedDateTime.parse(trimmed, DateTimeFormatter.RFC_1123_DATE_TIME)
+                    .toInstant()
+                    .toEpochMilli();
+            return headerEpochMs == lastModifiedMs;
+        } catch (Exception ignored) {
+            return false;
         }
     }
 

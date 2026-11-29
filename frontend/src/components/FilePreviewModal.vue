@@ -45,6 +45,7 @@ const canShareDownloadLink = computed(() => {
 const fileStore = useFileStore();
 const mediaPhotoStore = useMediaPhotoStore();
 
+const previewPlayerShellRef = ref(null);
 const videoPreviewRef = ref(null);
 const audioPreviewRef = ref(null);
 const isVideoPlaying = ref(false);
@@ -55,7 +56,8 @@ const videoPlaybackRate = ref(1.0);
 const isVideoScrubbing = ref(false);
 const videoScrubTime = ref(0);
 const videoBufferedPercent = ref(0);
-const isVideoNativeFullscreen = ref(false);
+const isVideoFullscreen = ref(false);
+const isIosNativeVideoFullscreen = ref(false);
 const videoSpeedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 let isVideoPrioritySuspended = false;
 let videoPriorityReleaseTimer = null;
@@ -380,31 +382,38 @@ const setPreviewSpeed = (rate) => {
 
 const syncPreviewFullscreen = () => {
   if (typeof document === "undefined") {
-    isVideoNativeFullscreen.value = false;
+    isVideoFullscreen.value = false;
+    isIosNativeVideoFullscreen.value = false;
     return;
   }
-  isVideoNativeFullscreen.value = Boolean(
+  const iosNative = Boolean(videoPreviewRef.value?.webkitDisplayingFullscreen);
+  isIosNativeVideoFullscreen.value = iosNative;
+  isVideoFullscreen.value = Boolean(
     document.fullscreenElement ||
     document.webkitFullscreenElement ||
-    videoPreviewRef.value?.webkitDisplayingFullscreen,
+    iosNative,
   );
 };
 
 const togglePreviewFullscreen = () => {
-  const el = videoPreviewRef.value;
-  if (!el) return;
+  const shellEl = previewPlayerShellRef.value;
+  const videoEl = videoPreviewRef.value;
+  if (!shellEl && !videoEl) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     if (document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
     }
-  } else if (el.requestFullscreen) {
-    el.requestFullscreen().catch(() => {});
-  } else if (el.webkitEnterFullscreen) {
-    el.webkitEnterFullscreen();
-  } else if (el.webkitRequestFullscreen) {
-    el.webkitRequestFullscreen();
+    return;
+  }
+  const fullscreenTarget = shellEl || videoEl;
+  if (fullscreenTarget?.requestFullscreen) {
+    fullscreenTarget.requestFullscreen().catch(() => {});
+  } else if (fullscreenTarget?.webkitRequestFullscreen) {
+    fullscreenTarget.webkitRequestFullscreen();
+  } else if (videoEl?.webkitEnterFullscreen) {
+    videoEl.webkitEnterFullscreen();
   }
 };
 
@@ -671,7 +680,8 @@ watch(
       isVideoScrubbing.value = false;
       videoScrubTime.value = 0;
       videoBufferedPercent.value = 0;
-      isVideoNativeFullscreen.value = false;
+      isVideoFullscreen.value = false;
+      isIosNativeVideoFullscreen.value = false;
       isVideoMuted.value = false;
       videoPlaybackRate.value = 1.0;
     } else if (file && !lockedPreviewUrl.value) {
@@ -710,7 +720,8 @@ watch(
       isVideoScrubbing.value = false;
       videoScrubTime.value = 0;
       videoBufferedPercent.value = 0;
-      isVideoNativeFullscreen.value = false;
+      isVideoFullscreen.value = false;
+      isIosNativeVideoFullscreen.value = false;
       releaseVideoThumbnailPriority();
       unlockBodyScroll();
       historyManager.destroy();
@@ -893,17 +904,21 @@ onBeforeUnmount(() => {
 
             <div
               v-else-if="previewKind === 'video' && previewUrl"
-              class="flex w-full flex-col items-center gap-2 lg:h-full lg:min-h-0"
+              ref="previewPlayerShellRef"
+              data-testid="preview-player-shell"
+              class="flex flex-col items-center gap-2"
+              :class="isVideoFullscreen ? 'h-full w-full justify-between bg-black p-2 sm:p-3' : 'w-full lg:h-full lg:min-h-0'"
             >
               <div
                 data-testid="preview-video-stage"
-                class="relative flex h-[36vh] sm:h-[44vh] w-full items-center justify-center overflow-hidden rounded-2xl bg-black lg:h-full lg:min-h-0 lg:flex-1 isolate [transform:translateZ(0)]"
+                class="relative flex w-full items-center justify-center overflow-hidden rounded-2xl bg-black isolate [transform:translateZ(0)]"
+                :class="isVideoFullscreen ? 'min-h-0 flex-1 h-auto' : 'h-[36vh] sm:h-[44vh] lg:h-full lg:min-h-0 lg:flex-1'"
               >
                 <video
                   ref="videoPreviewRef"
                   :key="previewMediaKey"
                   :src="previewUrl"
-                  :controls="isVideoNativeFullscreen"
+                  :controls="isIosNativeVideoFullscreen"
                   playsinline
                   webkit-playsinline
                   preload="metadata"
@@ -919,8 +934,8 @@ onBeforeUnmount(() => {
                   @pause="isVideoPlaying = false"
                   @ended="isVideoPlaying = false"
                   @timeupdate="onVideoTimeUpdate"
-                  @webkitbeginfullscreen="isVideoNativeFullscreen = true"
-                  @webkitendfullscreen="isVideoNativeFullscreen = false"
+                  @webkitbeginfullscreen="isIosNativeVideoFullscreen = true; isVideoFullscreen = true"
+                  @webkitendfullscreen="isIosNativeVideoFullscreen = false; syncPreviewFullscreen()"
                   @error="handlePreviewAssetError"
                 ></video>
 
@@ -1045,7 +1060,7 @@ onBeforeUnmount(() => {
                       aria-label="전체화면"
                       @click="togglePreviewFullscreen"
                     >
-                      <i :class="isVideoNativeFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+                      <i :class="isVideoFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
                     </button>
                   </div>
                 </div>
@@ -1387,5 +1402,10 @@ onBeforeUnmount(() => {
   border: 2px solid #ffffff;
   background: #3b82f6;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+video:not([controls])::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none;
 }
 </style>

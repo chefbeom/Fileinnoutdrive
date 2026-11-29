@@ -207,13 +207,75 @@ class VaultStreamControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, max-age=300"))
+                .andExpect(header().exists(HttpHeaders.ETAG))
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "video/mp4"))
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, org.hamcrest.Matchers.startsWith("inline;")))
                 .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, plaintextBytes.length))
                 .andReturn();
 
         assertThat(completed.getResponse().getContentAsByteArray()).isEqualTo(plaintextBytes);
+    }
+
+    @Test
+    void supportsIfNoneMatchAndIfRangeWhileKeepingDownloadNoStore() throws Exception {
+        String st = secretTokenService.createVaultStreamToken(7L, 15L);
+
+        MvcResult headAsync = mockMvc.perform(head("/file/secret/stream/{fileIdx}", 15L)
+                        .param("st", st))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        MvcResult headCompleted = mockMvc.perform(asyncDispatch(headAsync))
+                .andExpect(status().isOk())
+                .andExpect(header().exists(HttpHeaders.ETAG))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, max-age=300"))
+                .andReturn();
+
+        String eTag = headCompleted.getResponse().getHeader(HttpHeaders.ETAG);
+
+        // Conditional revalidation with matching ETag returns 304 Not Modified
+        mockMvc.perform(get("/file/secret/stream/{fileIdx}", 15L)
+                        .param("st", st)
+                        .header(HttpHeaders.IF_NONE_MATCH, eTag))
+                .andExpect(status().isNotModified())
+                .andExpect(header().string(HttpHeaders.ETAG, eTag))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, max-age=300"));
+
+        // Matching If-Range serves 206 Partial Content
+        MvcResult matchingRangeAsync = mockMvc.perform(get("/file/secret/stream/{fileIdx}", 15L)
+                        .param("st", st)
+                        .header(HttpHeaders.RANGE, "bytes=0-99")
+                        .header(HttpHeaders.IF_RANGE, eTag))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        mockMvc.perform(asyncDispatch(matchingRangeAsync))
+                .andExpect(status().isPartialContent())
+                .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 0-99/" + plaintextBytes.length));
+
+        // Mismatched If-Range falls back to 200 OK full content
+        MvcResult mismatchedRangeAsync = mockMvc.perform(get("/file/secret/stream/{fileIdx}", 15L)
+                        .param("st", st)
+                        .header(HttpHeaders.RANGE, "bytes=0-99")
+                        .header(HttpHeaders.IF_RANGE, "\"stale-etag\""))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        mockMvc.perform(asyncDispatch(mismatchedRangeAsync))
+                .andExpect(status().isOk())
+                .andExpect(header().longValue(HttpHeaders.CONTENT_LENGTH, plaintextBytes.length));
+
+        // Download keeps strict no-store cache headers
+        MvcResult downloadHeadAsync = mockMvc.perform(head("/file/secret/stream/{fileIdx}", 15L)
+                        .param("st", st)
+                        .param("download", "1"))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        mockMvc.perform(asyncDispatch(downloadHeadAsync))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, org.hamcrest.Matchers.containsString("no-store")));
     }
 
     @Test
