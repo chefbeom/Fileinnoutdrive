@@ -86,6 +86,10 @@ describe("uploadState", () => {
       { objectKey: "chunk-b" },
       { objectKey: "" },
     ])).toEqual({ finalObjectKey: "merged", chunkObjectKeys: ["chunk-a", "chunk-b"] });
+    expect(buildAbortPayload([
+      { finalObjectKey: "7/movie.mp4", objectKey: "7/movie.mp4", uploadId: "mp-1", partNumber: 1, partitioned: true },
+      { finalObjectKey: "7/movie.mp4", objectKey: "7/movie.mp4", uploadId: "mp-1", partNumber: 2, partitioned: true },
+    ])).toEqual({ finalObjectKey: "7/movie.mp4", uploadId: "mp-1", chunkObjectKeys: [] });
   });
 
   it("groups presigned upload metadata into upload jobs", () => {

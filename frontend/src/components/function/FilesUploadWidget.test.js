@@ -259,4 +259,62 @@ describe("FilesUploadWidget.vue", () => {
     expect(items.every((item) => item.status === "failed")).toBe(true);
     wrapper.unmount();
   });
+
+  it("captures multipart ETags and sends uploadId + parts cleanly for >100MB files", async () => {
+    const largeSize = 150 * 1024 * 1024;
+    initUploadFiles.mockResolvedValue({
+      data: [
+        {
+          fileOriginName: "big-video.mp4",
+          presignedUploadUrl: "http://minio.local/1/big.mp4?uploadId=mp-99&partNumber=1",
+          objectKey: "1/big.mp4",
+          finalObjectKey: "1/big.mp4",
+          uploadId: "mp-99",
+          partNumber: 1,
+          partitionIndex: 1,
+          partitionCount: 2,
+          partitioned: true,
+        },
+        {
+          fileOriginName: "big-video.mp4",
+          presignedUploadUrl: "http://minio.local/1/big.mp4?uploadId=mp-99&partNumber=2",
+          objectKey: "1/big.mp4",
+          finalObjectKey: "1/big.mp4",
+          uploadId: "mp-99",
+          partNumber: 2,
+          partitionIndex: 2,
+          partitionCount: 2,
+          partitioned: true,
+        },
+      ],
+    });
+    axios.put
+      .mockResolvedValueOnce({ status: 200, headers: { etag: "\"part-etag-1\"" } })
+      .mockResolvedValueOnce({ status: 200, headers: { etag: "\"part-etag-2\"" } });
+    completeUpload.mockResolvedValue({ idx: 99, fileOriginName: "big-video.mp4", fileFormat: "mp4" });
+
+    const wrapper = mountWidget();
+    const files = [makeMockFile("big-video.mp4", largeSize, { type: "video/mp4" })];
+
+    window.dispatchEvent(new CustomEvent("start-desktop-upload", { detail: { files } }));
+    await flushPromises();
+
+    expect(axios.put).toHaveBeenCalledTimes(2);
+    expect(completeUpload).toHaveBeenCalledTimes(1);
+    expect(completeUpload).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileOriginName: "big-video.mp4",
+        fileSize: largeSize,
+        finalObjectKey: "1/big.mp4",
+        uploadId: "mp-99",
+        chunkObjectKeys: [],
+        parts: [
+          { partNumber: 1, eTag: "\"part-etag-1\"" },
+          { partNumber: 2, eTag: "\"part-etag-2\"" },
+        ],
+      }),
+    );
+    expect(wrapper.emitted("upload-complete")?.[0]?.[0]).toEqual(["big-video.mp4"]);
+    wrapper.unmount();
+  });
 });

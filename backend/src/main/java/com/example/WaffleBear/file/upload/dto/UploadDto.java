@@ -48,10 +48,22 @@ public class UploadDto {
         private Integer presignedUrlExpiresIn;
         private String objectKey;
         private String finalObjectKey;
+        private String uploadId;
+        private Integer partNumber;
         private Integer partitionIndex;
         private Integer partitionCount;
         private Boolean partitioned;
         private Boolean uploaded;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class CompletedPart {
+        private Integer partNumber;
+        private String eTag;
     }
 
     @Getter
@@ -64,6 +76,8 @@ public class UploadDto {
         private String fileFormat;
         private Long fileSize;
         private String finalObjectKey;
+        private String uploadId;
+        private List<CompletedPart> parts;
         private List<String> chunkObjectKeys;
         private Long parentId;
         private String relativePath;
@@ -92,6 +106,7 @@ public class UploadDto {
     @Builder
     public static class AbortReq {
         private String finalObjectKey;
+        private String uploadId;
         private List<String> chunkObjectKeys;
     }
 

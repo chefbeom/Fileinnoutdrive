@@ -1,19 +1,24 @@
 package com.example.WaffleBear.file.upload;
 
 import com.example.WaffleBear.common.exception.BaseException;
+import com.example.WaffleBear.config.MinioMultipartClient;
 import com.example.WaffleBear.config.MinioPresignedUrlService;
 import com.example.WaffleBear.config.MinioProperties;
+import com.example.WaffleBear.file.upload.dto.UploadDto;
 import io.minio.ComposeObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
+import io.minio.ObjectWriteResponse;
 import io.minio.RemoveObjectsArgs;
 import io.minio.Result;
 import io.minio.StatObjectArgs;
 import io.minio.StatObjectResponse;
 import io.minio.messages.Item;
+import io.minio.messages.Part;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -23,6 +28,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -36,6 +43,9 @@ class UploadObjectStorageServiceTest {
 
     @Mock
     private MinioPresignedUrlService minioPresignedUrlService;
+
+    @Mock
+    private MinioMultipartClient minioMultipartClient;
 
     @Mock
     private MinioProperties minioProperties;
@@ -138,5 +148,109 @@ class UploadObjectStorageServiceTest {
 
         assertThat(total).isEqualTo(30L);
         verify(minioClient, org.mockito.Mockito.times(2)).statObject(any(StatObjectArgs.class));
+    }
+
+    @Test
+    void initiateMultipartUploadAndGeneratePartPresignedUrlDelegateToMultipartClient() throws Exception {
+        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getRegion()).thenReturn("us-east-1");
+        when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
+        when(minioMultipartClient.createMultipartUpload(eq("fileinnout-test"), eq("us-east-1"), eq("7/final.mp4"), any()))
+                .thenReturn("upload-id-123");
+        when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
+                .thenReturn("http://minio.local/7/final.mp4?uploadId=upload-id-123&partNumber=2");
+
+        String uploadId = storageService.initiateMultipartUpload("7/final.mp4", "video/mp4");
+        String partUrl = storageService.generatePresignedPartUploadUrl("7/final.mp4", uploadId, 2);
+
+        assertThat(uploadId).isEqualTo("upload-id-123");
+        assertThat(partUrl).contains("uploadId=upload-id-123").contains("partNumber=2");
+        ArgumentCaptor<GetPresignedObjectUrlArgs> argsCaptor = ArgumentCaptor.forClass(GetPresignedObjectUrlArgs.class);
+        verify(minioPresignedUrlService).getPresignedObjectUrl(argsCaptor.capture());
+        assertThat(argsCaptor.getValue().extraQueryParams().get("uploadId")).containsExactly("upload-id-123");
+        assertThat(argsCaptor.getValue().extraQueryParams().get("partNumber")).containsExactly("2");
+    }
+
+    @Test
+    void completeMultipartUploadUsesSortedClientEtagsWithoutListingParts() throws Exception {
+        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getRegion()).thenReturn("");
+        when(minioMultipartClient.completeMultipartUpload(any(), any(), any(), any(), any()))
+                .thenReturn(mock(ObjectWriteResponse.class));
+
+        storageService.completeMultipartUpload(
+                "7/final.mp4",
+                "upload-1",
+                List.of(
+                        UploadDto.CompletedPart.builder().partNumber(2).eTag("\"etag-2\"").build(),
+                        UploadDto.CompletedPart.builder().partNumber(1).eTag("\"etag-1\"").build()
+                )
+        );
+
+        verify(minioMultipartClient, never()).listAllParts(any(), any(), any(), any());
+        ArgumentCaptor<Part[]> partsCaptor = ArgumentCaptor.forClass(Part[].class);
+        verify(minioMultipartClient).completeMultipartUpload(
+                eq("fileinnout-test"),
+                isNull(),
+                eq("7/final.mp4"),
+                eq("upload-1"),
+                partsCaptor.capture()
+        );
+        Part[] submitted = partsCaptor.getValue();
+        assertThat(submitted).hasSize(2);
+        assertThat(submitted[0].partNumber()).isEqualTo(1);
+        assertThat(submitted[0].etag()).isEqualTo("etag-1");
+        assertThat(submitted[1].partNumber()).isEqualTo(2);
+        assertThat(submitted[1].etag()).isEqualTo("etag-2");
+    }
+
+    @Test
+    void completeMultipartUploadFallsBackToListAllPartsWhenClientEtagIsMissing() throws Exception {
+        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getRegion()).thenReturn(null);
+        when(minioMultipartClient.listAllParts("fileinnout-test", null, "7/final.mp4", "upload-2"))
+                .thenReturn(List.of(
+                        new Part(2, "\"srv-etag-2\""),
+                        new Part(1, "\"srv-etag-1\"")
+                ));
+        when(minioMultipartClient.completeMultipartUpload(any(), any(), any(), any(), any()))
+                .thenReturn(mock(ObjectWriteResponse.class));
+
+        storageService.completeMultipartUpload(
+                "7/final.mp4",
+                "upload-2",
+                List.of(
+                        UploadDto.CompletedPart.builder().partNumber(1).eTag("").build(),
+                        UploadDto.CompletedPart.builder().partNumber(2).eTag(null).build()
+                )
+        );
+
+        ArgumentCaptor<Part[]> partsCaptor = ArgumentCaptor.forClass(Part[].class);
+        verify(minioMultipartClient).completeMultipartUpload(
+                eq("fileinnout-test"),
+                isNull(),
+                eq("7/final.mp4"),
+                eq("upload-2"),
+                partsCaptor.capture()
+        );
+        assertThat(partsCaptor.getValue()).extracting(Part::partNumber).containsExactly(1, 2);
+        assertThat(partsCaptor.getValue()).extracting(Part::etag).containsExactly("srv-etag-1", "srv-etag-2");
+    }
+
+    @Test
+    void sumMultipartUploadedBytesAndAbortDelegateToMultipartClient() throws Exception {
+        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        Part part1 = mock(Part.class);
+        Part part2 = mock(Part.class);
+        when(part1.partSize()).thenReturn(80L);
+        when(part2.partSize()).thenReturn(40L);
+        when(minioMultipartClient.listAllParts("fileinnout-test", null, "7/final.mp4", "upload-3"))
+                .thenReturn(List.of(part1, part2));
+
+        long uploadedBytes = storageService.sumMultipartUploadedBytes("7/final.mp4", "upload-3");
+        storageService.abortMultipartUpload("7/final.mp4", "upload-3");
+
+        assertThat(uploadedBytes).isEqualTo(120L);
+        verify(minioMultipartClient).abortMultipartUpload("fileinnout-test", null, "7/final.mp4", "upload-3");
     }
 }

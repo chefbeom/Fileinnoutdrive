@@ -334,16 +334,18 @@ const uploadToPresignedUrl = async (
     }
     formData.append("file", payload, fileName || "upload.bin")
 
-    await axios.post(presignedUploadUrl, formData, {
+    const response = await axios.post(presignedUploadUrl, formData, {
       signal,
       onUploadProgress: (event) => {
         onProgress?.(event?.loaded ?? 0)
       },
     })
-    return
+    return {
+      eTag: response?.headers?.etag || response?.headers?.ETag || "",
+    }
   }
 
-  await axios.put(presignedUploadUrl, payload, {
+  const response = await axios.put(presignedUploadUrl, payload, {
     signal,
     headers: {
       "Content-Type": contentType || "application/octet-stream",
@@ -352,6 +354,9 @@ const uploadToPresignedUrl = async (
       onProgress?.(event?.loaded ?? 0)
     },
   })
+  return {
+    eTag: response?.headers?.etag || response?.headers?.ETag || "",
+  }
 }
 
 const abortUploadedFile = async (uploadMetas) => {
@@ -381,6 +386,7 @@ const uploadFileByChunks = async (file, uploadMetas, uploadItemId) => {
   })
 
   let completedBytes = 0
+  const completedParts = new Array(uploadChunkCount)
 
   for (let chunkIndex = 0; chunkIndex < uploadChunkCount; chunkIndex++) {
     if (isCancelRequested.value) {
@@ -403,7 +409,7 @@ const uploadFileByChunks = async (file, uploadMetas, uploadItemId) => {
     activeUploadControllers.set(uploadItemId, controller)
 
     try {
-      await uploadToPresignedUrl(
+      const partResult = await uploadToPresignedUrl(
         chunkBlob,
         uploadMetas[chunkIndex],
         uploadChunkCount === 1
@@ -420,6 +426,14 @@ const uploadFileByChunks = async (file, uploadMetas, uploadItemId) => {
           },
         },
       )
+      completedParts[chunkIndex] = {
+        partNumber: Number(
+          uploadMetas[chunkIndex]?.partNumber ||
+          uploadMetas[chunkIndex]?.partitionIndex ||
+          (chunkIndex + 1),
+        ),
+        eTag: partResult?.eTag || "",
+      }
     } finally {
       activeUploadControllers.delete(uploadItemId)
     }
@@ -427,12 +441,23 @@ const uploadFileByChunks = async (file, uploadMetas, uploadItemId) => {
     completedBytes += chunkSize
     updateUploadItemProgress(uploadItemId, completedBytes)
   }
+
+  return completedParts.filter(Boolean)
 }
 
-const completeUploadedFile = async (file, uploadMetas, partitioned, uploadItemId, parentId, vaultMode = false) => {
+const completeUploadedFile = async (
+  file,
+  uploadMetas,
+  partitioned,
+  uploadItemId,
+  parentId,
+  vaultMode = false,
+  completedParts = [],
+) => {
   const firstMeta = uploadMetas?.[0]
   const finalObjectKey = firstMeta?.finalObjectKey || firstMeta?.objectKey
-  const chunkObjectKeys = partitioned
+  const uploadId = firstMeta?.uploadId || ""
+  const chunkObjectKeys = (!uploadId && partitioned)
     ? uploadMetas.map((meta) => meta?.objectKey).filter(Boolean)
     : []
 
@@ -440,13 +465,13 @@ const completeUploadedFile = async (file, uploadMetas, partitioned, uploadItemId
     throw new Error(`${file.name} 업로드 완료 정보를 확인할 수 없습니다.`)
   }
 
-  if (partitioned && chunkObjectKeys.length !== uploadMetas.length) {
+  if (!uploadId && partitioned && chunkObjectKeys.length !== uploadMetas.length) {
     throw new Error(`${file.name} 청크 정보가 올바르지 않습니다.`)
   }
 
   setUploadItemState(uploadItemId, {
     status: "merging",
-    statusText: defaultStatusText("merging"),
+    statusText: vaultMode ? "암호화하여 안전하게 저장하는 중..." : defaultStatusText("merging"),
     progress: 99,
     uploadedBytes: file.size || 0,
   })
@@ -457,6 +482,7 @@ const completeUploadedFile = async (file, uploadMetas, partitioned, uploadItemId
       fileFormat: getFileFormat(file),
       fileSize: file.size,
       finalObjectKey,
+      ...(uploadId ? { uploadId, parts: completedParts } : {}),
       chunkObjectKeys,
       parentId,
       ...(vaultMode ? { vaultMode: true, spaceType: "VAULT" } : {}),
@@ -496,7 +522,7 @@ const runUploadJobs = async (uploadJobs, concurrency, parentId, vaultMode = fals
       const currentJob = uploadJobs[currentJobIndex]
 
       try {
-        await uploadFileByChunks(
+        const completedParts = await uploadFileByChunks(
           currentJob.file,
           currentJob.uploadMetas,
           currentJob.uploadItemId,
@@ -512,6 +538,7 @@ const runUploadJobs = async (uploadJobs, concurrency, parentId, vaultMode = fals
             currentJob.uploadItemId,
             parentId,
             vaultMode,
+            completedParts,
           )
         } finally {
           mergingUploadCount.value = Math.max(0, mergingUploadCount.value - 1)

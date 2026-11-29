@@ -2,6 +2,7 @@ package com.example.WaffleBear.config;
 
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
+import io.minio.MinioAsyncClient;
 import io.minio.MinioClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,18 +34,34 @@ public class MinioConfig {
         return buildClient(minioProperties.getPublicEndpoint());
     }
 
-    private MinioClient buildClient(String endpoint) {
-        OkHttpClient httpClient = new OkHttpClient.Builder()
+    @Bean
+    public MinioMultipartClient minioMultipartClient() {
+        MinioAsyncClient.Builder builder = MinioAsyncClient.builder()
+                .endpoint(minioProperties.getEndpoint())
+                .httpClient(buildHttpClient())
+                .credentials(minioProperties.getAccessKey(), minioProperties.getSecretKey());
+
+        if (StringUtils.hasText(minioProperties.getRegion())) {
+            builder.region(minioProperties.getRegion());
+        }
+
+        return new MinioMultipartClient(builder.build());
+    }
+
+    private OkHttpClient buildHttpClient() {
+        return new OkHttpClient.Builder()
                 .connectTimeout(5, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(120, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
                 .connectionPool(new ConnectionPool(10, 2, TimeUnit.MINUTES))
                 .build();
+    }
 
+    private MinioClient buildClient(String endpoint) {
         MinioClient.Builder builder = MinioClient.builder()
                 .endpoint(endpoint)
-                .httpClient(httpClient)
+                .httpClient(buildHttpClient())
                 .credentials(minioProperties.getAccessKey(), minioProperties.getSecretKey());
 
         if (StringUtils.hasText(minioProperties.getRegion())) {

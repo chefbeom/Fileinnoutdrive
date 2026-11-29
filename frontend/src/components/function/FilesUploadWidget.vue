@@ -548,7 +548,7 @@ async function uploadChunkToUrl(blob, uploadMeta, contentType, options = {}) {
     }
 
     try {
-      await axios.put(uploadMeta.presignedUploadUrl, blob, {
+      const response = await axios.put(uploadMeta.presignedUploadUrl, blob, {
         signal: options.signal,
         headers: {
           "Content-Type": contentType || "application/octet-stream",
@@ -557,7 +557,9 @@ async function uploadChunkToUrl(blob, uploadMeta, contentType, options = {}) {
           options.onProgress?.(event?.loaded ?? 0);
         },
       });
-      return;
+      return {
+        eTag: response?.headers?.etag || response?.headers?.ETag || "",
+      };
     } catch (error) {
       lastError = error;
       if (isAbortError(error) || options.signal?.aborted || isCancelRequested.value) {
@@ -599,6 +601,7 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
 
   const totalFileSize = Number(file.size || 0);
   const chunkLoadedBytes = new Array(chunkCount).fill(0);
+  const completedParts = new Array(chunkCount);
 
   const notifyProgress = (isMerging = false) => {
     const currentLoaded = chunkLoadedBytes.reduce((sum, b) => sum + b, 0);
@@ -637,13 +640,21 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
       registerController(itemId, controller);
 
       try {
-        await uploadChunkToUrl(chunkBlob, uploadMetas[chunkIndex], file.type, {
+        const partResult = await uploadChunkToUrl(chunkBlob, uploadMetas[chunkIndex], file.type, {
           signal: controller.signal,
           onProgress: (loadedBytes) => {
             chunkLoadedBytes[chunkIndex] = Math.min(chunkSize, Number(loadedBytes || 0));
             notifyProgress(false);
           },
         });
+        completedParts[chunkIndex] = {
+          partNumber: Number(
+            uploadMetas[chunkIndex]?.partNumber ||
+            uploadMetas[chunkIndex]?.partitionIndex ||
+            (chunkIndex + 1),
+          ),
+          eTag: partResult?.eTag || "",
+        };
         chunkLoadedBytes[chunkIndex] = chunkSize;
         notifyProgress(false);
       } catch (error) {
@@ -664,12 +675,24 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
   }
 
   notifyProgress(true);
+  return completedParts.filter(Boolean);
 }
 
-async function completeUploadedFile(file, uploadMetas, partitioned, itemId, parentId, vaultMode = false) {
+async function completeUploadedFile(
+  file,
+  uploadMetas,
+  partitioned,
+  itemId,
+  parentId,
+  vaultMode = false,
+  completedParts = [],
+) {
   const firstMeta = uploadMetas?.[0];
   const finalObjectKey = firstMeta?.finalObjectKey || firstMeta?.objectKey;
-  const chunkObjectKeys = partitioned ? uploadMetas.map((meta) => meta?.objectKey).filter(Boolean) : [];
+  const uploadId = firstMeta?.uploadId || "";
+  const chunkObjectKeys = (!uploadId && partitioned)
+    ? uploadMetas.map((meta) => meta?.objectKey).filter(Boolean)
+    : [];
 
   if (!finalObjectKey) {
     throw new Error(`"${file?.name || "파일"}" 완료 정보를 찾을 수 없습니다.`);
@@ -677,7 +700,7 @@ async function completeUploadedFile(file, uploadMetas, partitioned, itemId, pare
 
   setItemState(itemId, {
     status: "merging",
-    statusText: defaultStatusText("merging"),
+    statusText: vaultMode ? "암호화하여 안전하게 저장하는 중..." : defaultStatusText("merging"),
     progress: 99,
     uploadedBytes: Number(file?.size || 0),
   });
@@ -687,6 +710,7 @@ async function completeUploadedFile(file, uploadMetas, partitioned, itemId, pare
     fileFormat: resolveUploadFileFormat(file),
     fileSize: Number(file?.size || 0),
     finalObjectKey,
+    ...(uploadId ? { uploadId, parts: completedParts } : {}),
     chunkObjectKeys,
     parentId,
     relativePath: file?.webkitRelativePath || file?.name || "unnamed-file",
@@ -734,8 +758,16 @@ async function runJobs(jobs, parentId, vaultMode = false) {
       const job = jobs[currentIndex];
 
       try {
-        await uploadFileByChunks(job.file, job.metas, job.itemId, chunkConcurrency);
-        await completeUploadedFile(job.file, job.metas, job.partitioned, job.itemId, parentId, vaultMode);
+        const completedParts = await uploadFileByChunks(job.file, job.metas, job.itemId, chunkConcurrency);
+        await completeUploadedFile(
+          job.file,
+          job.metas,
+          job.partitioned,
+          job.itemId,
+          parentId,
+          vaultMode,
+          completedParts,
+        );
         successList.push(job.file.name);
       } catch (error) {
         await abortUploadedFile(job.metas);

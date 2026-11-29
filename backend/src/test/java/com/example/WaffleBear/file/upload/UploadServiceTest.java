@@ -459,4 +459,166 @@ class UploadServiceTest {
                     assertThat(ex.resolveMessage()).contains("255자");
                 });
     }
+
+    @Test
+    void initLargeFileUsesNativeMultipartAndAbortsOnQuotaReservationFailure() {
+        Long userIdx = 7L;
+        long largeSize = 150L * 1024 * 1024;
+        when(storagePlanService.resolveQuota(userIdx)).thenReturn(new StoragePlanService.StorageQuota(
+                "ADMIN",
+                "Admin",
+                "Admin",
+                1_000_000_000L,
+                0L,
+                1_000_000_000L,
+                true,
+                true,
+                1_000_000_000L,
+                500
+        ));
+        when(uploadObjectStorageService.initiateMultipartUpload(any(), eq("video/mp4"))).thenReturn("mp-upload-1");
+        when(uploadObjectStorageService.generatePresignedPartUploadUrl(any(), eq("mp-upload-1"), eq(1)))
+                .thenReturn("http://minio.local/put?uploadId=mp-upload-1&partNumber=1");
+        when(uploadObjectStorageService.generatePresignedPartUploadUrl(any(), eq("mp-upload-1"), eq(2)))
+                .thenReturn("http://minio.local/put?uploadId=mp-upload-1&partNumber=2");
+        when(uploadObjectStorageService.getPresignedUrlExpirySeconds()).thenReturn(1800);
+        when(fileUpDownloadRepository.sumStoredFileBytesByUser(userIdx, FileNodeType.FILE)).thenReturn(0L);
+        when(fileVersionLifecycleService.sumStoredVersionBytes(userIdx)).thenReturn(0L);
+        when(uploadReservationStore.reserve(eq(userIdx), eq(1_000_000_000L), eq(0L), any(), anyLong())).thenReturn(true);
+
+        UploadDto.InitReq largeReq = UploadDto.InitReq.builder()
+                .fileOriginName("movie.mp4")
+                .fileFormat("mp4")
+                .fileSize(largeSize)
+                .contentType("video/mp4")
+                .build();
+
+        List<UploadDto.ChunkRes> responses = uploadService.init(userIdx, List.of(largeReq));
+
+        assertThat(responses).hasSize(2);
+        assertThat(responses.get(0).getUploadId()).isEqualTo("mp-upload-1");
+        assertThat(responses.get(0).getPartNumber()).isEqualTo(1);
+        assertThat(responses.get(1).getUploadId()).isEqualTo("mp-upload-1");
+        assertThat(responses.get(1).getPartNumber()).isEqualTo(2);
+        assertThat(responses.get(0).getObjectKey()).isEqualTo(responses.get(0).getFinalObjectKey());
+
+        when(uploadReservationStore.reserve(eq(userIdx), eq(1_000_000_000L), eq(0L), any(), anyLong())).thenReturn(false);
+        assertThatThrownBy(() -> uploadService.init(userIdx, List.of(largeReq)))
+                .isInstanceOf(BaseException.class);
+        verify(uploadObjectStorageService).abortMultipartUpload(any(), eq("mp-upload-1"));
+    }
+
+    @Test
+    void completeWithUploadIdCompletesMultipartWithoutComposeOrTempDelete() {
+        Long userIdx = 7L;
+        String finalObjectKey = "7/movie.mp4";
+        List<UploadDto.CompletedPart> parts = List.of(
+                UploadDto.CompletedPart.builder().partNumber(1).eTag("\"e1\"").build(),
+                UploadDto.CompletedPart.builder().partNumber(2).eTag("\"e2\"").build()
+        );
+        UploadDto.CompleteReq request = UploadDto.CompleteReq.builder()
+                .fileOriginName("movie.mp4")
+                .fileFormat("mp4")
+                .fileSize(150_000_000L)
+                .finalObjectKey(finalObjectKey)
+                .uploadId("mp-upload-2")
+                .parts(parts)
+                .chunkObjectKeys(List.of())
+                .build();
+
+        when(fileUpDownloadRepository.findByUser_IdxAndFileSavePath(userIdx, finalObjectKey))
+                .thenReturn(Optional.empty());
+        when(uploadObjectStorageService.objectExists(finalObjectKey)).thenReturn(false);
+        when(uploadObjectStorageService.resolveCompletedObjectSize(finalObjectKey, 150_000_000L))
+                .thenReturn(150_000_000L);
+        when(storagePlanService.resolveQuota(userIdx)).thenReturn(new StoragePlanService.StorageQuota(
+                "ADMIN",
+                "Admin",
+                "Admin",
+                1_000_000_000L,
+                0L,
+                1_000_000_000L,
+                true,
+                true,
+                1_000_000_000L,
+                500
+        ));
+        when(uploadReservationStore.reservedBytes(userIdx, finalObjectKey)).thenReturn(0L);
+
+        UploadDto.CompleteRes result = uploadService.complete(userIdx, request);
+
+        assertThat(result.getFinalObjectKey()).isEqualTo(finalObjectKey);
+        verify(uploadObjectStorageService).completeMultipartUpload(finalObjectKey, "mp-upload-2", parts);
+        verify(uploadObjectStorageService, never()).composeFinalObject(any(), any());
+        verify(uploadObjectStorageService, never()).ensureAllUploaded(any());
+        verify(uploadObjectStorageService, never()).deleteObjectKeys(any());
+        verify(uploadFolderService).saveCompletedUpload(eq(userIdx), eq(request), eq("movie.mp4"), eq("mp4"), eq(150_000_000L), eq(finalObjectKey));
+        verify(uploadReservationStore).release(finalObjectKey);
+    }
+
+    @Test
+    void completeWithUploadIdAbortsMultipartUploadWhenQuotaExceeded() {
+        Long userIdx = 7L;
+        String finalObjectKey = "7/movie.mp4";
+        List<UploadDto.CompletedPart> parts = List.of(
+                UploadDto.CompletedPart.builder().partNumber(1).eTag("\"e1\"").build()
+        );
+        UploadDto.CompleteReq request = UploadDto.CompleteReq.builder()
+                .fileOriginName("movie.mp4")
+                .fileFormat("mp4")
+                .fileSize(200L)
+                .finalObjectKey(finalObjectKey)
+                .uploadId("mp-upload-fail")
+                .parts(parts)
+                .chunkObjectKeys(List.of())
+                .build();
+
+        when(fileUpDownloadRepository.findByUser_IdxAndFileSavePath(userIdx, finalObjectKey))
+                .thenReturn(Optional.empty());
+        when(uploadObjectStorageService.objectExists(finalObjectKey)).thenReturn(false);
+        when(uploadObjectStorageService.resolveCompletedObjectSize(finalObjectKey, 200L)).thenReturn(200L);
+        when(storagePlanService.resolveQuota(userIdx)).thenReturn(new StoragePlanService.StorageQuota(
+                "FREE",
+                "Free",
+                "Free",
+                100L,
+                0L,
+                100L,
+                false,
+                false,
+                1_000L,
+                10
+        ));
+        when(uploadReservationStore.reservedBytes(userIdx, finalObjectKey)).thenReturn(0L);
+
+        assertThatThrownBy(() -> uploadService.complete(userIdx, request))
+                .isInstanceOf(BaseException.class);
+
+        verify(uploadObjectStorageService).abortMultipartUpload(finalObjectKey, "mp-upload-fail");
+        verify(uploadObjectStorageService, times(1)).deleteObjectKeys(eq(List.of(finalObjectKey)));
+        verify(uploadReservationStore).release(finalObjectKey);
+    }
+
+    @Test
+    void abortWithUploadIdRecordsUploadedBytesAndAbortsMultipartSession() {
+        Long userIdx = 7L;
+        String finalObjectKey = "7/movie.mp4";
+        UploadDto.AbortReq request = UploadDto.AbortReq.builder()
+                .finalObjectKey(finalObjectKey)
+                .uploadId("mp-upload-abort")
+                .chunkObjectKeys(List.of())
+                .build();
+
+        when(fileUpDownloadRepository.findByUser_IdxAndFileSavePath(userIdx, finalObjectKey))
+                .thenReturn(Optional.empty());
+        when(uploadObjectStorageService.sumMultipartUploadedBytes(finalObjectKey, "mp-upload-abort"))
+                .thenReturn(80_000_000L);
+
+        UploadDto.ActionRes result = uploadService.abort(userIdx, request);
+
+        assertThat(result.getAction()).isEqualTo("abort-upload");
+        assertThat(result.getAffectedCount()).isEqualTo(2);
+        verify(uploadObjectStorageService).abortMultipartUpload(finalObjectKey, "mp-upload-abort");
+        verify(uploadReservationStore).release(finalObjectKey);
+    }
 }

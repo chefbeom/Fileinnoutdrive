@@ -61,6 +61,9 @@ public class UploadService {
     ) {
     }
 
+    private record PendingMultipartSession(String finalObjectKey, String uploadId) {
+    }
+
     // 해당 메서드 내에서 DB작업이 날 경우 전부 성공할 경우만 반영, 중간에 하나라도 실패시 롤백
     @Transactional
     // 맨처음 파일 저장하기 위한 작업 init이다 유저 번호, 업로드할 파일 정보들을 가지고
@@ -92,31 +95,37 @@ public class UploadService {
         List<UploadDto.ChunkRes> responses = new ArrayList<>();
         // 업로드 예정 파일들의 "용량 예약 목록"을 저장할 리스트
         List<PendingUploadReservation> pendingReservations = new ArrayList<>();
-        // 클라이언트가 보낸 파일 업로드 요청들을 하나씩 처리
-        for (UploadDto.InitReq request : requests) {
-            // 파일 업로드를 시작하기 위한 초기 응답을 생성, presigned URL을 생성
-            long requestedSize = Math.max(0L, request.getFileSize() == null ? 0L : request.getFileSize());
-            long replaceExistingSize = 0L;
-            List<UploadDto.ChunkRes> initResponses = buildInitResponses(userIdx, request);
-            // 지금까지 문제가 없었으므로 해당 객체를 리스트에 저장
-            responses.addAll(initResponses);
+        List<PendingMultipartSession> createdMultipartSessions = new ArrayList<>();
+        try {
+            // 클라이언트가 보낸 파일 업로드 요청들을 하나씩 처리
+            for (UploadDto.InitReq request : requests) {
+                // 파일 업로드를 시작하기 위한 초기 응답을 생성, presigned URL을 생성
+                long requestedSize = Math.max(0L, request.getFileSize() == null ? 0L : request.getFileSize());
+                long replaceExistingSize = 0L;
+                List<UploadDto.ChunkRes> initResponses = buildInitResponses(userIdx, request, createdMultipartSessions);
+                // 지금까지 문제가 없었으므로 해당 객체를 리스트에 저장
+                responses.addAll(initResponses);
 
-            // 업로드 초기화 응답이 정상적으로 생성된 경우에만 아래 코드를 실행
-            if (!initResponses.isEmpty()) {
-                // pendingReservations는 업로드 예정 파일들의 "용량 예약 목록"
-                // PendingUploadReservation 객체를 새로 만들어서 pendingReservations 리스트에 추가
-                pendingReservations.add(new PendingUploadReservation(
-                        // initResponses 리스트의 첫 번째 요소를 가져온다, getFinalObjectKey() → 최종 저장될 파일의 objectKey
-                        initResponses.get(0).getFinalObjectKey(),
-                        // 파일 크기를 안전하게 계산하는 코드, request.getFileSize() 가 null이면 → 0 사용 fileSize가 음수일 경우 → 최소 0으로 보정
-                        Math.max(0L, requestedSize - replaceExistingSize)
+                // 업로드 초기화 응답이 정상적으로 생성된 경우에만 아래 코드를 실행
+                if (!initResponses.isEmpty()) {
+                    // pendingReservations는 업로드 예정 파일들의 "용량 예약 목록"
+                    // PendingUploadReservation 객체를 새로 만들어서 pendingReservations 리스트에 추가
+                    pendingReservations.add(new PendingUploadReservation(
+                            // initResponses 리스트의 첫 번째 요소를 가져온다, getFinalObjectKey() → 최종 저장될 파일의 objectKey
+                            initResponses.get(0).getFinalObjectKey(),
+                            // 파일 크기를 안전하게 계산하는 코드, request.getFileSize() 가 null이면 → 0 사용 fileSize가 음수일 경우 → 최소 0으로 보정
+                            Math.max(0L, requestedSize - replaceExistingSize)
 
-                        // 이렇게 PendingUploadReservation 객체 생성 완료 그리고 pendingReservations 리스트에 추가
-                ));
+                            // 이렇게 PendingUploadReservation 객체 생성 완료 그리고 pendingReservations 리스트에 추가
+                    ));
+                }
             }
-        }
 
-        reservePendingUploadQuota(userIdx, storageQuota, pendingReservations);
+            reservePendingUploadQuota(userIdx, storageQuota, pendingReservations);
+        } catch (RuntimeException exception) {
+            abortCreatedMultipartSessions(createdMultipartSessions);
+            throw exception;
+        }
 
         return responses;
     }
@@ -129,6 +138,8 @@ public class UploadService {
         String fileFormat = UploadObjectRules.normalizeFormat(request.getFileFormat(), fileOriginName);
         String finalObjectKey = UploadObjectRules.normalizeOwnedObjectKey(userIdx, request.getFinalObjectKey());
         List<String> chunkObjectKeys = UploadObjectRules.normalizeOwnedObjectKeys(userIdx, request.getChunkObjectKeys());
+        String uploadId = request.getUploadId() == null ? "" : request.getUploadId().trim();
+        boolean nativeMultipart = !uploadId.isBlank();
         long expectedFileSize = Math.max(0L, request.getFileSize() == null ? 0L : request.getFileSize());
 
         cleanupExpiredUploadReservations();
@@ -147,7 +158,19 @@ public class UploadService {
                     .build();
         }
 
-        if (chunkObjectKeys.isEmpty()) {
+        if (nativeMultipart) {
+            try {
+                if (!uploadObjectStorageService.objectExists(finalObjectKey)) {
+                    uploadObjectStorageService.completeMultipartUpload(finalObjectKey, uploadId, request.getParts());
+                }
+                uploadObjectStorageService.ensureUploadedObjectExists(finalObjectKey);
+            } catch (RuntimeException exception) {
+                uploadObjectStorageService.abortMultipartUpload(finalObjectKey, uploadId);
+                UploadObjectCleanupScheduler.deleteQuietly(uploadObjectStorageService, List.of(finalObjectKey));
+                releaseUploadQuota(finalObjectKey);
+                throw exception;
+            }
+        } else if (chunkObjectKeys.isEmpty()) {
             uploadObjectStorageService.ensureUploadedObjectExists(finalObjectKey);
         } else {
             uploadObjectStorageService.ensureAllUploaded(chunkObjectKeys);
@@ -181,6 +204,9 @@ public class UploadService {
                 return null;
             });
         } catch (RuntimeException exception) {
+            if (nativeMultipart) {
+                uploadObjectStorageService.abortMultipartUpload(finalObjectKey, uploadId);
+            }
             if (encryptionResult != null) {
                 UploadObjectCleanupScheduler.deleteQuietly(
                         uploadObjectStorageService,
@@ -285,6 +311,27 @@ public class UploadService {
         validateUser(userIdx);
         cleanupExpiredUploadReservations();
 
+        String uploadId = request != null && request.getUploadId() != null ? request.getUploadId().trim() : "";
+        boolean abortedMultipart = false;
+        if (!uploadId.isBlank() && request.getFinalObjectKey() != null && !request.getFinalObjectKey().isBlank()) {
+            String ownedFinalKey = UploadObjectRules.normalizeOwnedObjectKey(userIdx, request.getFinalObjectKey());
+            boolean persistedFile = fileUpDownloadRepository.findByUser_IdxAndFileSavePath(userIdx, ownedFinalKey).isPresent();
+            if (!persistedFile) {
+                long uploadedPartBytes = uploadObjectStorageService.sumMultipartUploadedBytes(ownedFinalKey, uploadId);
+                if (uploadedPartBytes > 0L) {
+                    recordDriveIngressQuietly(
+                            userIdx,
+                            DataTransferStatus.ABORTED,
+                            uploadedPartBytes,
+                            ownedFinalKey,
+                            "aborted-upload"
+                    );
+                }
+                uploadObjectStorageService.abortMultipartUpload(ownedFinalKey, uploadId);
+                abortedMultipart = true;
+            }
+        }
+
         List<String> cleanupTargets = normalizeAbortTargets(userIdx, request);
         recordAbortedUploadBytes(userIdx, cleanupTargets, request != null ? request.getFinalObjectKey() : null);
         uploadObjectStorageService.deleteObjectKeys(cleanupTargets);
@@ -292,7 +339,7 @@ public class UploadService {
 
         return UploadDto.ActionRes.builder()
                 .action("abort-upload")
-                .affectedCount(cleanupTargets.size())
+                .affectedCount(cleanupTargets.size() + (abortedMultipart ? 1 : 0))
                 .build();
     }
 
@@ -308,8 +355,24 @@ public class UploadService {
         }
     }
 
+    private void abortCreatedMultipartSessions(List<PendingMultipartSession> sessions) {
+        if (sessions == null || sessions.isEmpty()) {
+            return;
+        }
+        for (PendingMultipartSession session : sessions) {
+            try {
+                uploadObjectStorageService.abortMultipartUpload(session.finalObjectKey(), session.uploadId());
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
     // 업로드를 요청한 사용자의 ID(userIdx)와, 프론트에서 보낸 업로드 초기 요청 정보(request)를 받아서, 업로드용 응답 목록(List<ChunkRes>)을 만드는 메서드
-    private List<UploadDto.ChunkRes> buildInitResponses(Long userIdx, UploadDto.InitReq request) {
+    private List<UploadDto.ChunkRes> buildInitResponses(
+            Long userIdx,
+            UploadDto.InitReq request,
+            List<PendingMultipartSession> createdMultipartSessions
+    ) {
         // 파일 원본이름 가져오기
         String fileOriginName = UploadObjectRules.normalizeOriginName(request.getFileOriginName());
         // 파일 포멧 가져오기
@@ -320,33 +383,41 @@ public class UploadService {
         Long parentId = normalizeParentId(request.getParentId());
         Long lastModified = normalizeLastModified(request.getLastModified());
         long fileSize = Math.max(0L, request.getFileSize() == null ? 0L : request.getFileSize());
+        String contentType = normalizeContentType(request.getContentType());
 
         int partitionCount = calculatePartitionCount(fileSize);
         boolean partitioned = partitionCount > 1;
         String fileSaveName = buildFileSaveName(fileFormat);
         String finalObjectKey = userIdx + "/" + fileSaveName;
-        String partitionBase = partitioned ? UUID.randomUUID().toString() : null;
+        String uploadId = null;
+        if (partitioned) {
+            uploadId = uploadObjectStorageService.initiateMultipartUpload(finalObjectKey, contentType);
+            createdMultipartSessions.add(new PendingMultipartSession(finalObjectKey, uploadId));
+        }
 
         List<UploadDto.ChunkRes> responses = new ArrayList<>();
         for (int index = 0; index < partitionCount; index += 1) {
-            String objectKey = partitioned
-                    ? buildPartitionObjectKey(userIdx + "/", partitionBase, fileFormat, index, partitionCount)
-                    : finalObjectKey;
+            int partNumber = index + 1;
+            String presignedUploadUrl = partitioned
+                    ? uploadObjectStorageService.generatePresignedPartUploadUrl(finalObjectKey, uploadId, partNumber)
+                    : uploadObjectStorageService.generatePresignedUploadUrl(finalObjectKey);
 
             responses.add(UploadDto.ChunkRes.builder()
                     .fileOriginName(fileOriginName)
                     .fileSaveName(fileSaveName)
                     .fileFormat(fileFormat)
                     .fileSize(fileSize)
-                    .contentType(normalizeContentType(request.getContentType()))
+                    .contentType(contentType)
                     .parentId(parentId)
                     .relativePath(relativePath)
                     .lastModified(lastModified)
-                    .presignedUploadUrl(uploadObjectStorageService.generatePresignedUploadUrl(objectKey))
+                    .presignedUploadUrl(presignedUploadUrl)
                     .presignedUrlExpiresIn(uploadObjectStorageService.getPresignedUrlExpirySeconds())
-                    .objectKey(objectKey)
+                    .objectKey(finalObjectKey)
                     .finalObjectKey(finalObjectKey)
-                    .partitionIndex(index + 1)
+                    .uploadId(uploadId)
+                    .partNumber(partitioned ? partNumber : null)
+                    .partitionIndex(partNumber)
                     .partitionCount(partitionCount)
                     .partitioned(partitioned)
                     .uploaded(false)

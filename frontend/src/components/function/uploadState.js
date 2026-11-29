@@ -456,6 +456,14 @@ export function buildAbortPayload(uploadMetas) {
   const metaList = Array.isArray(uploadMetas) ? uploadMetas : [];
   const firstMeta = metaList[0];
   const finalObjectKey = firstMeta?.finalObjectKey || firstMeta?.objectKey || null;
+  const uploadId = firstMeta?.uploadId || "";
+  if (uploadId) {
+    return {
+      finalObjectKey,
+      uploadId,
+      chunkObjectKeys: [],
+    };
+  }
   const chunkObjectKeys = firstMeta?.partitioned === true
     ? metaList.map((meta) => meta?.objectKey).filter(Boolean)
     : [];
@@ -519,6 +527,7 @@ export function buildUploadJobs(selectedFiles, uploadMetas, uploadItems) {
       metas: group,
       itemId: item.id,
       partitioned: firstMeta?.partitioned === true,
+      uploadId: firstMeta?.uploadId || null,
     });
 
     responseIndex += expectedCount;

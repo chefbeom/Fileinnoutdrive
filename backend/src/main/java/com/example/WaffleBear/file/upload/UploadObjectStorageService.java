@@ -2,8 +2,11 @@ package com.example.WaffleBear.file.upload;
 
 import com.example.WaffleBear.common.exception.BaseException;
 import com.example.WaffleBear.common.model.BaseResponseStatus;
+import com.example.WaffleBear.config.MinioMultipartClient;
 import com.example.WaffleBear.config.MinioPresignedUrlService;
 import com.example.WaffleBear.config.MinioProperties;
+import com.example.WaffleBear.file.upload.dto.UploadDto;
+import com.google.common.collect.HashMultimap;
 import io.minio.ComposeObjectArgs;
 import io.minio.ComposeSource;
 import io.minio.GetPresignedObjectUrlArgs;
@@ -15,13 +18,17 @@ import io.minio.StatObjectArgs;
 import io.minio.http.Method;
 import io.minio.messages.DeleteObject;
 import io.minio.messages.Item;
+import io.minio.messages.Part;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -45,6 +52,7 @@ public class UploadObjectStorageService {
 
     private final MinioClient minioClient;
     private final MinioPresignedUrlService minioPresignedUrlService;
+    private final MinioMultipartClient minioMultipartClient;
     private final MinioProperties minioProperties;
 
     public int getPresignedUrlExpirySeconds() {
@@ -64,6 +72,188 @@ public class UploadObjectStorageService {
         } catch (Exception e) {
             throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
         }
+    }
+
+    public String initiateMultipartUpload(String objectKey, String contentType) {
+        try {
+            HashMultimap<String, String> headers = HashMultimap.create();
+            String normalizedContentType = (contentType == null || contentType.isBlank())
+                    ? "application/octet-stream"
+                    : contentType.trim();
+            headers.put("Content-Type", normalizedContentType);
+
+            String uploadId = minioMultipartClient.createMultipartUpload(
+                    minioProperties.getBucket_cloud(),
+                    resolveRegionOrNull(),
+                    objectKey,
+                    headers
+            );
+            if (uploadId == null || uploadId.isBlank()) {
+                throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+            }
+            return uploadId;
+        } catch (BaseException exception) {
+            throw exception;
+        } catch (Exception e) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+    }
+
+    public String generatePresignedPartUploadUrl(String objectKey, String uploadId, int partNumber) {
+        if (objectKey == null || objectKey.isBlank() || uploadId == null || uploadId.isBlank() || partNumber < 1) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+        try {
+            return minioPresignedUrlService.getPresignedObjectUrl(
+                    GetPresignedObjectUrlArgs.builder()
+                            .method(Method.PUT)
+                            .bucket(minioProperties.getBucket_cloud())
+                            .object(objectKey)
+                            .expiry(minioProperties.getPresignedUrlExpirySeconds())
+                            .extraQueryParams(Map.of(
+                                    "uploadId", uploadId,
+                                    "partNumber", String.valueOf(partNumber)
+                            ))
+                            .build()
+            );
+        } catch (Exception e) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+    }
+
+    public void completeMultipartUpload(
+            String finalObjectKey,
+            String uploadId,
+            List<UploadDto.CompletedPart> clientParts
+    ) {
+        if (finalObjectKey == null || finalObjectKey.isBlank() || uploadId == null || uploadId.isBlank()) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+
+        try {
+            List<Part> resolvedParts = resolveMultipartParts(finalObjectKey, uploadId, clientParts);
+            Part[] partsArray = resolvedParts.toArray(new Part[0]);
+            minioMultipartClient.completeMultipartUpload(
+                    minioProperties.getBucket_cloud(),
+                    resolveRegionOrNull(),
+                    finalObjectKey,
+                    uploadId,
+                    partsArray
+            );
+        } catch (BaseException exception) {
+            throw exception;
+        } catch (Exception e) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+    }
+
+    public void abortMultipartUpload(String finalObjectKey, String uploadId) {
+        if (finalObjectKey == null || finalObjectKey.isBlank() || uploadId == null || uploadId.isBlank()) {
+            return;
+        }
+        try {
+            minioMultipartClient.abortMultipartUpload(
+                    minioProperties.getBucket_cloud(),
+                    resolveRegionOrNull(),
+                    finalObjectKey,
+                    uploadId
+            );
+        } catch (Exception ignored) {
+        }
+    }
+
+    public long sumMultipartUploadedBytes(String finalObjectKey, String uploadId) {
+        if (finalObjectKey == null || finalObjectKey.isBlank() || uploadId == null || uploadId.isBlank()) {
+            return 0L;
+        }
+        try {
+            List<Part> parts = minioMultipartClient.listAllParts(
+                    minioProperties.getBucket_cloud(),
+                    resolveRegionOrNull(),
+                    finalObjectKey,
+                    uploadId
+            );
+            if (parts == null || parts.isEmpty()) {
+                return 0L;
+            }
+            return parts.stream()
+                    .filter(Objects::nonNull)
+                    .mapToLong(part -> Math.max(0L, part.partSize()))
+                    .sum();
+        } catch (Exception ignored) {
+            return 0L;
+        }
+    }
+
+    private List<Part> resolveMultipartParts(
+            String finalObjectKey,
+            String uploadId,
+            List<UploadDto.CompletedPart> clientParts
+    ) throws Exception {
+        Map<Integer, String> clientEtagByPartNumber = new HashMap<>();
+        Set<Integer> expectedPartNumbers = new HashSet<>();
+        boolean missingClientEtag = clientParts == null || clientParts.isEmpty();
+
+        if (clientParts != null) {
+            for (UploadDto.CompletedPart clientPart : clientParts) {
+                if (clientPart == null || clientPart.getPartNumber() == null || clientPart.getPartNumber() < 1) {
+                    missingClientEtag = true;
+                    continue;
+                }
+                int partNumber = clientPart.getPartNumber();
+                expectedPartNumbers.add(partNumber);
+                String eTag = clientPart.getETag() == null ? "" : clientPart.getETag().trim();
+                if (eTag.isEmpty()) {
+                    missingClientEtag = true;
+                } else {
+                    clientEtagByPartNumber.put(partNumber, eTag);
+                }
+            }
+        }
+
+        if (!missingClientEtag && !clientEtagByPartNumber.isEmpty()
+                && clientEtagByPartNumber.size() == expectedPartNumbers.size()) {
+            return clientEtagByPartNumber.entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey())
+                    .map(entry -> new Part(entry.getKey(), entry.getValue()))
+                    .toList();
+        }
+
+        List<Part> listedParts = minioMultipartClient.listAllParts(
+                minioProperties.getBucket_cloud(),
+                resolveRegionOrNull(),
+                finalObjectKey,
+                uploadId
+        );
+        if (listedParts == null || listedParts.isEmpty()) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+
+        List<Part> sortedServerParts = listedParts.stream()
+                .filter(Objects::nonNull)
+                .filter(part -> part.partNumber() >= 1 && part.etag() != null && !part.etag().isBlank())
+                .sorted(Comparator.comparingInt(Part::partNumber))
+                .toList();
+        if (sortedServerParts.isEmpty()) {
+            throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+        }
+
+        if (!expectedPartNumbers.isEmpty()) {
+            Set<Integer> listedPartNumbers = new HashSet<>();
+            for (Part part : sortedServerParts) {
+                listedPartNumbers.add(part.partNumber());
+            }
+            if (!listedPartNumbers.containsAll(expectedPartNumbers)) {
+                throw BaseException.from(BaseResponseStatus.FILE_UPLOADURL_FAIL);
+            }
+        }
+
+        return sortedServerParts;
+    }
+
+    private String resolveRegionOrNull() {
+        String region = minioProperties.getRegion();
+        return (region == null || region.isBlank()) ? null : region.trim();
     }
 
     public boolean objectExists(String objectKey) {
