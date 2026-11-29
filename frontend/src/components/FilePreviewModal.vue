@@ -52,6 +52,10 @@ const isVideoPlaying = ref(false);
 const videoCurrentTime = ref(0);
 const videoDuration = ref(0);
 const isVideoMuted = ref(false);
+const videoVolume = ref(1.0);
+const lastPreviewNonZeroVolume = ref(1.0);
+const isPreviewVolumeOpen = ref(false);
+const isPreviewVolumeDragging = ref(false);
 const videoPlaybackRate = ref(1.0);
 const isVideoScrubbing = ref(false);
 const videoScrubTime = ref(0);
@@ -59,8 +63,14 @@ const videoBufferedPercent = ref(0);
 const isVideoFullscreen = ref(false);
 const isIosNativeVideoFullscreen = ref(false);
 const isFullscreenControlsVisible = ref(true);
+const isStageOverlayVisible = ref(false);
+const isControlsTouchActive = ref(false);
+const isControlsHovered = ref(false);
+const isControlsSelectFocused = ref(false);
 const FULLSCREEN_CONTROLS_HIDE_MS = 3000;
 let previewFullscreenHideTimer = null;
+let previewStageOverlayTimer = null;
+let lastPreviewTouchTs = 0;
 const videoSpeedOptions = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 let isVideoPrioritySuspended = false;
 let videoPriorityReleaseTimer = null;
@@ -272,6 +282,25 @@ const videoProgressPercent = computed(() => {
   if (videoDuration.value <= 0) return 0;
   return Math.max(0, Math.min(100, (videoDisplayedTime.value / videoDuration.value) * 100));
 });
+const previewDisplayedVolume = computed(() => (isVideoMuted.value ? 0 : videoVolume.value));
+const previewVolumeIconClass = computed(() => {
+  if (isVideoMuted.value || previewDisplayedVolume.value <= 0) {
+    return "fa-solid fa-volume-xmark";
+  }
+  if (previewDisplayedVolume.value < 0.5) {
+    return "fa-solid fa-volume-low";
+  }
+  return "fa-solid fa-volume-high";
+});
+const showPreviewCenterAction = computed(() => {
+  if (isMediaLoading.value || isVideoScrubbing.value || mediaLoadError.value) {
+    return false;
+  }
+  if (!isVideoPlaying.value) {
+    return true;
+  }
+  return isStageOverlayVisible.value && !isIosNativeVideoFullscreen.value;
+});
 
 const formatVideoClock = (seconds) => {
   const total = Math.max(0, Math.floor(Number(seconds || 0)));
@@ -286,8 +315,12 @@ const formatVideoClock = (seconds) => {
 
 const onVideoLoadedMetadata = (event) => {
   const el = event?.target || videoPreviewRef.value;
-  if (el && Number.isFinite(el.duration) && el.duration > 0) {
-    videoDuration.value = el.duration;
+  if (el) {
+    el.volume = videoVolume.value;
+    el.muted = isVideoMuted.value;
+    if (Number.isFinite(el.duration) && el.duration > 0) {
+      videoDuration.value = el.duration;
+    }
   }
   onMediaReady();
 };
@@ -295,6 +328,10 @@ const onVideoLoadedMetadata = (event) => {
 const onVideoTimeUpdate = (event) => {
   const el = event?.target || videoPreviewRef.value;
   if (!el) return;
+  if (isVideoFullscreen.value && !isIosNativeVideoFullscreen.value && !el.paused && !el.ended && !isVideoPlaying.value) {
+    isVideoPlaying.value = true;
+    schedulePreviewFullscreenHide();
+  }
   const raw = Number(el.currentTime || 0);
   if (!isVideoScrubbing.value && Math.floor(raw) !== Math.floor(videoCurrentTime.value)) {
     videoCurrentTime.value = raw;
@@ -320,6 +357,17 @@ const onVideoProgress = (event) => {
   }
 };
 
+const canAutoHidePreviewControls = () => (
+  isVideoFullscreen.value &&
+  !isIosNativeVideoFullscreen.value &&
+  isVideoPlaying.value &&
+  !isVideoScrubbing.value &&
+  !isPreviewVolumeDragging.value &&
+  !isControlsTouchActive.value &&
+  !isControlsHovered.value &&
+  !isControlsSelectFocused.value
+);
+
 const clearPreviewFullscreenHideTimer = () => {
   if (previewFullscreenHideTimer) {
     clearTimeout(previewFullscreenHideTimer);
@@ -327,25 +375,55 @@ const clearPreviewFullscreenHideTimer = () => {
   }
 };
 
+const clearPreviewStageOverlayTimer = () => {
+  if (previewStageOverlayTimer) {
+    clearTimeout(previewStageOverlayTimer);
+    previewStageOverlayTimer = null;
+  }
+};
+
+const hidePreviewStageOverlay = () => {
+  clearPreviewStageOverlayTimer();
+  isStageOverlayVisible.value = false;
+};
+
+const showPreviewStageOverlay = () => {
+  isStageOverlayVisible.value = true;
+  clearPreviewStageOverlayTimer();
+  if (
+    isVideoPlaying.value &&
+    !isVideoScrubbing.value &&
+    !isPreviewVolumeDragging.value &&
+    !isControlsTouchActive.value &&
+    !isControlsHovered.value &&
+    !isControlsSelectFocused.value
+  ) {
+    previewStageOverlayTimer = setTimeout(() => {
+      previewStageOverlayTimer = null;
+      if (
+        isVideoPlaying.value &&
+        !isVideoScrubbing.value &&
+        !isPreviewVolumeDragging.value &&
+        !isControlsTouchActive.value &&
+        !isControlsHovered.value &&
+        !isControlsSelectFocused.value
+      ) {
+        isStageOverlayVisible.value = false;
+      }
+    }, FULLSCREEN_CONTROLS_HIDE_MS);
+  }
+};
+
 const schedulePreviewFullscreenHide = () => {
   clearPreviewFullscreenHideTimer();
-  if (
-    !isVideoFullscreen.value ||
-    isIosNativeVideoFullscreen.value ||
-    !isVideoPlaying.value ||
-    isVideoScrubbing.value
-  ) {
+  if (!canAutoHidePreviewControls()) {
     return;
   }
   previewFullscreenHideTimer = setTimeout(() => {
     previewFullscreenHideTimer = null;
-    if (
-      isVideoFullscreen.value &&
-      !isIosNativeVideoFullscreen.value &&
-      isVideoPlaying.value &&
-      !isVideoScrubbing.value
-    ) {
+    if (canAutoHidePreviewControls()) {
       isFullscreenControlsVisible.value = false;
+      hidePreviewStageOverlay();
     }
   }, FULLSCREEN_CONTROLS_HIDE_MS);
 };
@@ -357,8 +435,46 @@ const revealPreviewFullscreenControls = () => {
 
 const handlePreviewShellPointerMove = (event) => {
   if (!isVideoFullscreen.value || isIosNativeVideoFullscreen.value) return;
-  if (event?.pointerType && event.pointerType !== "mouse") return;
+  if (event?.pointerType !== "mouse") return;
   revealPreviewFullscreenControls();
+};
+
+const onPreviewControlsTouchStart = () => {
+  lastPreviewTouchTs = Date.now();
+  isControlsTouchActive.value = true;
+  clearPreviewFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
+};
+
+const onPreviewControlsTouchEnd = () => {
+  lastPreviewTouchTs = Date.now();
+  isControlsTouchActive.value = false;
+  schedulePreviewFullscreenHide();
+};
+
+const onPreviewControlsPointerEnter = (event) => {
+  if (event?.pointerType && event.pointerType !== "mouse") return;
+  if (Date.now() - lastPreviewTouchTs < 500) return;
+  isControlsHovered.value = true;
+  clearPreviewFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
+};
+
+const onPreviewControlsPointerLeave = (event) => {
+  if (event?.pointerType && event.pointerType !== "mouse") return;
+  isControlsHovered.value = false;
+  schedulePreviewFullscreenHide();
+};
+
+const onPreviewSelectFocus = () => {
+  isControlsSelectFocused.value = true;
+  clearPreviewFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
+};
+
+const onPreviewSelectBlur = () => {
+  isControlsSelectFocused.value = false;
+  schedulePreviewFullscreenHide();
 };
 
 const onVideoScrubStart = () => {
@@ -373,6 +489,11 @@ const onVideoScrubInput = (event) => {
   videoScrubTime.value = Number(event?.target?.value || 0);
   clearPreviewFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
+};
+
+const onVideoScrubEnd = () => {
+  isVideoScrubbing.value = false;
+  schedulePreviewFullscreenHide();
 };
 
 const onVideoScrubCommit = (event) => {
@@ -407,13 +528,46 @@ const togglePreviewPlayPause = () => {
 };
 
 const handlePreviewVideoClick = () => {
-  if (isVideoFullscreen.value && !isIosNativeVideoFullscreen.value && !isFullscreenControlsVisible.value) {
-    revealPreviewFullscreenControls();
+  if (isVideoFullscreen.value && !isIosNativeVideoFullscreen.value) {
+    if (!isFullscreenControlsVisible.value) {
+      revealPreviewFullscreenControls();
+      if (isVideoPlaying.value) {
+        showPreviewStageOverlay();
+      }
+    } else if (isVideoPlaying.value) {
+      if (!isStageOverlayVisible.value) {
+        showPreviewStageOverlay();
+        revealPreviewFullscreenControls();
+      } else {
+        clearPreviewFullscreenHideTimer();
+        isFullscreenControlsVisible.value = false;
+        hidePreviewStageOverlay();
+      }
+    } else {
+      isFullscreenControlsVisible.value = true;
+      clearPreviewFullscreenHideTimer();
+    }
     return;
   }
+
+  if (isVideoPlaying.value) {
+    if (isStageOverlayVisible.value) {
+      hidePreviewStageOverlay();
+    } else {
+      showPreviewStageOverlay();
+    }
+  }
+};
+
+const handlePreviewCenterPlayPauseClick = () => {
+  const wasPlaying = isVideoPlaying.value;
   togglePreviewPlayPause();
-  if (isVideoFullscreen.value && !isIosNativeVideoFullscreen.value) {
+  if (!wasPlaying) {
+    hidePreviewStageOverlay();
     revealPreviewFullscreenControls();
+  } else {
+    clearPreviewFullscreenHideTimer();
+    isFullscreenControlsVisible.value = true;
   }
 };
 
@@ -427,16 +581,87 @@ const seekPreviewBy = (deltaSeconds) => {
   revealPreviewFullscreenControls();
 };
 
+const onPreviewVolumeEnter = (event) => {
+  if (event?.pointerType === "touch" || (Date.now() - lastPreviewTouchTs < 500)) return;
+  isPreviewVolumeOpen.value = true;
+  clearPreviewFullscreenHideTimer();
+};
+
+const onPreviewVolumeLeave = (event) => {
+  if (event?.pointerType === "touch") return;
+  if (!isPreviewVolumeDragging.value) {
+    isPreviewVolumeOpen.value = false;
+    schedulePreviewFullscreenHide();
+  }
+};
+
+const onPreviewVolumeFocusIn = () => {
+  isPreviewVolumeOpen.value = true;
+  clearPreviewFullscreenHideTimer();
+};
+
+const onPreviewVolumeFocusOut = (event) => {
+  if (!event?.currentTarget?.contains?.(event?.relatedTarget) && !isPreviewVolumeDragging.value) {
+    isPreviewVolumeOpen.value = false;
+    schedulePreviewFullscreenHide();
+  }
+};
+
+const onPreviewVolumeDragStart = () => {
+  isPreviewVolumeDragging.value = true;
+  isPreviewVolumeOpen.value = true;
+  clearPreviewFullscreenHideTimer();
+};
+
+const onPreviewVolumeDragEnd = () => {
+  isPreviewVolumeDragging.value = false;
+  schedulePreviewFullscreenHide();
+};
+
+const setPreviewVolume = (rawVal) => {
+  const v = Math.max(0, Math.min(1, Number(rawVal ?? 0)));
+  videoVolume.value = v;
+  const el = videoPreviewRef.value;
+  if (v > 0) {
+    lastPreviewNonZeroVolume.value = v;
+    isVideoMuted.value = false;
+    if (el) {
+      el.volume = v;
+      el.muted = false;
+    }
+  } else {
+    isVideoMuted.value = true;
+    if (el) {
+      el.volume = 0;
+      el.muted = true;
+    }
+  }
+  revealPreviewFullscreenControls();
+};
+
 const togglePreviewMute = () => {
   const el = videoPreviewRef.value;
-  if (!el) return;
-  el.muted = !el.muted;
-  isVideoMuted.value = Boolean(el.muted);
+  if (isVideoMuted.value || videoVolume.value <= 0) {
+    const restored = lastPreviewNonZeroVolume.value > 0 ? lastPreviewNonZeroVolume.value : 1.0;
+    videoVolume.value = restored;
+    isVideoMuted.value = false;
+    if (el) {
+      el.muted = false;
+      el.volume = restored;
+    }
+  } else {
+    lastPreviewNonZeroVolume.value = videoVolume.value;
+    isVideoMuted.value = true;
+    if (el) {
+      el.muted = true;
+    }
+  }
   revealPreviewFullscreenControls();
 };
 
 const setPreviewSpeed = (rate) => {
   videoPlaybackRate.value = rate;
+  isControlsSelectFocused.value = false;
   if (videoPreviewRef.value) {
     videoPreviewRef.value.playbackRate = rate;
   }
@@ -448,6 +673,7 @@ const syncPreviewFullscreen = () => {
     isVideoFullscreen.value = false;
     isIosNativeVideoFullscreen.value = false;
     clearPreviewFullscreenHideTimer();
+    hidePreviewStageOverlay();
     isFullscreenControlsVisible.value = true;
     return;
   }
@@ -462,6 +688,11 @@ const syncPreviewFullscreen = () => {
     revealPreviewFullscreenControls();
   } else {
     clearPreviewFullscreenHideTimer();
+    hidePreviewStageOverlay();
+    isControlsTouchActive.value = false;
+    isControlsHovered.value = false;
+    isControlsSelectFocused.value = false;
+    isPreviewVolumeDragging.value = false;
     isFullscreenControlsVisible.value = true;
   }
 };
@@ -472,17 +703,19 @@ const togglePreviewFullscreen = () => {
   if (!shellEl && !videoEl) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().then(() => syncPreviewFullscreen()).catch(() => {});
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
+      syncPreviewFullscreen();
     }
     return;
   }
   const fullscreenTarget = shellEl || videoEl;
   if (fullscreenTarget?.requestFullscreen) {
-    fullscreenTarget.requestFullscreen().catch(() => {});
+    fullscreenTarget.requestFullscreen().then(() => syncPreviewFullscreen()).catch(() => {});
   } else if (fullscreenTarget?.webkitRequestFullscreen) {
     fullscreenTarget.webkitRequestFullscreen();
+    syncPreviewFullscreen();
   } else if (videoEl?.webkitEnterFullscreen) {
     videoEl.webkitEnterFullscreen();
   }
@@ -754,8 +987,16 @@ watch(
       isVideoFullscreen.value = false;
       isIosNativeVideoFullscreen.value = false;
       clearPreviewFullscreenHideTimer();
+      hidePreviewStageOverlay();
+      isControlsTouchActive.value = false;
+      isControlsHovered.value = false;
+      isControlsSelectFocused.value = false;
+      isPreviewVolumeDragging.value = false;
+      isPreviewVolumeOpen.value = false;
       isFullscreenControlsVisible.value = true;
       isVideoMuted.value = false;
+      videoVolume.value = 1.0;
+      lastPreviewNonZeroVolume.value = 1.0;
       videoPlaybackRate.value = 1.0;
     } else if (file && !lockedPreviewUrl.value) {
       lockedPreviewUrl.value = resolveFilePlaybackUrl(file);
@@ -796,6 +1037,12 @@ watch(
       isVideoFullscreen.value = false;
       isIosNativeVideoFullscreen.value = false;
       clearPreviewFullscreenHideTimer();
+      hidePreviewStageOverlay();
+      isControlsTouchActive.value = false;
+      isControlsHovered.value = false;
+      isControlsSelectFocused.value = false;
+      isPreviewVolumeDragging.value = false;
+      isPreviewVolumeOpen.value = false;
       isFullscreenControlsVisible.value = true;
       releaseVideoThumbnailPriority();
       unlockBodyScroll();
@@ -819,6 +1066,7 @@ onBeforeUnmount(() => {
     document.removeEventListener("webkitfullscreenchange", syncPreviewFullscreen);
   }
   clearPreviewFullscreenHideTimer();
+  clearPreviewStageOverlayTimer();
   onBeforeCloseTeardown();
   unlockBodyScroll();
   historyManager.destroy();
@@ -982,8 +1230,8 @@ onBeforeUnmount(() => {
               v-else-if="previewKind === 'video' && previewUrl"
               ref="previewPlayerShellRef"
               data-testid="preview-player-shell"
-              class="flex flex-col items-center gap-2"
-              :class="isVideoFullscreen ? 'relative h-full w-full justify-center overflow-hidden bg-black' : 'w-full lg:h-full lg:min-h-0'"
+              class="player-fullscreen-shell flex flex-col items-center gap-2"
+              :class="isVideoFullscreen ? 'relative h-full w-full justify-center overflow-hidden bg-black gap-0' : 'w-full lg:h-full lg:min-h-0'"
               @pointermove="handlePreviewShellPointerMove"
             >
               <div
@@ -1006,46 +1254,50 @@ onBeforeUnmount(() => {
                   @loadeddata="onMediaReady"
                   @canplay="onMediaReady"
                   @progress="onVideoProgress"
-                  @playing="isVideoPlaying = true; onMediaReady(); schedulePreviewFullscreenHide()"
-                  @play="isVideoPlaying = true; onMediaReady(); schedulePreviewFullscreenHide()"
-                  @pause="isVideoPlaying = false; clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
-                  @ended="isVideoPlaying = false; clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
+                  @playing="isVideoPlaying = true; onMediaReady(); hidePreviewStageOverlay(); schedulePreviewFullscreenHide()"
+                  @play="isVideoPlaying = true; onMediaReady(); hidePreviewStageOverlay(); schedulePreviewFullscreenHide()"
+                  @pause="isVideoPlaying = false; hidePreviewStageOverlay(); clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
+                  @ended="isVideoPlaying = false; hidePreviewStageOverlay(); clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
                   @timeupdate="onVideoTimeUpdate"
-                  @webkitbeginfullscreen="isIosNativeVideoFullscreen = true; isVideoFullscreen = true; clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
+                  @webkitbeginfullscreen="isIosNativeVideoFullscreen = true; isVideoFullscreen = true; clearPreviewFullscreenHideTimer(); hidePreviewStageOverlay(); isFullscreenControlsVisible = true"
                   @webkitendfullscreen="isIosNativeVideoFullscreen = false; syncPreviewFullscreen()"
                   @error="handlePreviewAssetError"
                 ></video>
 
-                <button
-                  v-if="!isVideoPlaying && !isMediaLoading && !isVideoScrubbing && !mediaLoadError"
-                  type="button"
-                  data-testid="preview-center-play"
-                  aria-label="영상 재생"
-                  class="absolute inset-0 z-10 flex items-center justify-center"
-                  @click.stop="handlePreviewVideoClick"
+                <div
+                  v-if="showPreviewCenterAction"
+                  class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
                 >
-                  <span class="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500">
-                    <i class="fa-solid fa-play ml-0.5 text-xl"></i>
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    :data-testid="isVideoPlaying ? 'preview-center-pause' : 'preview-center-play'"
+                    :aria-label="isVideoPlaying ? '영상 일시정지' : '영상 재생'"
+                    class="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500 active:scale-95"
+                    @click.stop="handlePreviewCenterPlayPauseClick"
+                  >
+                    <i :class="isVideoPlaying ? 'fa-solid fa-pause text-xl' : 'fa-solid fa-play ml-0.5 text-xl'"></i>
+                  </button>
+                </div>
               </div>
 
               <!-- Persistent Always-Visible Touch Video Controls Dock (auto-hides in fullscreen after 3s) -->
               <div
                 data-testid="preview-video-controls"
                 :data-controls-hidden="isVideoFullscreen && !isIosNativeVideoFullscreen && !isFullscreenControlsVisible ? 'true' : 'false'"
-                class="flex shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-3 py-2 text-xs text-slate-100 [transform:translateZ(0)] isolate transition-all duration-300"
+                class="flex shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-2.5 sm:px-3 py-2 text-xs text-slate-100 isolate"
                 :class="
                   isVideoFullscreen && !isIosNativeVideoFullscreen
                     ? [
-                        'w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-6xl absolute inset-x-0 mx-auto bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-20 shadow-2xl backdrop-blur-md',
-                        isFullscreenControlsVisible ? 'translate-y-0 opacity-100' : 'translate-y-[120%] opacity-0 pointer-events-none',
+                        'fullscreen-controls-dock w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-6xl shadow-2xl',
+                        !isFullscreenControlsVisible && 'fullscreen-controls-dock--hidden',
                       ]
                     : 'w-full'
                 "
-                @touchstart.stop="revealPreviewFullscreenControls"
-                @touchend.stop
-                @pointerdown.stop="revealPreviewFullscreenControls"
+                @touchstart.stop="onPreviewControlsTouchStart"
+                @touchend.stop="onPreviewControlsTouchEnd"
+                @touchcancel.stop="onPreviewControlsTouchEnd"
+                @pointerenter="onPreviewControlsPointerEnter"
+                @pointerleave="onPreviewControlsPointerLeave"
               >
                 <div class="flex items-center gap-2.5">
                   <div class="relative flex h-9 flex-1 items-center">
@@ -1070,7 +1322,9 @@ onBeforeUnmount(() => {
                       :disabled="videoDuration <= 0"
                       class="persistent-video-range absolute inset-0 h-full w-full cursor-pointer"
                       @pointerdown="onVideoScrubStart"
-                      @pointercancel="isVideoScrubbing = false"
+                      @pointerup="onVideoScrubEnd"
+                      @pointercancel="onVideoScrubEnd"
+                      @touchend="onVideoScrubEnd"
                       @input="onVideoScrubInput"
                       @change="onVideoScrubCommit"
                     />
@@ -1080,12 +1334,12 @@ onBeforeUnmount(() => {
                   </span>
                 </div>
 
-                <div class="flex items-center justify-between gap-1.5 overflow-x-auto sm:flex-wrap">
-                  <div class="flex shrink-0 items-center gap-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
                     <button
                       type="button"
                       data-testid="preview-play-pause-btn"
-                      class="inline-flex min-h-[38px] min-w-[82px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-1.5 font-extrabold text-white transition-colors hover:bg-blue-500"
+                      class="inline-flex min-h-[38px] min-w-[76px] sm:min-w-[82px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2.5 sm:px-3 py-1.5 font-extrabold text-white transition-colors hover:bg-blue-500"
                       @click="togglePreviewPlayPause"
                     >
                       <i :class="isVideoPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
@@ -1093,7 +1347,7 @@ onBeforeUnmount(() => {
                     </button>
                     <button
                       type="button"
-                      class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                      class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
                       @click="seekPreviewBy(-10)"
                     >
                       <i class="fa-solid fa-rotate-left"></i>
@@ -1101,7 +1355,7 @@ onBeforeUnmount(() => {
                     </button>
                     <button
                       type="button"
-                      class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                      class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
                       @click="seekPreviewBy(10)"
                     >
                       <span>+10초</span>
@@ -1109,24 +1363,62 @@ onBeforeUnmount(() => {
                     </button>
                   </div>
 
-                  <div class="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      data-testid="preview-mute-btn"
-                      class="inline-flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
-                      :class="isVideoMuted
-                        ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
-                        : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'"
-                      aria-label="음소거"
-                      @click="togglePreviewMute"
+                  <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                    <div
+                      data-testid="preview-volume-control"
+                      class="group relative flex items-center"
+                      @pointerenter="onPreviewVolumeEnter"
+                      @pointerleave="onPreviewVolumeLeave"
+                      @mouseenter="onPreviewVolumeEnter"
+                      @mouseleave="onPreviewVolumeLeave"
+                      @focusin="onPreviewVolumeFocusIn"
+                      @focusout="onPreviewVolumeFocusOut"
                     >
-                      <i :class="isVideoMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"></i>
-                    </button>
+                      <div
+                        data-testid="preview-volume-slider-wrap"
+                        :data-open="isPreviewVolumeOpen ? 'true' : 'false'"
+                        class="flex items-center overflow-hidden transition-all duration-200"
+                        :class="isPreviewVolumeOpen ? 'mr-1.5 w-20 opacity-100 sm:w-24' : 'w-0 opacity-0 pointer-events-none'"
+                      >
+                        <div class="flex h-[38px] w-full items-center rounded-xl border border-slate-700 bg-slate-800 px-2">
+                          <input
+                            type="range"
+                            data-testid="preview-volume-slider"
+                            aria-label="음량 조절"
+                            min="0"
+                            max="1"
+                            step="0.05"
+                            :value="previewDisplayedVolume"
+                            class="volume-video-range h-4 w-full cursor-pointer"
+                            @pointerdown="onPreviewVolumeDragStart"
+                            @pointerup="onPreviewVolumeDragEnd"
+                            @pointercancel="onPreviewVolumeDragEnd"
+                            @input="setPreviewVolume($event.target.value)"
+                            @change="setPreviewVolume($event.target.value); onPreviewVolumeDragEnd()"
+                          />
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        data-testid="preview-mute-btn"
+                        class="inline-flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                        :class="isVideoMuted || previewDisplayedVolume <= 0
+                          ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                          : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'"
+                        aria-label="음소거"
+                        @click="togglePreviewMute"
+                      >
+                        <i :class="previewVolumeIconClass"></i>
+                      </button>
+                    </div>
 
                     <div class="flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
                       <select
                         :value="videoPlaybackRate"
                         class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
+                        @focus="onPreviewSelectFocus"
+                        @blur="onPreviewSelectBlur"
                         @change="setPreviewSpeed(Number($event.target.value))"
                       >
                         <option
@@ -1494,5 +1786,83 @@ onBeforeUnmount(() => {
 video:not([controls])::-webkit-media-controls-overlay-play-button {
   display: none !important;
   -webkit-appearance: none;
+}
+
+.player-fullscreen-shell:fullscreen,
+.player-fullscreen-shell:-webkit-full-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+}
+
+.fullscreen-controls-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  margin: 0 auto;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  visibility: visible;
+  will-change: transform, opacity;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    visibility 0s linear 0s;
+}
+
+.fullscreen-controls-dock--hidden {
+  transform: translate3d(0, calc(100% + 2.5rem), 0);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.24s ease,
+    visibility 0s linear 0.32s;
+}
+
+.volume-video-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  margin: 0;
+  touch-action: none;
+}
+
+.volume-video-range::-webkit-slider-runnable-track {
+  height: 0.35rem;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.volume-video-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 0.85rem;
+  width: 0.85rem;
+  margin-top: -0.25rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.volume-video-range::-moz-range-track {
+  height: 0.35rem;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.volume-video-range::-moz-range-thumb {
+  height: 0.85rem;
+  width: 0.85rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 </style>

@@ -1,4 +1,4 @@
-import { mount, flushPromises } from "@vue/test-utils";
+import { mount, flushPromises, DOMWrapper } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import FilePreviewModal from "./FilePreviewModal.vue";
@@ -676,6 +676,182 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
       await nextTick();
       expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
       theaterWrapper.unmount();
+    } finally {
+      Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+      vi.useRealTimers();
+    }
+  });
+
+  it("supports hover-left volume slider, tap-to-reveal center pause button without immediate pause, and mobile interaction lock in fullscreen", async () => {
+    vi.useFakeTimers();
+    const v1 = {
+      id: "821",
+      name: "interactive-controls-test.mp4",
+      extension: "mp4",
+      mediaKind: "video",
+      downloadUrl: "/api/file/preview/821",
+      sizeBytes: 12 * 1024 * 1024,
+      sizeLabel: "12 MB",
+      folderPathLabel: "홈 / 영상",
+      durationSeconds: 180,
+    };
+    storeState.candidateVideoById.set("821", v1);
+
+    const verifyPlayerInteractions = async (mountModal, ids) => {
+      const wrapper = mountModal();
+      const root = new DOMWrapper(document.body);
+      try {
+        await nextTick();
+
+        const pauseSpy = vi.fn();
+        const shellEl = root.get(`[data-testid='${ids.shell}']`).element;
+        const getVideo = () => root.get("video").element;
+        Object.defineProperty(getVideo(), "paused", { value: false, configurable: true });
+        getVideo().pause = pauseSpy;
+
+        // 1. Controls row wraps cleanly on mobile instead of clipping via overflow-x-auto
+        const dockEl = root.get(`[data-testid='${ids.dock}']`);
+        expect(dockEl.classes()).not.toContain("backdrop-blur-md");
+        expect(dockEl.html()).toContain("flex-wrap");
+        expect(dockEl.html()).not.toContain("overflow-x-auto");
+
+        // 2. Hover-left volume slider & mute button
+        const volumeControl = root.get(`[data-testid='${ids.volumeControl}']`);
+        const volumeWrap = root.get(`[data-testid='${ids.volumeWrap}']`);
+        const volumeSlider = root.get(`[data-testid='${ids.volumeSlider}']`);
+        const muteBtn = root.get(`[data-testid='${ids.muteBtn}']`);
+
+        expect(volumeWrap.attributes("data-open")).toBe("false");
+        expect(
+          Boolean(volumeSlider.element.compareDocumentPosition(muteBtn.element) & Node.DOCUMENT_POSITION_FOLLOWING),
+        ).toBe(true);
+
+        await volumeControl.trigger("mouseenter");
+        await nextTick();
+        expect(root.get(`[data-testid='${ids.volumeWrap}']`).attributes("data-open")).toBe("true");
+
+        const volumeSliderEl = root.get(`[data-testid='${ids.volumeSlider}']`);
+        await volumeSliderEl.setValue("0.4");
+        await nextTick();
+        expect(root.get(`[data-testid='${ids.muteBtn}'] i`).classes()).toContain("fa-volume-low");
+        expect(volumeSliderEl.element.value).toBe("0.4");
+        expect(getVideo().volume).toBeCloseTo(0.4, 2);
+        expect(getVideo().muted).toBe(false);
+
+        await root.get(`[data-testid='${ids.volumeSlider}']`).setValue("0");
+        await nextTick();
+        expect(getVideo().muted).toBe(true);
+
+        await root.get(`[data-testid='${ids.volumeSlider}']`).setValue("0.4");
+        await nextTick();
+        expect(getVideo().muted).toBe(false);
+
+        await root.get(`[data-testid='${ids.muteBtn}']`).trigger("click");
+        await nextTick();
+        expect(getVideo().muted).toBe(true);
+
+        await root.get(`[data-testid='${ids.muteBtn}']`).trigger("click");
+        await nextTick();
+        expect(getVideo().muted).toBe(false);
+        expect(getVideo().volume).toBeCloseTo(0.4, 2);
+
+        await volumeControl.trigger("mouseleave");
+        await nextTick();
+        expect(root.get(`[data-testid='${ids.volumeWrap}']`).attributes("data-open")).toBe("false");
+
+        // 3. Inline tap on playing video shows center pause button without immediate pause; center button pauses
+        await root.get("video").trigger("playing");
+        await nextTick();
+        expect(root.find(`[data-testid='${ids.centerPause}']`).exists()).toBe(false);
+
+        await root.get("video").trigger("click");
+        await nextTick();
+        expect(pauseSpy).not.toHaveBeenCalled();
+        expect(root.find(`[data-testid='${ids.centerPause}']`).exists()).toBe(true);
+
+        await root.get(`[data-testid='${ids.centerPause}']`).trigger("click");
+        await nextTick();
+        expect(pauseSpy).toHaveBeenCalledTimes(1);
+
+        // 4. Fullscreen slide-down class & mobile touch/select lock
+        pauseSpy.mockClear();
+        await root.get("video").trigger("playing");
+        Object.defineProperty(document, "fullscreenElement", { value: shellEl, configurable: true });
+        document.dispatchEvent(new Event("fullscreenchange"));
+        await nextTick();
+
+        // Active touch on dock keeps controls visible past 3s
+        await root.get(`[data-testid='${ids.dock}']`).trigger("touchstart");
+        vi.advanceTimersByTime(3500);
+        await nextTick();
+        expect(root.get(`[data-testid='${ids.dock}']`).attributes("data-controls-hidden")).toBe("false");
+
+        await root.get(`[data-testid='${ids.dock}']`).trigger("touchend");
+        await nextTick();
+
+        // Active focus on speed <select> also keeps controls visible past 3s
+        const speedSelect = root.get(`[data-testid='${ids.dock}'] select`);
+        await speedSelect.trigger("focus");
+        vi.advanceTimersByTime(3500);
+        await nextTick();
+        expect(root.get(`[data-testid='${ids.dock}']`).attributes("data-controls-hidden")).toBe("false");
+
+        await speedSelect.trigger("blur");
+        vi.advanceTimersByTime(3000);
+        await nextTick();
+        expect(root.get(`[data-testid='${ids.dock}']`).attributes("data-controls-hidden")).toBe("true");
+        expect(root.get(`[data-testid='${ids.dock}']`).classes()).toContain("fullscreen-controls-dock--hidden");
+
+        // Tap on hidden fullscreen video reveals both dock and center pause button without pausing
+        await root.get("video").trigger("click");
+        await nextTick();
+        expect(pauseSpy).not.toHaveBeenCalled();
+        expect(root.get(`[data-testid='${ids.dock}']`).attributes("data-controls-hidden")).toBe("false");
+        expect(root.find(`[data-testid='${ids.centerPause}']`).exists()).toBe(true);
+
+        await root.get(`[data-testid='${ids.centerPause}']`).trigger("click");
+        await nextTick();
+        expect(pauseSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+        wrapper.unmount();
+      }
+    };
+
+    try {
+      await verifyPlayerInteractions(
+        () =>
+          mount(FilePreviewModal, {
+            props: { file: v1, files: [v1] },
+            attachTo: document.body,
+          }),
+        {
+          shell: "preview-player-shell",
+          dock: "preview-video-controls",
+          volumeControl: "preview-volume-control",
+          volumeWrap: "preview-volume-slider-wrap",
+          volumeSlider: "preview-volume-slider",
+          muteBtn: "preview-mute-btn",
+          centerPause: "preview-center-pause",
+        },
+      );
+
+      await verifyPlayerInteractions(
+        () =>
+          mount(MediaTheaterModal, {
+            props: { videoId: "821", playlistIds: ["821"] },
+            attachTo: document.body,
+          }),
+        {
+          shell: "theater-player-shell",
+          dock: "theater-video-controls",
+          volumeControl: "theater-volume-control",
+          volumeWrap: "theater-volume-slider-wrap",
+          volumeSlider: "theater-volume-slider",
+          muteBtn: "theater-mute-btn",
+          centerPause: "theater-center-pause",
+        },
+      );
     } finally {
       Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
       vi.useRealTimers();

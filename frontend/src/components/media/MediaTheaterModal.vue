@@ -52,6 +52,10 @@ const duration = ref(0);
 const isFullscreen = ref(false);
 const isIosNativeFullscreen = ref(false);
 const isFullscreenControlsVisible = ref(true);
+const isStageOverlayVisible = ref(false);
+const isControlsTouchActive = ref(false);
+const isControlsHovered = ref(false);
+const isControlsSelectFocused = ref(false);
 const FULLSCREEN_CONTROLS_HIDE_MS = 3000;
 const isScrubbing = ref(false);
 const scrubTime = ref(0);
@@ -60,6 +64,9 @@ const playbackRate = ref(1.0);
 const isRepeat = ref(false);
 const isMuted = ref(false);
 const volume = ref(1.0);
+const lastNonZeroVolume = ref(1.0);
+const isVolumeOpen = ref(false);
+const isVolumeDragging = ref(false);
 const playbackError = ref("");
 const isDownloading = ref(false);
 const showResumeToast = ref(false);
@@ -82,6 +89,8 @@ let progressThrottleTimer = null;
 let resumeToastTimer = null;
 let bufferingShowTimer = null;
 let theaterFullscreenHideTimer = null;
+let theaterStageOverlayTimer = null;
+let lastTheaterTouchTs = 0;
 let isClosingToMiniPlayer = false;
 let stageTouchStartX = 0;
 let stageTouchStartY = 0;
@@ -336,6 +345,8 @@ const onLoadedMetadata = () => {
   const desiredRate = Number(mediaPhotoStore.preferences.defaultPlaybackRate || 1.0);
   el.playbackRate = desiredRate;
   playbackRate.value = desiredRate;
+  el.volume = volume.value;
+  el.muted = isMuted.value;
 
   const savedPos = Number(currentItem.value.positionSeconds || 0);
   if (
@@ -370,6 +381,7 @@ const onPlaying = () => {
   isPlaying.value = true;
   isAutoplayPending.value = false;
   playbackError.value = "";
+  hideTheaterStageOverlay();
   scheduleTheaterFullscreenHide();
 };
 
@@ -397,10 +409,33 @@ const progressPercent = computed(() => {
   if (effectiveDuration.value <= 0) return 0;
   return Math.max(0, Math.min(100, (displayedTime.value / effectiveDuration.value) * 100));
 });
+const displayedVolume = computed(() => (isMuted.value ? 0 : volume.value));
+const volumeIconClass = computed(() => {
+  if (isMuted.value || displayedVolume.value <= 0) {
+    return "fa-solid fa-volume-xmark";
+  }
+  if (displayedVolume.value < 0.5) {
+    return "fa-solid fa-volume-low";
+  }
+  return "fa-solid fa-volume-high";
+});
+const showTheaterCenterAction = computed(() => {
+  if (isAutoplayPending.value || isBuffering.value || isScrubbing.value || playbackError.value) {
+    return false;
+  }
+  if (!isPlaying.value) {
+    return true;
+  }
+  return isStageOverlayVisible.value && !isIosNativeFullscreen.value;
+});
 
 const onTimeUpdate = (event) => {
   const el = event?.target || videoRef.value;
   if (!el || !currentItem.value) return;
+  if (isFullscreen.value && !isIosNativeFullscreen.value && !el.paused && !el.ended && !isPlaying.value) {
+    isPlaying.value = true;
+    scheduleTheaterFullscreenHide();
+  }
   const rawTime = Number(el.currentTime || 0);
   if (isBuffering.value && rawTime > currentTime.value) {
     clearBufferingIndicator();
@@ -443,6 +478,17 @@ const onVideoProgress = (event) => {
   }
 };
 
+const canAutoHideTheaterControls = () => (
+  isFullscreen.value &&
+  !isIosNativeFullscreen.value &&
+  isPlaying.value &&
+  !isScrubbing.value &&
+  !isVolumeDragging.value &&
+  !isControlsTouchActive.value &&
+  !isControlsHovered.value &&
+  !isControlsSelectFocused.value
+);
+
 const clearTheaterFullscreenHideTimer = () => {
   if (theaterFullscreenHideTimer) {
     clearTimeout(theaterFullscreenHideTimer);
@@ -450,25 +496,55 @@ const clearTheaterFullscreenHideTimer = () => {
   }
 };
 
+const clearTheaterStageOverlayTimer = () => {
+  if (theaterStageOverlayTimer) {
+    clearTimeout(theaterStageOverlayTimer);
+    theaterStageOverlayTimer = null;
+  }
+};
+
+const hideTheaterStageOverlay = () => {
+  clearTheaterStageOverlayTimer();
+  isStageOverlayVisible.value = false;
+};
+
+const showTheaterStageOverlay = () => {
+  isStageOverlayVisible.value = true;
+  clearTheaterStageOverlayTimer();
+  if (
+    isPlaying.value &&
+    !isScrubbing.value &&
+    !isVolumeDragging.value &&
+    !isControlsTouchActive.value &&
+    !isControlsHovered.value &&
+    !isControlsSelectFocused.value
+  ) {
+    theaterStageOverlayTimer = setTimeout(() => {
+      theaterStageOverlayTimer = null;
+      if (
+        isPlaying.value &&
+        !isScrubbing.value &&
+        !isVolumeDragging.value &&
+        !isControlsTouchActive.value &&
+        !isControlsHovered.value &&
+        !isControlsSelectFocused.value
+      ) {
+        isStageOverlayVisible.value = false;
+      }
+    }, FULLSCREEN_CONTROLS_HIDE_MS);
+  }
+};
+
 const scheduleTheaterFullscreenHide = () => {
   clearTheaterFullscreenHideTimer();
-  if (
-    !isFullscreen.value ||
-    isIosNativeFullscreen.value ||
-    !isPlaying.value ||
-    isScrubbing.value
-  ) {
+  if (!canAutoHideTheaterControls()) {
     return;
   }
   theaterFullscreenHideTimer = setTimeout(() => {
     theaterFullscreenHideTimer = null;
-    if (
-      isFullscreen.value &&
-      !isIosNativeFullscreen.value &&
-      isPlaying.value &&
-      !isScrubbing.value
-    ) {
+    if (canAutoHideTheaterControls()) {
       isFullscreenControlsVisible.value = false;
+      hideTheaterStageOverlay();
     }
   }, FULLSCREEN_CONTROLS_HIDE_MS);
 };
@@ -480,18 +556,89 @@ const revealTheaterFullscreenControls = () => {
 
 const handleTheaterShellPointerMove = (event) => {
   if (!isFullscreen.value || isIosNativeFullscreen.value) return;
-  if (event?.pointerType && event.pointerType !== "mouse") return;
+  if (event?.pointerType !== "mouse") return;
   revealTheaterFullscreenControls();
 };
 
+const onTheaterControlsTouchStart = () => {
+  lastTheaterTouchTs = Date.now();
+  isControlsTouchActive.value = true;
+  clearTheaterFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
+};
+
+const onTheaterControlsTouchEnd = () => {
+  lastTheaterTouchTs = Date.now();
+  isControlsTouchActive.value = false;
+  scheduleTheaterFullscreenHide();
+};
+
+const onTheaterControlsPointerEnter = (event) => {
+  if (event?.pointerType && event.pointerType !== "mouse") return;
+  if (Date.now() - lastTheaterTouchTs < 500) return;
+  isControlsHovered.value = true;
+  clearTheaterFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
+};
+
+const onTheaterControlsPointerLeave = (event) => {
+  if (event?.pointerType && event.pointerType !== "mouse") return;
+  isControlsHovered.value = false;
+  scheduleTheaterFullscreenHide();
+};
+
+const onTheaterSelectFocus = () => {
+  isControlsSelectFocused.value = true;
+  clearTheaterFullscreenHideTimer();
+  isFullscreenControlsVisible.value = true;
+};
+
+const onTheaterSelectBlur = () => {
+  isControlsSelectFocused.value = false;
+  scheduleTheaterFullscreenHide();
+};
+
 const handleTheaterVideoClick = () => {
-  if (isFullscreen.value && !isIosNativeFullscreen.value && !isFullscreenControlsVisible.value) {
-    revealTheaterFullscreenControls();
+  if (isFullscreen.value && !isIosNativeFullscreen.value) {
+    if (!isFullscreenControlsVisible.value) {
+      revealTheaterFullscreenControls();
+      if (isPlaying.value) {
+        showTheaterStageOverlay();
+      }
+    } else if (isPlaying.value) {
+      if (!isStageOverlayVisible.value) {
+        showTheaterStageOverlay();
+        revealTheaterFullscreenControls();
+      } else {
+        clearTheaterFullscreenHideTimer();
+        isFullscreenControlsVisible.value = false;
+        hideTheaterStageOverlay();
+      }
+    } else {
+      isFullscreenControlsVisible.value = true;
+      clearTheaterFullscreenHideTimer();
+    }
     return;
   }
+
+  if (isPlaying.value) {
+    if (isStageOverlayVisible.value) {
+      hideTheaterStageOverlay();
+    } else {
+      showTheaterStageOverlay();
+    }
+  }
+};
+
+const handleTheaterCenterPlayPauseClick = () => {
+  const wasPlaying = isPlaying.value;
   togglePlayPause();
-  if (isFullscreen.value && !isIosNativeFullscreen.value) {
+  if (!wasPlaying) {
+    hideTheaterStageOverlay();
     revealTheaterFullscreenControls();
+  } else {
+    clearTheaterFullscreenHideTimer();
+    isFullscreenControlsVisible.value = true;
   }
 };
 
@@ -507,6 +654,11 @@ const onScrubInput = (event) => {
   scrubTime.value = Number(event?.target?.value || 0);
   clearTheaterFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
+};
+
+const onScrubEnd = () => {
+  isScrubbing.value = false;
+  scheduleTheaterFullscreenHide();
 };
 
 const onScrubCommit = (event) => {
@@ -528,6 +680,7 @@ const syncNativeFullscreen = () => {
     isFullscreen.value = false;
     isIosNativeFullscreen.value = false;
     clearTheaterFullscreenHideTimer();
+    hideTheaterStageOverlay();
     isFullscreenControlsVisible.value = true;
     return;
   }
@@ -542,6 +695,11 @@ const syncNativeFullscreen = () => {
     revealTheaterFullscreenControls();
   } else {
     clearTheaterFullscreenHideTimer();
+    hideTheaterStageOverlay();
+    isControlsTouchActive.value = false;
+    isControlsHovered.value = false;
+    isControlsSelectFocused.value = false;
+    isVolumeDragging.value = false;
     isFullscreenControlsVisible.value = true;
   }
 };
@@ -550,6 +708,7 @@ const onPlay = () => {
   isPlaying.value = true;
   isAutoplayPending.value = false;
   clearBufferingIndicator();
+  hideTheaterStageOverlay();
   scheduleTheaterFullscreenHide();
 };
 
@@ -557,6 +716,7 @@ const onPause = () => {
   isPlaying.value = false;
   isAutoplayPending.value = false;
   clearBufferingIndicator();
+  hideTheaterStageOverlay();
   clearTheaterFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
   if (currentItem.value && videoRef.value) {
@@ -572,6 +732,7 @@ const onEnded = () => {
   isPlaying.value = false;
   isAutoplayPending.value = false;
   clearBufferingIndicator();
+  hideTheaterStageOverlay();
   clearTheaterFullscreenHideTimer();
   isFullscreenControlsVisible.value = true;
   if (currentItem.value) {
@@ -659,17 +820,88 @@ const seekBy = (deltaSeconds) => {
 
 const setPlaybackSpeed = (rate) => {
   playbackRate.value = rate;
+  isControlsSelectFocused.value = false;
   if (videoRef.value) {
     videoRef.value.playbackRate = rate;
   }
   revealTheaterFullscreenControls();
 };
 
+const onTheaterVolumeEnter = (event) => {
+  if (event?.pointerType === "touch" || (Date.now() - lastTheaterTouchTs < 500)) return;
+  isVolumeOpen.value = true;
+  clearTheaterFullscreenHideTimer();
+};
+
+const onTheaterVolumeLeave = (event) => {
+  if (event?.pointerType === "touch") return;
+  if (!isVolumeDragging.value) {
+    isVolumeOpen.value = false;
+    scheduleTheaterFullscreenHide();
+  }
+};
+
+const onTheaterVolumeFocusIn = () => {
+  isVolumeOpen.value = true;
+  clearTheaterFullscreenHideTimer();
+};
+
+const onTheaterVolumeFocusOut = (event) => {
+  if (!event?.currentTarget?.contains?.(event?.relatedTarget) && !isVolumeDragging.value) {
+    isVolumeOpen.value = false;
+    scheduleTheaterFullscreenHide();
+  }
+};
+
+const onTheaterVolumeDragStart = () => {
+  isVolumeDragging.value = true;
+  isVolumeOpen.value = true;
+  clearTheaterFullscreenHideTimer();
+};
+
+const onTheaterVolumeDragEnd = () => {
+  isVolumeDragging.value = false;
+  scheduleTheaterFullscreenHide();
+};
+
+const setTheaterVolume = (rawVal) => {
+  const v = Math.max(0, Math.min(1, Number(rawVal ?? 0)));
+  volume.value = v;
+  const el = videoRef.value;
+  if (v > 0) {
+    lastNonZeroVolume.value = v;
+    isMuted.value = false;
+    if (el) {
+      el.volume = v;
+      el.muted = false;
+    }
+  } else {
+    isMuted.value = true;
+    if (el) {
+      el.volume = 0;
+      el.muted = true;
+    }
+  }
+  revealTheaterFullscreenControls();
+};
+
 const toggleMute = () => {
   const el = videoRef.value;
-  if (!el) return;
-  el.muted = !el.muted;
-  isMuted.value = el.muted;
+  if (isMuted.value || volume.value <= 0) {
+    const restored = lastNonZeroVolume.value > 0 ? lastNonZeroVolume.value : 1.0;
+    volume.value = restored;
+    isMuted.value = false;
+    if (el) {
+      el.muted = false;
+      el.volume = restored;
+    }
+  } else {
+    lastNonZeroVolume.value = volume.value;
+    isMuted.value = true;
+    if (el) {
+      el.muted = true;
+    }
+  }
   revealTheaterFullscreenControls();
 };
 
@@ -679,17 +911,19 @@ const toggleFullscreen = () => {
   if (!shellEl && !videoEl) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
+      document.exitFullscreen().then(() => syncNativeFullscreen()).catch(() => {});
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
+      syncNativeFullscreen();
     }
     return;
   }
   const fullscreenTarget = shellEl || videoEl;
   if (fullscreenTarget?.requestFullscreen) {
-    fullscreenTarget.requestFullscreen().catch(() => {});
+    fullscreenTarget.requestFullscreen().then(() => syncNativeFullscreen()).catch(() => {});
   } else if (fullscreenTarget?.webkitRequestFullscreen) {
     fullscreenTarget.webkitRequestFullscreen();
+    syncNativeFullscreen();
   } else if (videoEl?.webkitEnterFullscreen) {
     // iOS Safari video fullscreen support
     videoEl.webkitEnterFullscreen();
@@ -894,7 +1128,16 @@ watch(
       isFullscreen.value = false;
       isIosNativeFullscreen.value = false;
       clearTheaterFullscreenHideTimer();
+      hideTheaterStageOverlay();
+      isControlsTouchActive.value = false;
+      isControlsHovered.value = false;
+      isControlsSelectFocused.value = false;
+      isVolumeDragging.value = false;
+      isVolumeOpen.value = false;
       isFullscreenControlsVisible.value = true;
+      isMuted.value = false;
+      volume.value = 1.0;
+      lastNonZeroVolume.value = 1.0;
       pendingResumeTime.value = null;
       refreshedStreamUrl.value = "";
       lockedStreamUrl.value = currentItem.value ? resolveFilePlaybackUrl(currentItem.value) : "";
@@ -929,6 +1172,12 @@ watch(
       isFullscreen.value = false;
       isIosNativeFullscreen.value = false;
       clearTheaterFullscreenHideTimer();
+      hideTheaterStageOverlay();
+      isControlsTouchActive.value = false;
+      isControlsHovered.value = false;
+      isControlsSelectFocused.value = false;
+      isVolumeDragging.value = false;
+      isVolumeOpen.value = false;
       isFullscreenControlsVisible.value = true;
       lockedStreamUrl.value = "";
       unlockBodyScroll();
@@ -962,6 +1211,7 @@ onBeforeUnmount(() => {
   if (progressThrottleTimer) clearTimeout(progressThrottleTimer);
   if (resumeToastTimer) clearTimeout(resumeToastTimer);
   clearTheaterFullscreenHideTimer();
+  clearTheaterStageOverlayTimer();
   clearBufferingIndicator();
   clearSubtitleBlobs();
   historyManager.destroy();
@@ -1213,7 +1463,7 @@ onBeforeUnmount(() => {
             v-else
             ref="theaterPlayerShellRef"
             data-testid="theater-player-shell"
-            class="flex min-h-0 flex-1 w-full flex-col items-center justify-center"
+            class="player-fullscreen-shell flex min-h-0 flex-1 w-full flex-col items-center justify-center"
             :class="isFullscreen ? 'relative h-full overflow-hidden bg-black' : ''"
             @pointermove="handleTheaterShellPointerMove"
           >
@@ -1244,7 +1494,7 @@ onBeforeUnmount(() => {
                 @play="onPlay"
                 @pause="onPause"
                 @ended="onEnded"
-                @webkitbeginfullscreen="isIosNativeFullscreen = true; isFullscreen = true; clearTheaterFullscreenHideTimer(); isFullscreenControlsVisible = true"
+                @webkitbeginfullscreen="isIosNativeFullscreen = true; isFullscreen = true; clearTheaterFullscreenHideTimer(); hideTheaterStageOverlay(); isFullscreenControlsVisible = true"
                 @webkitendfullscreen="isIosNativeFullscreen = false; syncNativeFullscreen()"
                 @error="onVideoError"
               >
@@ -1258,19 +1508,21 @@ onBeforeUnmount(() => {
                 />
               </video>
 
-              <!-- Large Center Tap-to-Play Overlay when Paused -->
-              <button
-                v-if="!isPlaying && !isAutoplayPending && !isBuffering && !isScrubbing && !playbackError"
-                type="button"
-                data-testid="theater-center-play"
-                aria-label="영상 재생"
-                class="absolute inset-0 z-10 flex items-center justify-center"
-                @click.stop="togglePlayPause"
+              <!-- Large Center Tap-to-Play/Pause Overlay -->
+              <div
+                v-if="showTheaterCenterAction"
+                class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
               >
-                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500">
-                  <i class="fa-solid fa-play ml-1 text-2xl"></i>
-                </span>
-              </button>
+                <button
+                  type="button"
+                  :data-testid="isPlaying ? 'theater-center-pause' : 'theater-center-play'"
+                  :aria-label="isPlaying ? '영상 일시정지' : '영상 재생'"
+                  class="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-600/95 text-white shadow-2xl ring-2 ring-white/25 transition-colors hover:bg-blue-500 active:scale-95"
+                  @click.stop="handleTheaterCenterPlayPauseClick"
+                >
+                  <i :class="isPlaying ? 'fa-solid fa-pause text-2xl' : 'fa-solid fa-play ml-1 text-2xl'"></i>
+                </button>
+              </div>
 
               <div
                 v-if="isBuffering && !playbackError"
@@ -1288,18 +1540,20 @@ onBeforeUnmount(() => {
               v-if="!playbackError && !isImageItem"
               data-testid="theater-video-controls"
               :data-controls-hidden="isFullscreen && !isIosNativeFullscreen && !isFullscreenControlsVisible ? 'true' : 'false'"
-              class="flex max-w-6xl shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:px-4 sm:py-2.5 text-xs [transform:translateZ(0)] isolate transition-all duration-300"
+              class="flex max-w-6xl shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-2.5 sm:px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:py-2.5 text-xs isolate"
               :class="
                 isFullscreen && !isIosNativeFullscreen
                   ? [
-                      'w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] absolute inset-x-0 mx-auto bottom-[calc(0.5rem+env(safe-area-inset-bottom,0px))] z-20 shadow-2xl backdrop-blur-md',
-                      isFullscreenControlsVisible ? 'translate-y-0 opacity-100' : 'translate-y-[120%] opacity-0 pointer-events-none',
+                      'fullscreen-controls-dock w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] shadow-2xl',
+                      !isFullscreenControlsVisible && 'fullscreen-controls-dock--hidden',
                     ]
                   : 'mt-2 w-full'
               "
-              @touchstart.stop="revealTheaterFullscreenControls"
-              @touchend.stop
-              @pointerdown.stop="revealTheaterFullscreenControls"
+              @touchstart.stop="onTheaterControlsTouchStart"
+              @touchend.stop="onTheaterControlsTouchEnd"
+              @touchcancel.stop="onTheaterControlsTouchEnd"
+              @pointerenter="onTheaterControlsPointerEnter"
+              @pointerleave="onTheaterControlsPointerLeave"
             >
             <!-- Wide Touch-Friendly Seek Bar -->
             <div class="flex items-center gap-2.5">
@@ -1326,7 +1580,9 @@ onBeforeUnmount(() => {
                   :disabled="effectiveDuration <= 0"
                   class="persistent-video-range absolute inset-0 h-full w-full cursor-pointer"
                   @pointerdown="onScrubStart"
-                  @pointercancel="isScrubbing = false"
+                  @pointerup="onScrubEnd"
+                  @pointercancel="onScrubEnd"
+                  @touchend="onScrubEnd"
                   @input="onScrubInput"
                   @change="onScrubCommit"
                 />
@@ -1340,12 +1596,12 @@ onBeforeUnmount(() => {
               </span>
             </div>
 
-            <!-- Controls Row (large touch targets, never auto-hides) -->
-            <div class="flex items-center justify-between gap-2 overflow-x-auto sm:flex-wrap">
-              <div class="flex shrink-0 items-center gap-1.5">
+            <!-- Controls Row (large touch targets, wrapped on mobile) -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+              <div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
                 <button
                   type="button"
-                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700 disabled:opacity-40"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700 disabled:opacity-40"
                   :disabled="!hasPrevItem"
                   title="이전 콘텐츠"
                   @click="playPlaylistIndex(currentIndex - 1)"
@@ -1356,7 +1612,7 @@ onBeforeUnmount(() => {
 
                 <button
                   type="button"
-                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
                   title="10초 뒤로 (← / J)"
                   @click="seekBy(-10)"
                 >
@@ -1367,7 +1623,7 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   data-testid="theater-play-pause-btn"
-                  class="inline-flex min-h-[38px] min-w-[84px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 font-extrabold text-white transition-colors hover:bg-blue-500"
+                  class="inline-flex min-h-[38px] min-w-[76px] sm:min-w-[84px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2.5 sm:px-3.5 py-1.5 font-extrabold text-white transition-colors hover:bg-blue-500"
                   title="재생/일시정지 (Space / K)"
                   @click="togglePlayPause"
                 >
@@ -1377,7 +1633,7 @@ onBeforeUnmount(() => {
 
                 <button
                   type="button"
-                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
                   title="10초 앞으로 (→ / L)"
                   @click="seekBy(10)"
                 >
@@ -1387,7 +1643,7 @@ onBeforeUnmount(() => {
 
                 <button
                   type="button"
-                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700 disabled:opacity-40"
+                  class="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-slate-800 px-2 sm:px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700 disabled:opacity-40"
                   :disabled="!hasNextItem"
                   title="다음 콘텐츠"
                   @click="playPlaylistIndex(currentIndex + 1)"
@@ -1397,21 +1653,57 @@ onBeforeUnmount(() => {
                 </button>
               </div>
 
-              <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <!-- Mute Toggle -->
-                <button
-                  type="button"
-                  data-testid="theater-mute-btn"
-                  class="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
-                  :class="isMuted
-                    ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
-                    : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'"
-                  title="음소거 (M)"
-                  aria-label="음소거"
-                  @click="toggleMute"
+              <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+                <!-- Hover-Left Volume Slider + Mute Toggle -->
+                <div
+                  data-testid="theater-volume-control"
+                  class="group relative flex items-center"
+                  @pointerenter="onTheaterVolumeEnter"
+                  @pointerleave="onTheaterVolumeLeave"
+                  @mouseenter="onTheaterVolumeEnter"
+                  @mouseleave="onTheaterVolumeLeave"
+                  @focusin="onTheaterVolumeFocusIn"
+                  @focusout="onTheaterVolumeFocusOut"
                 >
-                  <i :class="isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high'"></i>
-                </button>
+                  <div
+                    data-testid="theater-volume-slider-wrap"
+                    :data-open="isVolumeOpen ? 'true' : 'false'"
+                    class="flex items-center overflow-hidden transition-all duration-200"
+                    :class="isVolumeOpen ? 'mr-1.5 w-20 opacity-100 sm:w-24' : 'w-0 opacity-0 pointer-events-none'"
+                  >
+                    <div class="flex h-[38px] w-full items-center rounded-xl border border-slate-700 bg-slate-800 px-2">
+                      <input
+                        type="range"
+                        data-testid="theater-volume-slider"
+                        aria-label="음량 조절"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        :value="displayedVolume"
+                        class="volume-video-range h-4 w-full cursor-pointer"
+                        @pointerdown="onTheaterVolumeDragStart"
+                        @pointerup="onTheaterVolumeDragEnd"
+                        @pointercancel="onTheaterVolumeDragEnd"
+                        @input="setTheaterVolume($event.target.value)"
+                        @change="setTheaterVolume($event.target.value); onTheaterVolumeDragEnd()"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="theater-mute-btn"
+                    class="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                    :class="isMuted || displayedVolume <= 0
+                      ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                      : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'"
+                    title="음소거 (M)"
+                    aria-label="음소거"
+                    @click="toggleMute"
+                  >
+                    <i :class="volumeIconClass"></i>
+                  </button>
+                </div>
 
                 <!-- Playback Speed -->
                 <div class="flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
@@ -1419,6 +1711,8 @@ onBeforeUnmount(() => {
                   <select
                     :value="playbackRate"
                     class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
+                    @focus="onTheaterSelectFocus"
+                    @blur="onTheaterSelectBlur"
                     @change="setPlaybackSpeed(Number($event.target.value))"
                   >
                     <option
@@ -1774,5 +2068,83 @@ onBeforeUnmount(() => {
 video:not([controls])::-webkit-media-controls-overlay-play-button {
   display: none !important;
   -webkit-appearance: none;
+}
+
+.player-fullscreen-shell:fullscreen,
+.player-fullscreen-shell:-webkit-full-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+}
+
+.fullscreen-controls-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  margin: 0 auto;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  visibility: visible;
+  will-change: transform, opacity;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease,
+    visibility 0s linear 0s;
+}
+
+.fullscreen-controls-dock--hidden {
+  transform: translate3d(0, calc(100% + 2.5rem), 0);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 0.32s cubic-bezier(0.4, 0, 1, 1),
+    opacity 0.24s ease,
+    visibility 0s linear 0.32s;
+}
+
+.volume-video-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  margin: 0;
+  touch-action: none;
+}
+
+.volume-video-range::-webkit-slider-runnable-track {
+  height: 0.35rem;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.volume-video-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 0.85rem;
+  width: 0.85rem;
+  margin-top: -0.25rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+.volume-video-range::-moz-range-track {
+  height: 0.35rem;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.volume-video-range::-moz-range-thumb {
+  height: 0.85rem;
+  width: 0.85rem;
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: #3b82f6;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 </style>
