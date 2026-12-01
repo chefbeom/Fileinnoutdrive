@@ -156,8 +156,7 @@
   border-radius: 22px;
   overflow: hidden;
   background:
-    radial-gradient(circle at top, rgba(113, 235, 255, 0.1), transparent 20%),
-    linear-gradient(180deg, #051520, #02080d);
+    radial-gradient(circle at top, rgba(113, 235, 255, 0.1), transparent 20%), linear-gradient(180deg, #051520, #02080d);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 

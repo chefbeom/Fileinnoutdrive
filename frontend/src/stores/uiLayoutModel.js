@@ -200,7 +200,8 @@ export const UI_LAYOUT_PRESETS = Object.freeze([
     id: "media-header",
     name: "미디어 · 사진첩 상단",
     badge: "추천",
-    description: "미디어와 사진첩 버튼을 왼쪽 사이드바에서 검색창과 같은 줄 오른쪽으로 이동하고 사이드바는 드라이브 중심으로 정돈",
+    description:
+      "미디어와 사진첩 버튼을 왼쪽 사이드바에서 검색창과 같은 줄 오른쪽으로 이동하고 사이드바는 드라이브 중심으로 정돈",
     patch: {
       navPlacements: {
         home: "sidebar",
@@ -213,7 +214,17 @@ export const UI_LAYOUT_PRESETS = Object.freeze([
         trash: "sidebar",
         storage: "sidebar",
       },
-      headerNavOrder: ["media", "photos", "home", "favoriteFile", "shareFile", "storageShare", "recentFile", "trash", "storage"],
+      headerNavOrder: [
+        "media",
+        "photos",
+        "home",
+        "favoriteFile",
+        "shareFile",
+        "storageShare",
+        "recentFile",
+        "trash",
+        "storage",
+      ],
       headerNavPosition: "after-search",
       headerNavAlign: "right",
       headerNavStyle: "icon-label",
@@ -237,7 +248,17 @@ export const UI_LAYOUT_PRESETS = Object.freeze([
         trash: "sidebar",
         storage: "sidebar",
       },
-      headerNavOrder: ["home", "media", "photos", "shareFile", "favoriteFile", "storageShare", "recentFile", "trash", "storage"],
+      headerNavOrder: [
+        "home",
+        "media",
+        "photos",
+        "shareFile",
+        "favoriteFile",
+        "storageShare",
+        "recentFile",
+        "trash",
+        "storage",
+      ],
       headerNavPosition: "after-search",
       headerNavAlign: "right",
       headerNavStyle: "compact",
@@ -302,7 +323,9 @@ export function normalizeUiLayoutState(raw) {
     headerActionVisibility[id] = normalizeBool(rawActionVis[id], defaults.headerActionVisibility[id]);
   }
 
-  const rawMobileIds = Array.isArray(source.mobileBottomNavIds) ? source.mobileBottomNavIds : defaults.mobileBottomNavIds;
+  const rawMobileIds = Array.isArray(source.mobileBottomNavIds)
+    ? source.mobileBottomNavIds
+    : defaults.mobileBottomNavIds;
   const mobileSet = new Set();
   const mobileBottomNavIds = [];
   for (const id of rawMobileIds) {
@@ -317,8 +340,10 @@ export function normalizeUiLayoutState(raw) {
 
   return {
     version: UI_LAYOUT_VERSION,
-    presetId: typeof source.presetId === "string" && source.presetId.trim() ? source.presetId.trim() : defaults.presetId,
-    clientUpdatedAt: typeof source.clientUpdatedAt === "string" && source.clientUpdatedAt ? source.clientUpdatedAt : null,
+    presetId:
+      typeof source.presetId === "string" && source.presetId.trim() ? source.presetId.trim() : defaults.presetId,
+    clientUpdatedAt:
+      typeof source.clientUpdatedAt === "string" && source.clientUpdatedAt ? source.clientUpdatedAt : null,
     navPlacements,
     sidebarNavOrder: normalizeIdOrder(source.sidebarNavOrder, DEFAULT_NAV_IDS),
     headerNavOrder: normalizeIdOrder(source.headerNavOrder, DEFAULT_NAV_IDS),
@@ -332,12 +357,18 @@ export function normalizeUiLayoutState(raw) {
     sidebarSectionOrder: normalizeIdOrder(source.sidebarSectionOrder, DEFAULT_SIDEBAR_SECTION_IDS),
     showSidebarNavSection: normalizeBool(source.showSidebarNavSection, defaults.showSidebarNavSection),
     showSidebarRecentSection: normalizeBool(source.showSidebarRecentSection, defaults.showSidebarRecentSection),
-    showSidebarUtilitiesSection: normalizeBool(source.showSidebarUtilitiesSection, defaults.showSidebarUtilitiesSection),
+    showSidebarUtilitiesSection: normalizeBool(
+      source.showSidebarUtilitiesSection,
+      defaults.showSidebarUtilitiesSection
+    ),
     showSidebarUploadButton: normalizeBool(source.showSidebarUploadButton, defaults.showSidebarUploadButton),
     showMediaSubmenu: normalizeBool(source.showMediaSubmenu, defaults.showMediaSubmenu),
     showPhotosSubmenu: normalizeBool(source.showPhotosSubmenu, defaults.showPhotosSubmenu),
     showStorageWidget: normalizeBool(source.showStorageWidget, defaults.showStorageWidget),
-    showAdditionalStorageButton: normalizeBool(source.showAdditionalStorageButton, defaults.showAdditionalStorageButton),
+    showAdditionalStorageButton: normalizeBool(
+      source.showAdditionalStorageButton,
+      defaults.showAdditionalStorageButton
+    ),
     sidebarCompactMode: normalizeBool(source.sidebarCompactMode, defaults.sidebarCompactMode),
     showMobileBottomNav: normalizeBool(source.showMobileBottomNav, defaults.showMobileBottomNav),
     mobileBottomNavIds: mobileBottomNavIds.length > 0 ? mobileBottomNavIds : [...defaults.mobileBottomNavIds],

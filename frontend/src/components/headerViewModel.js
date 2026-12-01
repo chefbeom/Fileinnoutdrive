@@ -1,9 +1,5 @@
 import { formatRelativeTime } from "@/utils/formatRelativeTime.js";
-import {
-  describeSearchScopeLabel,
-  normalizeSearchScope,
-  parseExtensionTokens,
-} from "@/utils/fileSearch.js";
+import { describeSearchScopeLabel, normalizeSearchScope, parseExtensionTokens } from "@/utils/fileSearch.js";
 
 const FILE_DIRECTORY_SCOPE_ROUTE_NAMES = new Set(["home", "drive"]);
 
@@ -56,7 +52,7 @@ export function formatFilterScopeButtonLabel(
   searchState = {},
   supportsDirectoryScope = false,
   isVaultMode = false,
-  rootFolders = [],
+  rootFolders = []
 ) {
   if (!supportsDirectoryScope) {
     return "속성";
@@ -78,21 +74,11 @@ export function formatFilterScopeButtonLabel(
 }
 
 export function getHeaderUserName(settingsProfile, authUser) {
-  return (
-    settingsProfile?.displayName ||
-    authUser?.userName ||
-    authUser?.name ||
-    "사용자"
-  );
+  return settingsProfile?.displayName || authUser?.userName || authUser?.name || "사용자";
 }
 
 export function getHeaderUserEmail(settingsProfile, authUser) {
-  return (
-    settingsProfile?.email ||
-    authUser?.email ||
-    authUser?.userEmail ||
-    "이메일 정보 없음"
-  );
+  return settingsProfile?.email || authUser?.email || authUser?.userEmail || "이메일 정보 없음";
 }
 
 export const getHeaderUserLocaleLabel = (settingsProfile) => settingsProfile?.localeCode || "KO";
@@ -143,10 +129,7 @@ export function getChatNotificationMessage(item = {}) {
   return "";
 }
 
-export function toHeaderNotificationItem(
-  item = {},
-  options = {},
-) {
+export function toHeaderNotificationItem(item = {}, options = {}) {
   const relativeTimeFormatter = options.relativeTimeFormatter || formatRelativeTime;
   const idFactory = options.idFactory || Date.now;
   const rawType = item.type ?? item.notifType ?? "general";
@@ -155,14 +138,11 @@ export function toHeaderNotificationItem(
   const read = Boolean(item.read);
   const actionableTypes = ["invite", "group_invite", "relationship_invite"];
   const processed = actionableTypes.includes(type) && read;
-  const roomIdxForKey =
-    item.roomIdx ?? item.roomId ?? item.chatRoomIdx ?? item.referenceId ?? null;
+  const roomIdxForKey = item.roomIdx ?? item.roomId ?? item.chatRoomIdx ?? item.referenceId ?? null;
   const serverRowId = isChat
     ? (item.notificationId ?? item.notificationIdx ?? null)
     : (item.notificationId ?? item.idx ?? item.id ?? null);
-  const displayId =
-    serverRowId ??
-    (isChat ? `local-chat-${roomIdxForKey ?? "na"}` : idFactory());
+  const displayId = serverRowId ?? (isChat ? `local-chat-${roomIdxForKey ?? "na"}` : idFactory());
 
   return {
     id: displayId,
@@ -188,10 +168,7 @@ export function findHeaderNotificationIndex(notifications = [], target = {}) {
       if (target.roomIdx != null && item.roomIdx != null) return target.roomIdx === item.roomIdx;
       return target.title === item.title;
     }
-    return (
-      (target.id != null && item.id === target.id) ||
-      (target.uuid && item.uuid === target.uuid)
-    );
+    return (target.id != null && item.id === target.id) || (target.uuid && item.uuid === target.uuid);
   });
 }
 
@@ -207,7 +184,5 @@ export function extractNotificationListPayload(raw) {
 
 export function chatNotificationDedupeKey(notification) {
   if (!notification || notification.type !== "chat") return null;
-  return notification.roomIdx != null
-    ? `room_${notification.roomIdx}`
-    : `title_${notification.title}`;
+  return notification.roomIdx != null ? `room_${notification.roomIdx}` : `title_${notification.title}`;
 }

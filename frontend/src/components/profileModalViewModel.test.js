@@ -26,7 +26,16 @@ import {
 
 describe("profileModalViewModel", () => {
   it("exports modal options and default form values", () => {
-    expect(PROFILE_TABS.map((tab) => tab.id)).toEqual(["group", "profile", "layout", "mediaPhotos", "security", "notification", "language", "billing"]);
+    expect(PROFILE_TABS.map((tab) => tab.id)).toEqual([
+      "group",
+      "profile",
+      "layout",
+      "mediaPhotos",
+      "security",
+      "notification",
+      "language",
+      "billing",
+    ]);
     expect(GROUP_SECTIONS.map((section) => section.id)).toContain("manage");
     expect(LOCALE_OPTIONS.map((option) => option.code)).toEqual(["KO", "EN", "JA"]);
     expect(REGION_OPTIONS.map((option) => option.code)).toEqual(["KR", "US", "JP"]);
@@ -41,23 +50,26 @@ describe("profileModalViewModel", () => {
   });
 
   it("normalizes profile data and display labels", () => {
-    const form = toProfileForm({
-      displayName: "",
-      email: "",
-      membershipCode: "PLUS",
-      marketingOptIn: 0,
-      securityNotification: 1,
-      storageQuotaBytes: "1024",
-      joinedAt: "2026-07-05T00:00:00",
-      socialAccount: true,
-      socialProvider: "google",
-      withdrawAllowed: false,
-      withdrawBlockedReason: "관리자 계정은 회원 탈퇴할 수 없습니다.",
-    }, {
-      name: "기본 사용자",
-      email: "fallback@example.com",
-      role: "ROLE_ADMIN",
-    });
+    const form = toProfileForm(
+      {
+        displayName: "",
+        email: "",
+        membershipCode: "PLUS",
+        marketingOptIn: 0,
+        securityNotification: 1,
+        storageQuotaBytes: "1024",
+        joinedAt: "2026-07-05T00:00:00",
+        socialAccount: true,
+        socialProvider: "google",
+        withdrawAllowed: false,
+        withdrawBlockedReason: "관리자 계정은 회원 탈퇴할 수 없습니다.",
+      },
+      {
+        name: "기본 사용자",
+        email: "fallback@example.com",
+        role: "ROLE_ADMIN",
+      }
+    );
 
     expect(resolveMembershipLabel("PREMIUM")).toBe("프리미엄 멤버십");
     expect(resolveSocialProviderLabel("google")).toBe("Google");
@@ -104,11 +116,16 @@ describe("profileModalViewModel", () => {
       emailNotification: true,
       securityNotification: false,
     });
-    expect(buildSavedAuthUser({ name: "이전", email: "old@example.com" }, {
-      displayName: "새 이름",
-      email: "new@example.com",
-      role: "ROLE_USER",
-    })).toMatchObject({
+    expect(
+      buildSavedAuthUser(
+        { name: "이전", email: "old@example.com" },
+        {
+          displayName: "새 이름",
+          email: "new@example.com",
+          role: "ROLE_USER",
+        }
+      )
+    ).toMatchObject({
       name: "새 이름",
       userName: "새 이름",
       email: "new@example.com",
@@ -158,7 +175,9 @@ describe("profileModalViewModel", () => {
       valid: true,
       message: "",
     });
-    expect(validateAccountWithdrawalInput(socialForm, { confirmationText: "SOCIAL@example.com", agreed: true })).toEqual({
+    expect(
+      validateAccountWithdrawalInput(socialForm, { confirmationText: "SOCIAL@example.com", agreed: true })
+    ).toEqual({
       valid: true,
       message: "",
     });

@@ -11,10 +11,7 @@ import {
   unlockHiddenFolder as unlockHiddenFolderApi,
   unlockVaultWithPin as unlockVaultWithPinApi,
 } from "@/api/filesApi.js";
-import {
-  getSecretFolderTokensHeader,
-  getSecretVaultToken,
-} from "./secretSessionHeaders.js";
+import { getSecretFolderTokensHeader, getSecretVaultToken } from "./secretSessionHeaders.js";
 import { useSecretFolderStore } from "./useSecretFolderStore.js";
 
 vi.mock("@/api/filesApi.js", async (importOriginal) => {
@@ -134,7 +131,7 @@ describe("useSecretFolderStore", () => {
 
     // Hidden folder without PIN opens directly
     await expect(
-      store.ensureFolderUnlocked({ id: 77, name: "NoPinHidden", hiddenFolder: true, pinEnabled: false }),
+      store.ensureFolderUnlocked({ id: 77, name: "NoPinHidden", hiddenFolder: true, pinEnabled: false })
     ).resolves.toBe(true);
 
     // Hidden folder with PIN enabled but not registered yet -> prompts folder-register
@@ -171,32 +168,50 @@ describe("useSecretFolderStore", () => {
 
   it("creates hidden folders with optional PIN via dialog", async () => {
     createFolderApi.mockResolvedValueOnce({ idx: 91, fileOriginName: "SecretNotes", hiddenFolder: true });
-    configureHiddenFolderApi.mockResolvedValueOnce({ idx: 91, hiddenFolder: true, pinEnabled: true, unlockToken: "folder-91" });
+    configureHiddenFolderApi.mockResolvedValueOnce({
+      idx: 91,
+      hiddenFolder: true,
+      pinEnabled: true,
+      unlockToken: "folder-91",
+    });
 
     const store = useSecretFolderStore();
     const createPromise = store.openCreateHiddenFolderDialog(12);
-    await expect(store.submitFolderDialog({
-      folderName: "SecretNotes",
-      hidden: true,
-      pinEnabled: true,
-      registerLater: true,
-    })).resolves.toMatchObject({ idx: 91 });
+    await expect(
+      store.submitFolderDialog({
+        folderName: "SecretNotes",
+        hidden: true,
+        pinEnabled: true,
+        registerLater: true,
+      })
+    ).resolves.toMatchObject({ idx: 91 });
     await expect(createPromise).resolves.toMatchObject({ idx: 91 });
-    expect(createFolderApi).toHaveBeenCalledWith("SecretNotes", 12, expect.objectContaining({
-      hidden: true,
-      pinEnabled: true,
-      pin: undefined,
-      vaultMode: false,
-      spaceType: "DRIVE",
-    }));
+    expect(createFolderApi).toHaveBeenCalledWith(
+      "SecretNotes",
+      12,
+      expect.objectContaining({
+        hidden: true,
+        pinEnabled: true,
+        pin: undefined,
+        vaultMode: false,
+        spaceType: "DRIVE",
+      })
+    );
 
-    const configPromise = store.openConfigureHiddenFolderDialog({ id: 91, name: "SecretNotes", hiddenFolder: true, pinEnabled: false });
-    await expect(store.submitFolderDialog({
-      hidden: true,
-      pinEnabled: true,
-      pin: "1357",
-      confirmPin: "1357",
-    })).resolves.toMatchObject({ idx: 91 });
+    const configPromise = store.openConfigureHiddenFolderDialog({
+      id: 91,
+      name: "SecretNotes",
+      hiddenFolder: true,
+      pinEnabled: false,
+    });
+    await expect(
+      store.submitFolderDialog({
+        hidden: true,
+        pinEnabled: true,
+        pin: "1357",
+        confirmPin: "1357",
+      })
+    ).resolves.toMatchObject({ idx: 91 });
     await expect(configPromise).resolves.toMatchObject({ idx: 91 });
     expect(getSecretFolderTokensHeader()).toContain("folder-91");
   });
@@ -214,7 +229,10 @@ describe("useSecretFolderStore", () => {
     expect(store.folderDialog.wasHidden).toBe(false);
     expect(store.folderDialog.hidden).toBe(true);
 
-    await expect(store.submitFolderDialog({ hidden: true, pinEnabled: false })).resolves.toMatchObject({ idx: 44, hiddenFolder: true });
+    await expect(store.submitFolderDialog({ hidden: true, pinEnabled: false })).resolves.toMatchObject({
+      idx: 44,
+      hiddenFolder: true,
+    });
     await expect(convertPromise).resolves.toMatchObject({ idx: 44 });
     expect(configureHiddenFolderApi).toHaveBeenCalledWith(44, {
       hidden: true,

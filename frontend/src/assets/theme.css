@@ -54,7 +54,9 @@ body {
 body {
   background-color: var(--bg-secondary);
   color: var(--text-main);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
 .dark body {

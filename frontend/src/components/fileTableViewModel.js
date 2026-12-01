@@ -1,7 +1,4 @@
-import {
-  resolveFilePlaybackUrl,
-  resolveFileThumbnailFallbackUrl,
-} from "@/utils/fileMediaUrl.js";
+import { resolveFilePlaybackUrl, resolveFileThumbnailFallbackUrl } from "@/utils/fileMediaUrl.js";
 
 export const FILE_TABLE_PARENT_DROP_TARGET_ID = "__parent__";
 
@@ -40,9 +37,7 @@ export function normalizeFileTableId(id) {
 }
 
 export function buildVisibleFileIds(files = []) {
-  return files
-    .map((file) => normalizeFileTableId(file?.id))
-    .filter(Boolean);
+  return files.map((file) => normalizeFileTableId(file?.id)).filter(Boolean);
 }
 
 export function pruneSelectionByVisibleIds(selectedIds = [], visibleIds = []) {
@@ -76,7 +71,10 @@ export function extractFileTableExtension(fileName = "") {
     return "";
   }
 
-  return fileName.slice(lastDot + 1).trim().toLowerCase();
+  return fileName
+    .slice(lastDot + 1)
+    .trim()
+    .toLowerCase();
 }
 
 export function formatFileTableDate(value) {
@@ -104,10 +102,7 @@ export function formatFileTableSize(file = {}) {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
 
   const units = ["B", "KB", "MB", "GB", "TB"];
-  const unitIndex = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1,
-  );
+  const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
   const value = bytes / 1024 ** unitIndex;
   const fractionDigits = unitIndex === 0 ? 0 : value >= 100 ? 0 : value >= 10 ? 1 : 2;
 
@@ -119,18 +114,12 @@ export function getFileTableName(file = {}) {
 }
 
 export function getFileTableExtension(file = {}) {
-  return (
-    file?.extension ||
-    file?.fileFormat ||
-    extractFileTableExtension(getFileTableName(file))
-  ).toLowerCase();
+  return (file?.extension || file?.fileFormat || extractFileTableExtension(getFileTableName(file))).toLowerCase();
 }
 
 export function getFileTableUpdatedAt(file = {}) {
   return (
-    file?.updatedAtLabel ||
-    file?.date ||
-    formatFileTableDate(file?.updatedAt || file?.lastModified || file?.uploadDate)
+    file?.updatedAtLabel || file?.date || formatFileTableDate(file?.updatedAt || file?.lastModified || file?.uploadDate)
   );
 }
 
@@ -138,10 +127,7 @@ export function canDownloadFileTableFile(file = {}) {
   if (file?.type === "folder") {
     return !file?.lockedFile && !file?.isTrash;
   }
-  return Boolean(
-    resolveFilePlaybackUrl(file) ||
-    (file?.sharedWithMe && file?.downloadable),
-  );
+  return Boolean(resolveFilePlaybackUrl(file) || (file?.sharedWithMe && file?.downloadable));
 }
 
 export function canManageFileTableFolder(file = {}, deleteMode = "trash") {
@@ -172,8 +158,7 @@ export function getFileTablePreviewUrl(file = {}) {
 export const getFileTableContentType = (file = {}) =>
   String(file?.contentType || file?.raw?.contentType || "").toLowerCase();
 
-export const getFileTableVideoThumbnailUrl = (file = {}) =>
-  resolveFileThumbnailFallbackUrl(file);
+export const getFileTableVideoThumbnailUrl = (file = {}) => resolveFileThumbnailFallbackUrl(file);
 
 export function hasFileTablePreviewSource(file = {}) {
   return file?.type !== "folder" && Boolean(getFileTablePreviewUrl(file));
@@ -181,18 +166,15 @@ export function hasFileTablePreviewSource(file = {}) {
 
 export function isInlineImagePreviewable(file = {}) {
   const contentType = getFileTableContentType(file);
-  return hasFileTablePreviewSource(file) && (
-    contentType.startsWith("image/") ||
-    IMAGE_EXTENSIONS.has(getFileTableExtension(file))
+  return (
+    hasFileTablePreviewSource(file) &&
+    (contentType.startsWith("image/") || IMAGE_EXTENSIONS.has(getFileTableExtension(file)))
   );
 }
 
 export function isInlineVideoPreviewable(file = {}) {
   const contentType = getFileTableContentType(file);
-  return (
-    contentType.startsWith("video/") ||
-    VIDEO_EXTENSIONS.has(getFileTableExtension(file))
-  );
+  return contentType.startsWith("video/") || VIDEO_EXTENSIONS.has(getFileTableExtension(file));
 }
 
 export function hasInlineVideoThumbnail(file = {}) {
@@ -223,9 +205,7 @@ export function parseFileTableDraggedIds(payload = "", fallbackIds = []) {
 }
 
 export function normalizeMoveFileIds(fileIds = []) {
-  return Array.from(
-    new Set((fileIds || []).map((id) => normalizeFileTableId(id)).filter(Boolean)),
-  );
+  return Array.from(new Set((fileIds || []).map((id) => normalizeFileTableId(id)).filter(Boolean)));
 }
 
 export function canDropFileTableMove(fileIds = [], targetFolderId = null) {

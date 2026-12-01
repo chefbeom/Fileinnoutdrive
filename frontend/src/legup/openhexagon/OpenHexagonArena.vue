@@ -1,12 +1,12 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useAuthStore } from '@/stores/useAuthStore.js'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
+import { useAuthStore } from "@/stores/useAuthStore.js";
 import {
   getOpenHexagonAvatarSrc,
   OPEN_HEXAGON_AVATARS,
   pickOpenHexagonProfile,
-} from '@/legup/openhexagon/avatarManifest.js'
-import { useOpenHexagonSocket } from '@/legup/openhexagon/useOpenHexagonSocket.js'
+} from "@/legup/openhexagon/avatarManifest.js";
+import { useOpenHexagonSocket } from "@/legup/openhexagon/useOpenHexagonSocket.js";
 import {
   clampNumber as clamp,
   DEFAULT_OPEN_HEXAGON_PLAYER_ANGLE as DEFAULT_PLAYER_ANGLE,
@@ -18,11 +18,11 @@ import {
   resolveOpenHexagonDisplayName,
   toOpenHexagonRgba as toRgba,
   wrapOpenHexagonAngle as wrapAngle,
-} from '@/legup/openhexagon/openHexagonViewModel.js'
+} from "@/legup/openhexagon/openHexagonViewModel.js";
 import {
   getOpenHexagonDifficultyAt as getDifficultyAt,
   hasOpenHexagonCollision,
-} from '@/legup/openhexagon/openHexagonObstacleModel.js'
+} from "@/legup/openhexagon/openHexagonObstacleModel.js";
 import {
   buildOpenHexagonLocalPlayer,
   getOpenHexagonMatchStatusLabel,
@@ -30,59 +30,57 @@ import {
   getOpenHexagonPlayerAngle,
   getOpenHexagonPlayerAvatarIndex,
   getOpenHexagonPrimaryButtonLabel,
-} from '@/legup/openhexagon/openHexagonUiModel.js'
-import { createOpenHexagonCanvasRenderer } from '@/legup/openhexagon/openHexagonCanvasRenderer.js'
-const STORAGE_KEY = 'open-hexagon-best-seconds'
-const STATE_SYNC_INTERVAL_MS = 90
+} from "@/legup/openhexagon/openHexagonUiModel.js";
+import { createOpenHexagonCanvasRenderer } from "@/legup/openhexagon/openHexagonCanvasRenderer.js";
+const STORAGE_KEY = "open-hexagon-best-seconds";
+const STATE_SYNC_INTERVAL_MS = 90;
 
-const authStore = useAuthStore()
+const authStore = useAuthStore();
 
-const canvasRef = ref(null)
-const surfaceRef = ref(null)
-const serverClockOffsetMs = ref(0)
-const frameClockMs = ref(Date.now())
-const viewport = reactive({ width: 960, height: 720 })
-const inputState = reactive({ left: false, right: false })
+const canvasRef = ref(null);
+const surfaceRef = ref(null);
+const serverClockOffsetMs = ref(0);
+const frameClockMs = ref(Date.now());
+const viewport = reactive({ width: 960, height: 720 });
+const inputState = reactive({ left: false, right: false });
 const ui = reactive({
   started: false,
   running: false,
   gameOver: false,
   survivalSeconds: 0,
-  difficultyLabel: '평온',
-})
+  difficultyLabel: "평온",
+});
 
-const displayName = computed(() => resolveOpenHexagonDisplayName(authStore.user))
+const displayName = computed(() => resolveOpenHexagonDisplayName(authStore.user));
 
-const localBestSeconds = ref(0)
+const localBestSeconds = ref(0);
 
-const myUserId = computed(() => Number(authStore.user?.idx ?? 0))
-const localStyle = computed(() => pickOpenHexagonProfile(myUserId.value || displayName.value.length || 1))
+const myUserId = computed(() => Number(authStore.user?.idx ?? 0));
+const localStyle = computed(() => pickOpenHexagonProfile(myUserId.value || displayName.value.length || 1));
 
-const lobbySocket = useOpenHexagonSocket(authStore)
-const lobby = lobbySocket.lobby
-const connectionState = lobbySocket.connectionState
-const socketError = lobbySocket.socketError
-const playerRoster = computed(() => (Array.isArray(lobby.value.players) ? lobby.value.players : []))
-const matchState = computed(() => lobby.value.match ?? {})
-const leaderboardEntries = computed(() =>
-  Array.isArray(lobby.value.leaderboard) ? lobby.value.leaderboard : [],
-)
-const remotePlayers = computed(() =>
-  playerRoster.value.filter((player) => Number(player.userIdx) !== myUserId.value),
-)
-const localRosterEntry = computed(() =>
-  playerRoster.value.find((player) => Number(player.userIdx) === myUserId.value) ?? null,
-)
-const derivedMatchStatus = computed(() => deriveOpenHexagonMatchStatus({
-  match: matchState.value,
-  frameClockMs: frameClockMs.value,
-  serverClockOffsetMs: serverClockOffsetMs.value,
-}))
-const isLobbyPhase = computed(() => derivedMatchStatus.value === 'LOBBY')
-const isCountdownPhase = computed(() => derivedMatchStatus.value === 'COUNTDOWN')
-const isRunningPhase = computed(() => derivedMatchStatus.value === 'RUNNING')
-const readyCount = computed(() => Number(matchState.value.readyCount ?? 0))
-const playerCount = computed(() => Number(matchState.value.playerCount ?? lobby.value.onlineCount ?? 0))
+const lobbySocket = useOpenHexagonSocket(authStore);
+const lobby = lobbySocket.lobby;
+const connectionState = lobbySocket.connectionState;
+const socketError = lobbySocket.socketError;
+const playerRoster = computed(() => (Array.isArray(lobby.value.players) ? lobby.value.players : []));
+const matchState = computed(() => lobby.value.match ?? {});
+const leaderboardEntries = computed(() => (Array.isArray(lobby.value.leaderboard) ? lobby.value.leaderboard : []));
+const remotePlayers = computed(() => playerRoster.value.filter((player) => Number(player.userIdx) !== myUserId.value));
+const localRosterEntry = computed(
+  () => playerRoster.value.find((player) => Number(player.userIdx) === myUserId.value) ?? null
+);
+const derivedMatchStatus = computed(() =>
+  deriveOpenHexagonMatchStatus({
+    match: matchState.value,
+    frameClockMs: frameClockMs.value,
+    serverClockOffsetMs: serverClockOffsetMs.value,
+  })
+);
+const isLobbyPhase = computed(() => derivedMatchStatus.value === "LOBBY");
+const isCountdownPhase = computed(() => derivedMatchStatus.value === "COUNTDOWN");
+const isRunningPhase = computed(() => derivedMatchStatus.value === "RUNNING");
+const readyCount = computed(() => Number(matchState.value.readyCount ?? 0));
+const playerCount = computed(() => Number(matchState.value.playerCount ?? lobby.value.onlineCount ?? 0));
 
 const engine = {
   playerAngle: DEFAULT_PLAYER_ANGLE,
@@ -92,108 +90,113 @@ const engine = {
   submittedScore: false,
   lastPresenceSyncAt: 0,
   activeRoundNumber: 0,
-}
-
+};
 
 const loadLocalBest = () => {
-  const saved = Number(localStorage.getItem(STORAGE_KEY) || 0)
-  localBestSeconds.value = Number.isFinite(saved) ? saved : 0
-}
+  const saved = Number(localStorage.getItem(STORAGE_KEY) || 0);
+  localBestSeconds.value = Number.isFinite(saved) ? saved : 0;
+};
 
 const saveLocalBest = () => {
-  localStorage.setItem(STORAGE_KEY, String(localBestSeconds.value))
-}
+  localStorage.setItem(STORAGE_KEY, String(localBestSeconds.value));
+};
 
-const getServerNowMs = () => frameClockMs.value + serverClockOffsetMs.value
+const getServerNowMs = () => frameClockMs.value + serverClockOffsetMs.value;
 
-const getRoundStartMs = () => parseServerTime(matchState.value.roundStartsAt)
+const getRoundStartMs = () => parseServerTime(matchState.value.roundStartsAt);
 
-const getCountdownEndMs = () => parseServerTime(matchState.value.countdownEndsAt)
+const getCountdownEndMs = () => parseServerTime(matchState.value.countdownEndsAt);
 
 const countdownSecondsLeft = computed(() => {
-  const countdownEndMs = getCountdownEndMs()
+  const countdownEndMs = getCountdownEndMs();
 
   if (!countdownEndMs || !isCountdownPhase.value) {
-    return 0
+    return 0;
   }
 
-  return Math.max(0, Math.ceil((countdownEndMs - getServerNowMs()) / 1000))
-})
+  return Math.max(0, Math.ceil((countdownEndMs - getServerNowMs()) / 1000));
+});
 
-const primaryButtonLabel = computed(() => getOpenHexagonPrimaryButtonLabel({
-  running: isRunningPhase.value,
-  countdown: isCountdownPhase.value,
-  countdownSecondsLeft: countdownSecondsLeft.value,
-  ready: Boolean(localRosterEntry.value?.ready),
-}))
+const primaryButtonLabel = computed(() =>
+  getOpenHexagonPrimaryButtonLabel({
+    running: isRunningPhase.value,
+    countdown: isCountdownPhase.value,
+    countdownSecondsLeft: countdownSecondsLeft.value,
+    ready: Boolean(localRosterEntry.value?.ready),
+  })
+);
 
-const matchStatusLabel = computed(() => getOpenHexagonMatchStatusLabel({
-  running: isRunningPhase.value,
-  countdown: isCountdownPhase.value,
-}))
+const matchStatusLabel = computed(() =>
+  getOpenHexagonMatchStatusLabel({
+    running: isRunningPhase.value,
+    countdown: isCountdownPhase.value,
+  })
+);
 
-const getPlayerAccent = (player) => getOpenHexagonPlayerAccent(player, localStyle.value.accentColor)
+const getPlayerAccent = (player) => getOpenHexagonPlayerAccent(player, localStyle.value.accentColor);
 
-const getPlayerAvatarIndex = (player) => getOpenHexagonPlayerAvatarIndex({
-  player,
-  fallbackAvatarIndex: localStyle.value.avatarIndex,
-  avatarCount: OPEN_HEXAGON_AVATARS.length,
-})
+const getPlayerAvatarIndex = (player) =>
+  getOpenHexagonPlayerAvatarIndex({
+    player,
+    fallbackAvatarIndex: localStyle.value.avatarIndex,
+    avatarCount: OPEN_HEXAGON_AVATARS.length,
+  });
 
-const getPlayerAvatarSrc = (player) => getOpenHexagonAvatarSrc(getPlayerAvatarIndex(player))
+const getPlayerAvatarSrc = (player) => getOpenHexagonAvatarSrc(getPlayerAvatarIndex(player));
 
-const getPlayerAngle = (player) => getOpenHexagonPlayerAngle(player)
+const getPlayerAngle = (player) => getOpenHexagonPlayerAngle(player);
 
-const currentLocalPlayer = computed(() => buildOpenHexagonLocalPlayer({
-  localRosterEntry: localRosterEntry.value,
-  myUserId: myUserId.value,
-  displayName: displayName.value,
-  localStyle: localStyle.value,
-  playerAngle: engine.playerAngle,
-  running: ui.running,
-  gameOver: ui.gameOver,
-  survivalSeconds: ui.survivalSeconds,
-}))
+const currentLocalPlayer = computed(() =>
+  buildOpenHexagonLocalPlayer({
+    localRosterEntry: localRosterEntry.value,
+    myUserId: myUserId.value,
+    displayName: displayName.value,
+    localStyle: localStyle.value,
+    playerAngle: engine.playerAngle,
+    running: ui.running,
+    gameOver: ui.gameOver,
+    survivalSeconds: ui.survivalSeconds,
+  })
+);
 const buildJoinPayload = () => ({
   nickname: displayName.value,
-})
+});
 
 const buildPresencePayload = (overrides = {}) => ({
   angle: Number(engine.playerAngle.toFixed(4)),
   scoreSeconds: Number(ui.survivalSeconds.toFixed(3)),
   alive: !ui.gameOver,
   ...overrides,
-})
+});
 
 const broadcastPresence = (force = false, overrides = {}) => {
-  const now = performance.now()
+  const now = performance.now();
 
   if (!force && now - engine.lastPresenceSyncAt < STATE_SYNC_INTERVAL_MS) {
-    return
+    return;
   }
 
-  engine.lastPresenceSyncAt = now
-  lobbySocket.sendState(buildPresencePayload(overrides))
-}
+  engine.lastPresenceSyncAt = now;
+  lobbySocket.sendState(buildPresencePayload(overrides));
+};
 
 const toggleReady = () => {
   if (isRunningPhase.value) {
-    return
+    return;
   }
 
-  lobbySocket.sendReady(!localRosterEntry.value?.ready)
-}
+  lobbySocket.sendReady(!localRosterEntry.value?.ready);
+};
 
 const getRoundElapsedSeconds = () => {
-  const roundStartMs = getRoundStartMs()
+  const roundStartMs = getRoundStartMs();
 
   if (!roundStartMs) {
-    return 0
+    return 0;
   }
 
-  return Math.max(0, (getServerNowMs() - roundStartMs) / 1000)
-}
-
+  return Math.max(0, (getServerNowMs() - roundStartMs) / 1000);
+};
 
 const renderer = createOpenHexagonCanvasRenderer({
   canvasRef,
@@ -214,256 +217,258 @@ const renderer = createOpenHexagonCanvasRenderer({
   getPlayerAccent,
   getPlayerAvatarIndex,
   getPlayerAngle,
-})
-const getMetrics = renderer.getMetrics
-const getActiveObstacles = renderer.getActiveObstacles
-const drawFrame = renderer.drawFrame
-const loadAvatars = renderer.loadAvatars
+});
+const getMetrics = renderer.getMetrics;
+const getActiveObstacles = renderer.getActiveObstacles;
+const drawFrame = renderer.drawFrame;
+const loadAvatars = renderer.loadAvatars;
 const stopLoop = () => {
   if (engine.animationId) {
-    cancelAnimationFrame(engine.animationId)
-    engine.animationId = 0
+    cancelAnimationFrame(engine.animationId);
+    engine.animationId = 0;
   }
-}
+};
 
 const resetGame = () => {
-  engine.playerAngle = DEFAULT_PLAYER_ANGLE
-  engine.worldRotation = 0
-  engine.lastFrameTime = 0
-  engine.submittedScore = false
-  engine.lastPresenceSyncAt = 0
+  engine.playerAngle = DEFAULT_PLAYER_ANGLE;
+  engine.worldRotation = 0;
+  engine.lastFrameTime = 0;
+  engine.submittedScore = false;
+  engine.lastPresenceSyncAt = 0;
 
-  ui.started = false
-  ui.running = false
-  ui.gameOver = false
-  ui.survivalSeconds = 0
-  ui.difficultyLabel = difficultyDescriptor(0)
+  ui.started = false;
+  ui.running = false;
+  ui.gameOver = false;
+  ui.survivalSeconds = 0;
+  ui.difficultyLabel = difficultyDescriptor(0);
 
-  drawFrame()
-}
+  drawFrame();
+};
 
 const reportScore = () => {
   if (engine.submittedScore) {
-    return
+    return;
   }
 
-  engine.submittedScore = true
-  lobbySocket.submitScore(Number(ui.survivalSeconds.toFixed(3)))
-}
+  engine.submittedScore = true;
+  lobbySocket.submitScore(Number(ui.survivalSeconds.toFixed(3)));
+};
 
 const finishGame = () => {
-  ui.running = false
-  ui.gameOver = true
+  ui.running = false;
+  ui.gameOver = true;
 
   if (ui.survivalSeconds > localBestSeconds.value) {
-    localBestSeconds.value = Number(ui.survivalSeconds.toFixed(2))
-    saveLocalBest()
+    localBestSeconds.value = Number(ui.survivalSeconds.toFixed(2));
+    saveLocalBest();
   }
 
-  broadcastPresence(true, { alive: false })
-  reportScore()
-}
+  broadcastPresence(true, { alive: false });
+  reportScore();
+};
 
 const updateCollision = (metrics, activeObstacles) => {
-  if (hasOpenHexagonCollision({
-    metrics,
-    obstacles: activeObstacles,
-    playerAngle: engine.playerAngle,
-    worldRotation: engine.worldRotation,
-  })) {
-    finishGame()
+  if (
+    hasOpenHexagonCollision({
+      metrics,
+      obstacles: activeObstacles,
+      playerAngle: engine.playerAngle,
+      worldRotation: engine.worldRotation,
+    })
+  ) {
+    finishGame();
   }
-}
+};
 const updateGame = (deltaTime) => {
   if (!isRunningPhase.value || ui.gameOver) {
-    return
+    return;
   }
 
-  const metrics = getMetrics()
-  const elapsedSeconds = getRoundElapsedSeconds()
-  const difficulty = getDifficultyAt(elapsedSeconds)
-  const turnSpeed = 3.9 + difficulty * 0.52
+  const metrics = getMetrics();
+  const elapsedSeconds = getRoundElapsedSeconds();
+  const difficulty = getDifficultyAt(elapsedSeconds);
+  const turnSpeed = 3.9 + difficulty * 0.52;
 
   if (inputState.left) {
-    engine.playerAngle -= turnSpeed * deltaTime
+    engine.playerAngle -= turnSpeed * deltaTime;
   }
 
   if (inputState.right) {
-    engine.playerAngle += turnSpeed * deltaTime
+    engine.playerAngle += turnSpeed * deltaTime;
   }
 
-  engine.playerAngle = wrapAngle(engine.playerAngle)
-  ui.survivalSeconds = elapsedSeconds
-  ui.difficultyLabel = difficultyDescriptor(elapsedSeconds)
+  engine.playerAngle = wrapAngle(engine.playerAngle);
+  ui.survivalSeconds = elapsedSeconds;
+  ui.difficultyLabel = difficultyDescriptor(elapsedSeconds);
 
-  broadcastPresence()
-  updateCollision(metrics, getActiveObstacles(metrics, elapsedSeconds))
-}
+  broadcastPresence();
+  updateCollision(metrics, getActiveObstacles(metrics, elapsedSeconds));
+};
 
 const gameLoop = (timestamp) => {
-  frameClockMs.value = Date.now()
+  frameClockMs.value = Date.now();
 
   if (!engine.lastFrameTime) {
-    engine.lastFrameTime = timestamp
+    engine.lastFrameTime = timestamp;
   }
 
-  const deltaTime = clamp((timestamp - engine.lastFrameTime) / 1000, 0, 0.032)
-  engine.lastFrameTime = timestamp
+  const deltaTime = clamp((timestamp - engine.lastFrameTime) / 1000, 0, 0.032);
+  engine.lastFrameTime = timestamp;
 
   ui.running =
     isRunningPhase.value &&
     (Boolean(localRosterEntry.value?.playing) || Boolean(localRosterEntry.value?.ready)) &&
-    !ui.gameOver
-  ui.started = isCountdownPhase.value || isRunningPhase.value
+    !ui.gameOver;
+  ui.started = isCountdownPhase.value || isRunningPhase.value;
 
   if (isRunningPhase.value && engine.activeRoundNumber !== Number(matchState.value.roundNumber ?? 0)) {
-    engine.activeRoundNumber = Number(matchState.value.roundNumber ?? 0)
-    engine.playerAngle = DEFAULT_PLAYER_ANGLE
-    engine.submittedScore = false
-    ui.gameOver = false
+    engine.activeRoundNumber = Number(matchState.value.roundNumber ?? 0);
+    engine.playerAngle = DEFAULT_PLAYER_ANGLE;
+    engine.submittedScore = false;
+    ui.gameOver = false;
   }
 
   if (isLobbyPhase.value && engine.activeRoundNumber !== 0) {
-    engine.activeRoundNumber = 0
-    ui.running = false
-    ui.started = false
-    ui.gameOver = false
-    ui.survivalSeconds = 0
-    ui.difficultyLabel = difficultyDescriptor(0)
-    engine.playerAngle = DEFAULT_PLAYER_ANGLE
+    engine.activeRoundNumber = 0;
+    ui.running = false;
+    ui.started = false;
+    ui.gameOver = false;
+    ui.survivalSeconds = 0;
+    ui.difficultyLabel = difficultyDescriptor(0);
+    engine.playerAngle = DEFAULT_PLAYER_ANGLE;
   }
 
-  updateGame(deltaTime)
-  drawFrame()
+  updateGame(deltaTime);
+  drawFrame();
 
-  engine.animationId = requestAnimationFrame(gameLoop)
-}
+  engine.animationId = requestAnimationFrame(gameLoop);
+};
 
 const startGame = () => {
-  toggleReady()
-}
+  toggleReady();
+};
 
 const restartGame = () => {
-  engine.playerAngle = DEFAULT_PLAYER_ANGLE
-}
+  engine.playerAngle = DEFAULT_PLAYER_ANGLE;
+};
 
 const updateCanvasSize = () => {
-  const canvas = canvasRef.value
-  const surface = surfaceRef.value
+  const canvas = canvasRef.value;
+  const surface = surfaceRef.value;
 
   if (!canvas || !surface) {
-    return
+    return;
   }
 
-  const rect = surface.getBoundingClientRect()
-  const width = Math.max(rect.width, 320)
-  const height = Math.max(rect.height, 420)
-  const ratio = window.devicePixelRatio || 1
+  const rect = surface.getBoundingClientRect();
+  const width = Math.max(rect.width, 320);
+  const height = Math.max(rect.height, 420);
+  const ratio = window.devicePixelRatio || 1;
 
-  viewport.width = width
-  viewport.height = height
+  viewport.width = width;
+  viewport.height = height;
 
-  canvas.width = Math.floor(width * ratio)
-  canvas.height = Math.floor(height * ratio)
-  canvas.style.width = `${width}px`
-  canvas.style.height = `${height}px`
+  canvas.width = Math.floor(width * ratio);
+  canvas.height = Math.floor(height * ratio);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
 
-  const context = canvas.getContext('2d')
-  context.setTransform(ratio, 0, 0, ratio, 0, 0)
+  const context = canvas.getContext("2d");
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-  drawFrame()
-}
+  drawFrame();
+};
 
 const onKeyDown = (event) => {
-  if (['ArrowLeft', 'a', 'A'].includes(event.key)) {
-    inputState.left = true
+  if (["ArrowLeft", "a", "A"].includes(event.key)) {
+    inputState.left = true;
   }
 
-  if (['ArrowRight', 'd', 'D'].includes(event.key)) {
-    inputState.right = true
+  if (["ArrowRight", "d", "D"].includes(event.key)) {
+    inputState.right = true;
   }
 
-  if (event.code === 'Space' && isLobbyPhase.value) {
-    event.preventDefault()
-    startGame()
+  if (event.code === "Space" && isLobbyPhase.value) {
+    event.preventDefault();
+    startGame();
   }
-}
+};
 
 const onKeyUp = (event) => {
-  if (['ArrowLeft', 'a', 'A'].includes(event.key)) {
-    inputState.left = false
+  if (["ArrowLeft", "a", "A"].includes(event.key)) {
+    inputState.left = false;
   }
 
-  if (['ArrowRight', 'd', 'D'].includes(event.key)) {
-    inputState.right = false
+  if (["ArrowRight", "d", "D"].includes(event.key)) {
+    inputState.right = false;
   }
-}
+};
 
 const handlePress = (direction, pressed) => {
-  inputState[direction] = pressed
-}
+  inputState[direction] = pressed;
+};
 
 watch(
   playerRoster,
   () => {
     if (!ui.running) {
-      drawFrame()
+      drawFrame();
     }
   },
-  { deep: true },
-)
+  { deep: true }
+);
 
 watch(
   () => matchState.value.serverTime,
   (serverTime) => {
-    const parsed = parseServerTime(serverTime)
+    const parsed = parseServerTime(serverTime);
     if (parsed) {
-      serverClockOffsetMs.value = parsed - Date.now()
+      serverClockOffsetMs.value = parsed - Date.now();
     }
   },
-  { immediate: true },
-)
+  { immediate: true }
+);
 
 watch(
   () => localRosterEntry.value?.alive,
   (alive) => {
     if (isRunningPhase.value && alive === false) {
-      ui.gameOver = true
-      ui.running = false
+      ui.gameOver = true;
+      ui.running = false;
     }
-  },
-)
+  }
+);
 
 onMounted(async () => {
   if (!authStore.token) {
-    authStore.checkLogin()
+    authStore.checkLogin();
   }
 
-  loadLocalBest()
-  updateCanvasSize()
-  resetGame()
-  await loadAvatars()
-  engine.animationId = requestAnimationFrame(gameLoop)
+  loadLocalBest();
+  updateCanvasSize();
+  resetGame();
+  await loadAvatars();
+  engine.animationId = requestAnimationFrame(gameLoop);
 
-  window.addEventListener('resize', updateCanvasSize)
-  window.addEventListener('keydown', onKeyDown)
-  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener("resize", updateCanvasSize);
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
 
   try {
-    await lobbySocket.ensureConnection(buildJoinPayload())
-    broadcastPresence(true, { alive: true, scoreSeconds: 0 })
+    await lobbySocket.ensureConnection(buildJoinPayload());
+    broadcastPresence(true, { alive: true, scoreSeconds: 0 });
   } catch (error) {
-    console.error('Failed to initialize the Open Hexagon lobby:', error)
+    console.error("Failed to initialize the Open Hexagon lobby:", error);
   }
-})
+});
 
 onUnmounted(() => {
-  stopLoop()
-  lobbySocket.leave()
-  window.removeEventListener('resize', updateCanvasSize)
-  window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('keyup', onKeyUp)
-})
+  stopLoop();
+  lobbySocket.leave();
+  window.removeEventListener("resize", updateCanvasSize);
+  window.removeEventListener("keydown", onKeyDown);
+  window.removeEventListener("keyup", onKeyUp);
+});
 </script>
 
 <template>
@@ -473,8 +478,8 @@ onUnmounted(() => {
         <p class="eyebrow">미니게임</p>
         <h1>오픈 헥사곤</h1>
         <p class="hero-copy">
-          아바타는 서버에서 배정되며 모든 플레이어가 하나의 시작 카운트다운을 공유합니다.
-          장애물은 같은 게임 패턴 순서에 따라 동기화됩니다.
+          아바타는 서버에서 배정되며 모든 플레이어가 하나의 시작 카운트다운을 공유합니다. 장애물은 같은 게임 패턴 순서에
+          따라 동기화됩니다.
         </p>
       </div>
 
@@ -482,9 +487,7 @@ onUnmounted(() => {
         <button class="primary-button" :disabled="isRunningPhase" @click="startGame">
           {{ primaryButtonLabel }}
         </button>
-        <button class="secondary-button" @click="restartGame">
-          기체 중앙 정렬
-        </button>
+        <button class="secondary-button" @click="restartGame">기체 중앙 정렬</button>
       </div>
     </div>
 
@@ -549,9 +552,7 @@ onUnmounted(() => {
             <h2>실시간 대기실</h2>
             <span class="pill">{{ lobby.onlineCount }}명 접속</span>
           </div>
-          <p class="muted-copy">
-            아바타, 준비 상태, 시작 카운트다운, 실시간 위치를 STOMP로 동기화합니다.
-          </p>
+          <p class="muted-copy">아바타, 준비 상태, 시작 카운트다운, 실시간 위치를 STOMP로 동기화합니다.</p>
           <ul class="player-list">
             <li
               v-for="player in playerRoster"
@@ -572,7 +573,7 @@ onUnmounted(() => {
                 <div>
                   <strong>{{ player.nickname }}</strong>
                   <small>
-                    {{ player.playing ? '게임 중' : player.ready ? '준비됨' : '대기실 대기 중' }}
+                    {{ player.playing ? "게임 중" : player.ready ? "준비됨" : "대기실 대기 중" }}
                   </small>
                 </div>
               </div>
@@ -611,9 +612,7 @@ onUnmounted(() => {
               </div>
               <span>{{ formatSeconds(entry.bestScore) }}</span>
             </li>
-            <li v-if="!leaderboardEntries.length" class="leaderboard-item empty">
-              아직 기록이 없습니다.
-            </li>
+            <li v-if="!leaderboardEntries.length" class="leaderboard-item empty">아직 기록이 없습니다.</li>
           </ol>
         </section>
 

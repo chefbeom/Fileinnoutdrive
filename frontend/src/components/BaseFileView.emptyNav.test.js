@@ -216,7 +216,7 @@ describe("BaseFileView empty directory navigation", () => {
     await nextTick();
 
     expect(mockFileStore.fetchDrivePage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ parentId: null, page: 0, size: 50 }),
+      expect.objectContaining({ parentId: null, page: 0, size: 50 })
     );
 
     mockFileStore.currentFolderId = 20;
@@ -225,7 +225,7 @@ describe("BaseFileView empty directory navigation", () => {
     await nextTick();
 
     expect(mockFileStore.fetchDrivePage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ parentId: 20, page: 0, size: 49 }),
+      expect.objectContaining({ parentId: 20, page: 0, size: 49 })
     );
     wrapper.unmount();
   });

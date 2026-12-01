@@ -117,8 +117,14 @@ describe("useDownloadShareLinkDialog", () => {
 
     expect(getCollectionActionAvailability({ id: 10, type: "file" }, {}).canShareDownloadLink).toBe(true);
     expect(getCollectionActionAvailability({ id: 11, type: "folder" }, {}).canShareDownloadLink).toBe(false);
-    expect(getCollectionActionAvailability({ id: 12, type: "file", lockedFile: true }, {}).canShareDownloadLink).toBe(false);
-    expect(getCollectionActionAvailability({ id: 13, type: "file", spaceType: "VAULT" }, {}).canShareDownloadLink).toBe(false);
-    expect(getCollectionActionAvailability({ id: 14, type: "file" }, { hiddenContext: true }).canShareDownloadLink).toBe(false);
+    expect(getCollectionActionAvailability({ id: 12, type: "file", lockedFile: true }, {}).canShareDownloadLink).toBe(
+      false
+    );
+    expect(getCollectionActionAvailability({ id: 13, type: "file", spaceType: "VAULT" }, {}).canShareDownloadLink).toBe(
+      false
+    );
+    expect(
+      getCollectionActionAvailability({ id: 14, type: "file" }, { hiddenContext: true }).canShareDownloadLink
+    ).toBe(false);
   });
 });

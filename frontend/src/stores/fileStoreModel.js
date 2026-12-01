@@ -1,10 +1,6 @@
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "@/constants/fileTypes.js";
 import { formatBytes as formatFileSize } from "@/utils/formatBytes.js";
-import {
-  isEncryptedVaultFile,
-  resolveFilePlaybackUrl,
-  resolveFileThumbnailFallbackUrl,
-} from "@/utils/fileMediaUrl.js";
+import { isEncryptedVaultFile, resolveFilePlaybackUrl, resolveFileThumbnailFallbackUrl } from "@/utils/fileMediaUrl.js";
 
 export const ROOT_LOCATION_LABEL = "홈";
 export const VAULT_ROOT_LOCATION_LABEL = "비밀 폴더";
@@ -17,7 +13,10 @@ export const extractFileExtension = (fileName = "") => {
     return "";
   }
 
-  return fileName.slice(lastDot + 1).trim().toLowerCase();
+  return fileName
+    .slice(lastDot + 1)
+    .trim()
+    .toLowerCase();
 };
 
 export const parseFileDate = (value) => {
@@ -45,18 +44,22 @@ export const normalizeIdList = (ids) => {
       (ids || [])
         .filter((value) => value !== null && value !== undefined && value !== "")
         .map((value) => Number(value))
-        .filter(Number.isFinite),
-    ),
+        .filter(Number.isFinite)
+    )
   );
 };
 
-export const normalizePathSegments = (value = "") => String(value || "")
-  .replace(/\\/g, "/")
-  .split("/")
-  .map((segment) => segment.trim())
-  .filter(Boolean);
+export const normalizePathSegments = (value = "") =>
+  String(value || "")
+    .replace(/\\/g, "/")
+    .split("/")
+    .map((segment) => segment.trim())
+    .filter(Boolean);
 
-export const normalizeLookupValue = (value = "") => String(value || "").trim().toLocaleLowerCase("ko-KR");
+export const normalizeLookupValue = (value = "") =>
+  String(value || "")
+    .trim()
+    .toLocaleLowerCase("ko-KR");
 
 export const areDriveQueriesEqual = (left, right) => {
   if (!left || !right) {
@@ -86,9 +89,10 @@ export const normalizeFileRecord = (rawFile, options = {}) => {
   const name = rawFile?.fileOriginName || rawFile?.name || "이름 없는 파일";
   const nodeType = String(rawFile?.nodeType || rawFile?.type || "FILE").toUpperCase();
   const type = nodeType === "FOLDER" ? "folder" : "file";
-  const extension = type === "folder"
-    ? ""
-    : String(rawFile?.fileFormat || rawFile?.extension || extractFileExtension(name)).toLowerCase();
+  const extension =
+    type === "folder"
+      ? ""
+      : String(rawFile?.fileFormat || rawFile?.extension || extractFileExtension(name)).toLowerCase();
   const sizeBytes = Number(rawFile?.fileSize ?? rawFile?.sizeBytes ?? rawFile?.size ?? 0) || 0;
   const uploadDate = rawFile?.uploadDate || rawFile?.uploadedAt || rawFile?.createdAt || null;
   const updatedAt = rawFile?.lastModifyDate || rawFile?.updatedAt || rawFile?.lastModified || uploadDate;
@@ -98,41 +102,46 @@ export const normalizeFileRecord = (rawFile, options = {}) => {
   const sharedWithMe = Boolean(rawFile?.sharedWithMe || options.shared);
   const permission = String(rawFile?.permission || "READ").toUpperCase();
   const readable = Boolean(rawFile?.readable ?? rawFile?.canRead ?? true);
-  const downloadable = Boolean(rawFile?.downloadable ?? rawFile?.canDownload ?? (permission === "DOWNLOAD" || permission === "WRITE"));
-  const uploadable = Boolean(rawFile?.uploadable ?? rawFile?.canUpload ?? (permission === "UPLOAD" || permission === "WRITE"));
-  const writable = Boolean(rawFile?.writable ?? rawFile?.canWrite ?? (permission === "WRITE"));
+  const downloadable = Boolean(
+    rawFile?.downloadable ?? rawFile?.canDownload ?? (permission === "DOWNLOAD" || permission === "WRITE")
+  );
+  const uploadable = Boolean(
+    rawFile?.uploadable ?? rawFile?.canUpload ?? (permission === "UPLOAD" || permission === "WRITE")
+  );
+  const writable = Boolean(rawFile?.writable ?? rawFile?.canWrite ?? permission === "WRITE");
   const recipients = Array.isArray(rawFile?.recipients)
     ? rawFile.recipients
-      .map((recipient) => ({
-        recipientName: recipient?.recipientName || "",
-        recipientEmail: recipient?.recipientEmail || "",
-        permission: String(recipient?.permission || "READ").toUpperCase(),
-        sharedAt: recipient?.sharedAt || null,
-        status: String(recipient?.status || "").toUpperCase(),
-        readable: Boolean(recipient?.readable ?? recipient?.canRead ?? true),
-        downloadable: Boolean(recipient?.downloadable ?? recipient?.canDownload ?? false),
-        uploadable: Boolean(recipient?.uploadable ?? recipient?.canUpload ?? false),
-        writable: Boolean(recipient?.writable ?? recipient?.canWrite ?? false),
-        expiresAt: recipient?.expiresAt || null,
-        downloadLimit: recipient?.downloadLimit ?? null,
-        downloadCount: Number(recipient?.downloadCount ?? 0) || 0,
-        expired: Boolean(recipient?.expired),
-        downloadLimitReached: Boolean(recipient?.downloadLimitReached),
-        passwordProtected: Boolean(recipient?.passwordProtected),
-      }))
-      .filter((recipient) => recipient.recipientName || recipient.recipientEmail)
+        .map((recipient) => ({
+          recipientName: recipient?.recipientName || "",
+          recipientEmail: recipient?.recipientEmail || "",
+          permission: String(recipient?.permission || "READ").toUpperCase(),
+          sharedAt: recipient?.sharedAt || null,
+          status: String(recipient?.status || "").toUpperCase(),
+          readable: Boolean(recipient?.readable ?? recipient?.canRead ?? true),
+          downloadable: Boolean(recipient?.downloadable ?? recipient?.canDownload ?? false),
+          uploadable: Boolean(recipient?.uploadable ?? recipient?.canUpload ?? false),
+          writable: Boolean(recipient?.writable ?? recipient?.canWrite ?? false),
+          expiresAt: recipient?.expiresAt || null,
+          downloadLimit: recipient?.downloadLimit ?? null,
+          downloadCount: Number(recipient?.downloadCount ?? 0) || 0,
+          expired: Boolean(recipient?.expired),
+          downloadLimitReached: Boolean(recipient?.downloadLimitReached),
+          passwordProtected: Boolean(recipient?.passwordProtected),
+        }))
+        .filter((recipient) => recipient.recipientName || recipient.recipientEmail)
     : [];
   const recipientCount = Number(rawFile?.recipientCount ?? recipients.length) || 0;
   const recipientNames = recipients
     .map((recipient) => recipient.recipientName || recipient.recipientEmail)
     .filter(Boolean);
-  const shareRecipientsLabel = recipientCount <= 0
-    ? ""
-    : recipientCount <= 2
-      ? `공유 대상: ${recipientNames.join(", ")}`
-      : `공유 대상: ${recipientNames.slice(0, 2).join(", ")} 외 ${recipientCount - 2}명`;
+  const shareRecipientsLabel =
+    recipientCount <= 0
+      ? ""
+      : recipientCount <= 2
+        ? `공유 대상: ${recipientNames.join(", ")}`
+        : `공유 대상: ${recipientNames.slice(0, 2).join(", ")} 외 ${recipientCount - 2}명`;
   const encryptionMode = String(
-    rawFile?.encryptionMode || (rawFile?.encrypted ? "SERVER_ENVELOPE_V1" : "NONE"),
+    rawFile?.encryptionMode || (rawFile?.encrypted ? "SERVER_ENVELOPE_V1" : "NONE")
   ).toUpperCase();
   const encrypted = Boolean(rawFile?.encrypted || (encryptionMode && encryptionMode !== "NONE"));
   const downloadUrl = resolveFilePlaybackUrl(rawFile);
@@ -145,9 +154,7 @@ export const normalizeFileRecord = (rawFile, options = {}) => {
         encryptionMode,
       });
   const presignedUrlExpiresIn = Number(rawFile?.presignedUrlExpiresIn ?? 0) || 0;
-  const assetUrlExpiresAt = presignedUrlExpiresIn > 0
-    ? Date.now() + (presignedUrlExpiresIn * 1000)
-    : 0;
+  const assetUrlExpiresAt = presignedUrlExpiresIn > 0 ? Date.now() + presignedUrlExpiresIn * 1000 : 0;
   const fileSaveName = rawFile?.fileSaveName || "";
   const sharedStorageMatch = /^shared-storage-(\d+)-/i.exec(String(fileSaveName));
   const sharedStorageIdx = sharedStorageMatch ? Number(sharedStorageMatch[1]) : (rawFile?.sharedStorageIdx ?? null);
@@ -178,10 +185,18 @@ export const normalizeFileRecord = (rawFile, options = {}) => {
     ownerName: rawFile?.ownerName || rawFile?.owner || "",
     ownerEmail: rawFile?.ownerEmail || "",
     locationPath: rawFile?.locationPath || "",
-    location: sharedWithMe ? SHARED_LOCATION_LABEL : (options.sentShared ? "내가 공유함" : (rawFile?.locationPath || ROOT_LOCATION_LABEL)),
+    location: sharedWithMe
+      ? SHARED_LOCATION_LABEL
+      : options.sentShared
+        ? "내가 공유함"
+        : rawFile?.locationPath || ROOT_LOCATION_LABEL,
     reason:
       rawFile?.reason ||
-      (type === "folder" ? (isSharedFolder ? "공유 폴더" : "폴더") : `${extension ? extension.toUpperCase() : "FILE"} · ${formatFileSize(sizeBytes)}`),
+      (type === "folder"
+        ? isSharedFolder
+          ? "공유 폴더"
+          : "폴더"
+        : `${extension ? extension.toUpperCase() : "FILE"} · ${formatFileSize(sizeBytes)}`),
     isTrash: Boolean(rawFile?.trashed ?? rawFile?.isTrash),
     isShared: isSharedFlag,
     sharedFile: isSharedFlag,
@@ -203,7 +218,7 @@ export const normalizeFileRecord = (rawFile, options = {}) => {
     downloadUrl,
     presignedDownloadUrl: rawFile?.presignedDownloadUrl || "",
     thumbnailUrl,
-    thumbnailPresignedUrl: encrypted ? "" : (rawFile?.thumbnailPresignedUrl || ""),
+    thumbnailPresignedUrl: encrypted ? "" : rawFile?.thumbnailPresignedUrl || "",
     contentType: rawFile?.contentType || rawFile?.mimeType || rawFile?.fileContentType || "",
     fileSaveName,
     fileSavePath: rawFile?.fileSavePath || rawFile?.objectKey || "",
@@ -272,29 +287,27 @@ export const decorateLocations = (files, rootLabel = ROOT_LOCATION_LABEL) => {
 
   return files.map((file) => ({
     ...file,
-    location:
-      file.parentId != null
-        ? fileById.get(String(file.parentId))?.name || rootLabel
-        : rootLabel,
+    location: file.parentId != null ? fileById.get(String(file.parentId))?.name || rootLabel : rootLabel,
   }));
 };
 
-export const normalizeBreadcrumbRecord = (rawFolder) => normalizeFileRecord({
-  idx: rawFolder?.idx ?? rawFolder?.id ?? null,
-  fileOriginName: rawFolder?.fileOriginName || rawFolder?.name || "폴더",
-  fileFormat: "folder",
-  fileSize: 0,
-  nodeType: "FOLDER",
-  spaceType: rawFolder?.spaceType || "DRIVE",
-  parentId: rawFolder?.parentId ?? null,
-  trashed: false,
-});
+export const normalizeBreadcrumbRecord = (rawFolder) =>
+  normalizeFileRecord({
+    idx: rawFolder?.idx ?? rawFolder?.id ?? null,
+    fileOriginName: rawFolder?.fileOriginName || rawFolder?.name || "폴더",
+    fileFormat: "folder",
+    fileSize: 0,
+    nodeType: "FOLDER",
+    spaceType: rawFolder?.spaceType || "DRIVE",
+    parentId: rawFolder?.parentId ?? null,
+    trashed: false,
+  });
 
 export const rememberFolderRecords = (currentRecords, nextRecords) => {
   const folderMap = new Map(
     (currentRecords || [])
       .filter((record) => record?.id != null && record?.type === "folder")
-      .map((record) => [String(record.id), record]),
+      .map((record) => [String(record.id), record])
   );
 
   (nextRecords || [])
@@ -308,9 +321,7 @@ export const rememberFolderRecords = (currentRecords, nextRecords) => {
 
 export const reuseCachedAssetUrls = (previousRecords, nextRecords) => {
   const previousById = new Map(
-    (previousRecords || [])
-      .filter((record) => record?.id != null)
-      .map((record) => [String(record.id), record]),
+    (previousRecords || []).filter((record) => record?.id != null).map((record) => [String(record.id), record])
   );
 
   return (nextRecords || []).map((record) => {
@@ -321,7 +332,7 @@ export const reuseCachedAssetUrls = (previousRecords, nextRecords) => {
     if (isEncryptedVaultFile(previous)) {
       return record;
     }
-    const notExpired = Number(previous?.assetUrlExpiresAt || 0) > (Date.now() + PRESIGNED_URL_SAFETY_MARGIN_MS);
+    const notExpired = Number(previous?.assetUrlExpiresAt || 0) > Date.now() + PRESIGNED_URL_SAFETY_MARGIN_MS;
     const sameObject = String(previous?.fileSavePath || "") === String(record?.fileSavePath || "");
     const sameRevision = String(previous?.updatedAt || "") === String(record?.updatedAt || "");
 

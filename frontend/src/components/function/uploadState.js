@@ -36,12 +36,7 @@ export function extractErrorMessage(error, fallbackMessage) {
     return responseData;
   }
 
-  return (
-    responseData?.message ||
-    responseData?.result?.message ||
-    error?.message ||
-    fallbackMessage
-  );
+  return responseData?.message || responseData?.result?.message || error?.message || fallbackMessage;
 }
 
 export function getFileFormat(file) {
@@ -54,7 +49,11 @@ export function getFileFormat(file) {
     return "";
   }
 
-  return file.name.slice(lastDotIndex + 1).trim().replace(/^\.+/, "").toLowerCase();
+  return file.name
+    .slice(lastDotIndex + 1)
+    .trim()
+    .replace(/^\.+/, "")
+    .toLowerCase();
 }
 
 export function resolveUploadFileFormat(file) {
@@ -83,7 +82,9 @@ export function validateUploadFile(file, options = {}) {
     return { valid: false, reason: "파일 이름에 사용할 수 없는 문자가 포함되어 있습니다." };
   }
 
-  const rawRelativePath = String(file?.webkitRelativePath || "").replace(/\\/g, "/").replace(/^\/+/, "");
+  const rawRelativePath = String(file?.webkitRelativePath || "")
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "");
   if (rawRelativePath.includes("/")) {
     const folderSegments = rawRelativePath.split("/").slice(0, -1);
     for (const rawSegment of folderSegments) {
@@ -91,12 +92,7 @@ export function validateUploadFile(file, options = {}) {
       if (!segment) {
         continue;
       }
-      if (
-        segment.length > maxNameLength ||
-        segment === "." ||
-        segment === ".." ||
-        /[\u0000\r\n]/.test(segment)
-      ) {
+      if (segment.length > maxNameLength || segment === "." || segment === ".." || /[\u0000\r\n]/.test(segment)) {
         return { valid: false, reason: `폴더 이름이 올바르지 않거나 ${maxNameLength}자를 초과합니다.` };
       }
     }
@@ -298,14 +294,10 @@ export function getUploadPanelEtaText({
   }
 
   if (overallEstimatedSeconds == null) {
-    return overallTransferSpeedText
-      ? `${overallTransferSpeedText} 전송 중`
-      : "남은 시간을 계산 중입니다...";
+    return overallTransferSpeedText ? `${overallTransferSpeedText} 전송 중` : "남은 시간을 계산 중입니다...";
   }
 
-  const speedSuffix = overallTransferSpeedText
-    ? ` · ${overallTransferSpeedText}`
-    : "";
+  const speedSuffix = overallTransferSpeedText ? ` · ${overallTransferSpeedText}` : "";
   return `${formatRemainingTime(overallEstimatedSeconds)} 남음${speedSuffix}`;
 }
 
@@ -322,7 +314,7 @@ export function calculateWeightedAverageSpeed(speedSamples) {
         weight: sum.weight + weight,
       };
     },
-    { speed: 0, weight: 0 },
+    { speed: 0, weight: 0 }
   );
 
   if (weighted.weight <= 0) {
@@ -339,21 +331,13 @@ export function buildUploadProgressPatch(item, uploadedBytes, now = Date.now()) 
 
   const normalizedUploadedBytes = Number(uploadedBytes || 0);
   const fileSize = Number(item.fileSize || 0);
-  const safeUploadedBytes = Math.min(
-    fileSize || normalizedUploadedBytes,
-    Math.max(0, normalizedUploadedBytes),
-  );
+  const safeUploadedBytes = Math.min(fileSize || normalizedUploadedBytes, Math.max(0, normalizedUploadedBytes));
   const rawProgress = fileSize
     ? Math.min(100, Math.round((safeUploadedBytes / fileSize) * 100))
     : safeUploadedBytes > 0
       ? 100
       : 0;
-  const progress =
-    item.status === "completed"
-      ? 100
-      : safeUploadedBytes > 0
-        ? Math.min(99, rawProgress)
-        : 0;
+  const progress = item.status === "completed" ? 100 : safeUploadedBytes > 0 ? Math.min(99, rawProgress) : 0;
 
   const patch = {
     uploadedBytes: safeUploadedBytes,
@@ -395,12 +379,8 @@ export function buildUploadProgressPatch(item, uploadedBytes, now = Date.now()) 
   patch.estimatedSeconds = estimatedSeconds;
 
   if (item.startedAt && safeUploadedBytes > 0 && safeUploadedBytes < fileSize) {
-    const speedText = averageBytesPerSecond > 0
-      ? formatUploadTransferSpeed(averageBytesPerSecond)
-      : "";
-    const etaText = estimatedSeconds != null
-      ? `${formatRemainingTime(estimatedSeconds)} \uB0A8\uC74C`
-      : "";
+    const speedText = averageBytesPerSecond > 0 ? formatUploadTransferSpeed(averageBytesPerSecond) : "";
+    const etaText = estimatedSeconds != null ? `${formatRemainingTime(estimatedSeconds)} \uB0A8\uC74C` : "";
 
     patch.statusText = [progress > 0 ? `${progress}%` : "\uC5C5\uB85C\uB4DC \uC911", speedText, etaText]
       .filter(Boolean)
@@ -410,7 +390,8 @@ export function buildUploadProgressPatch(item, uploadedBytes, now = Date.now()) 
     patch.averageBytesPerSecond = 0;
     patch.estimatedSeconds = 0;
   } else {
-    patch.statusText = progress > 0 ? `${progress}% \uC5C5\uB85C\uB4DC \uC911` : "\uC5C5\uB85C\uB4DC \uC900\uBE44 \uC911";
+    patch.statusText =
+      progress > 0 ? `${progress}% \uC5C5\uB85C\uB4DC \uC911` : "\uC5C5\uB85C\uB4DC \uC900\uBE44 \uC911";
   }
 
   return patch;
@@ -435,9 +416,8 @@ export function updateUploadItemProgress(item, uploadedBytes, statusText, now = 
     if (deltaBytes > 0 && deltaMs >= 200) {
       const nextBytesPerSecond = (deltaBytes / deltaMs) * 1000;
       const previousBytesPerSecond = Number(item.speedBytesPerSecond || 0);
-      item.speedBytesPerSecond = previousBytesPerSecond > 0
-        ? (previousBytesPerSecond * 0.45) + (nextBytesPerSecond * 0.55)
-        : nextBytesPerSecond;
+      item.speedBytesPerSecond =
+        previousBytesPerSecond > 0 ? previousBytesPerSecond * 0.45 + nextBytesPerSecond * 0.55 : nextBytesPerSecond;
       item.speedSampleAt = now;
       item.speedSampleBytes = safeUploadedBytes;
     }
@@ -464,9 +444,8 @@ export function buildAbortPayload(uploadMetas) {
       chunkObjectKeys: [],
     };
   }
-  const chunkObjectKeys = firstMeta?.partitioned === true
-    ? metaList.map((meta) => meta?.objectKey).filter(Boolean)
-    : [];
+  const chunkObjectKeys =
+    firstMeta?.partitioned === true ? metaList.map((meta) => meta?.objectKey).filter(Boolean) : [];
 
   return {
     finalObjectKey,

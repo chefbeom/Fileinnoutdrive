@@ -1,7 +1,4 @@
-import {
-  fetchFileThumbnailBlob,
-  fetchSharedFileThumbnailBlob,
-} from "@/api/filesApi.js";
+import { fetchFileThumbnailBlob, fetchSharedFileThumbnailBlob } from "@/api/filesApi.js";
 
 const MAX_CACHE_SIZE = 1000;
 const MAX_CONCURRENT_THUMBNAIL_REQUESTS = 3;
@@ -15,28 +12,29 @@ let thumbnailSuspendCount = 0;
 const highPriorityThumbnailQueue = [];
 const normalPriorityThumbnailQueue = [];
 
-const waitWithSignal = (delayMs, signal) => new Promise((resolve, reject) => {
-  if (signal?.aborted) {
-    reject(new DOMException("Aborted", "AbortError"));
-    return;
-  }
-
-  let timerId = null;
-  const onAbort = () => {
-    if (timerId !== null) {
-      clearTimeout(timerId);
-      timerId = null;
+const waitWithSignal = (delayMs, signal) =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
     }
-    signal?.removeEventListener("abort", onAbort);
-    reject(new DOMException("Aborted", "AbortError"));
-  };
 
-  signal?.addEventListener("abort", onAbort, { once: true });
-  timerId = setTimeout(() => {
-    signal?.removeEventListener("abort", onAbort);
-    resolve();
-  }, delayMs);
-});
+    let timerId = null;
+    const onAbort = () => {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      signal?.removeEventListener("abort", onAbort);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+    timerId = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+  });
 
 const pumpThumbnailQueue = () => {
   if (thumbnailSuspendCount > 0) {
@@ -110,18 +108,10 @@ const releaseThumbnailSlot = () => {
   pumpThumbnailQueue();
 };
 
-const isAbortError = (error) => (
-  error?.name === "AbortError" ||
-  error?.name === "CanceledError" ||
-  error?.code === "ERR_CANCELED"
-);
+const isAbortError = (error) =>
+  error?.name === "AbortError" || error?.name === "CanceledError" || error?.code === "ERR_CANCELED";
 
-const normalizeVersion = (file) => (
-  file?.updatedAt ||
-  file?.lastModified ||
-  file?.uploadDate ||
-  ""
-);
+const normalizeVersion = (file) => file?.updatedAt || file?.lastModified || file?.uploadDate || "";
 
 export const getFileThumbnailCacheKey = (file) => {
   const fileId = file?.id ?? file?.idx ?? null;
@@ -129,18 +119,10 @@ export const getFileThumbnailCacheKey = (file) => {
     return "";
   }
 
-  const isVault = Boolean(
-    file?.isVaultSpace ||
-    String(file?.spaceType || "").toUpperCase() === "VAULT",
-  );
+  const isVault = Boolean(file?.isVaultSpace || String(file?.spaceType || "").toUpperCase() === "VAULT");
   const scopePrefix = file?.sharedWithMe ? "shared" : isVault ? "vault" : "owned";
 
-  return [
-    scopePrefix,
-    String(fileId),
-    String(file?.fileSavePath || ""),
-    String(normalizeVersion(file)),
-  ].join(":");
+  return [scopePrefix, String(fileId), String(file?.fileSavePath || ""), String(normalizeVersion(file))].join(":");
 };
 
 export const clearVaultThumbnails = () => {
@@ -165,7 +147,7 @@ export const clearVaultThumbnails = () => {
 
 export const getCachedFileThumbnailUrl = (file) => {
   const cacheKey = getFileThumbnailCacheKey(file);
-  return cacheKey ? (thumbnailUrlCache.get(cacheKey) || "") : "";
+  return cacheKey ? thumbnailUrlCache.get(cacheKey) || "" : "";
 };
 
 export const loadFileThumbnailUrl = async (file, options = {}) => {

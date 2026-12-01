@@ -60,7 +60,7 @@ export class ModalBackHistoryManager {
 
   /**
    * 모달이 열릴 때 히스토리 스택을 등록하고 리스너를 바인딩합니다.
-   * @param {string|number|null} itemId 
+   * @param {string|number|null} itemId
    */
   open(itemId = null) {
     if (typeof window === "undefined" || !window.history) return;

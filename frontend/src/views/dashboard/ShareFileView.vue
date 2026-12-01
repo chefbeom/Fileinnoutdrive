@@ -16,15 +16,15 @@ const route = useRoute();
 const activeFilter = ref("received");
 const pendingActionKey = ref("");
 
-const getSortTimestamp = (file) => Math.max(
-  new Date(file?.sharedAt || 0).getTime() || 0,
-  Number(file?.lastModifiedMs || 0),
-  new Date(file?.updatedAt || 0).getTime() || 0,
-);
+const getSortTimestamp = (file) =>
+  Math.max(
+    new Date(file?.sharedAt || 0).getTime() || 0,
+    Number(file?.lastModifiedMs || 0),
+    new Date(file?.updatedAt || 0).getTime() || 0
+  );
 
-const sortByLatestShared = (files) => [...files].sort(
-  (left, right) => getSortTimestamp(right) - getSortTimestamp(left),
-);
+const sortByLatestShared = (files) =>
+  [...files].sort((left, right) => getSortTimestamp(right) - getSortTimestamp(left));
 
 const mergeUniqueFiles = (files) => {
   const fileMap = new Map();
@@ -45,11 +45,9 @@ const receivedSharedFiles = computed(() => sortByLatestShared(fileStore.sharedFi
 const pendingSharedFiles = computed(() => sortByLatestShared(fileStore.pendingSharedFiles));
 const sentSharedFiles = computed(() => sortByLatestShared(fileStore.sentSharedFiles));
 
-const allSharedFiles = computed(() => mergeUniqueFiles([
-  ...pendingSharedFiles.value,
-  ...receivedSharedFiles.value,
-  ...sentSharedFiles.value,
-]));
+const allSharedFiles = computed(() =>
+  mergeUniqueFiles([...pendingSharedFiles.value, ...receivedSharedFiles.value, ...sentSharedFiles.value])
+);
 
 const filterCounts = computed(() => ({
   received: receivedSharedFiles.value.length,
@@ -120,19 +118,19 @@ onMounted(() => {
   fileStore.fetchPendingSharedFiles().catch(() => {});
 });
 
-watch(() => [route.query.desktopPath, route.query.desktopTarget, route.query.drivePath], (values) => {
-  if (values.some(Boolean)) {
-    activeFilter.value = "received";
-  }
-}, { immediate: true });
+watch(
+  () => [route.query.desktopPath, route.query.desktopTarget, route.query.drivePath],
+  (values) => {
+    if (values.some(Boolean)) {
+      activeFilter.value = "received";
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
-  <BaseFileView
-    title="공유 문서함"
-    :files="visibleSharedFiles"
-    :shared-library="true"
-  >
+  <BaseFileView title="공유 문서함" :files="visibleSharedFiles" :shared-library="true">
     <template #header-right>
       <div class="share-filter-group" role="tablist" aria-label="공유 파일 보기 필터">
         <button
@@ -160,17 +158,14 @@ watch(() => [route.query.desktopPath, route.query.desktopTarget, route.query.dri
         </div>
 
         <div class="pending-share-list">
-          <article
-            v-for="file in pendingSharedFiles"
-            :key="file.id || file.idx"
-            class="pending-share-card"
-          >
+          <article v-for="file in pendingSharedFiles" :key="file.id || file.idx" class="pending-share-card">
             <div class="pending-share-card__main">
               <span class="pending-share-card__type">{{ file.type === "folder" ? "폴더" : "파일" }}</span>
               <div class="pending-share-card__text">
                 <p class="pending-share-card__name">{{ file.name || file.fileOriginName }}</p>
                 <p class="pending-share-card__meta">
-                  {{ file.ownerName || file.ownerEmail || "알 수 없는 사용자" }} · {{ formatPermissionLabel(file.permission) }}
+                  {{ file.ownerName || file.ownerEmail || "알 수 없는 사용자" }} ·
+                  {{ formatPermissionLabel(file.permission) }}
                 </p>
               </div>
             </div>
@@ -217,7 +212,10 @@ watch(() => [route.query.desktopPath, route.query.desktopTarget, route.query.dri
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--text-secondary);
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .share-filter-button:hover {
@@ -251,7 +249,11 @@ watch(() => [route.query.desktopPath, route.query.desktopTarget, route.query.dri
   margin-bottom: 1rem;
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border-color) 72%);
   border-radius: 1.5rem;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 52%, var(--bg-elevated) 48%), var(--bg-main));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent-soft) 52%, var(--bg-elevated) 48%),
+    var(--bg-main)
+  );
   padding: 1rem;
   box-shadow: var(--shadow-sm);
 }
@@ -356,7 +358,10 @@ watch(() => [route.query.desktopPath, route.query.desktopTarget, route.query.dri
   padding: 0.52rem 0.9rem;
   font-size: 0.8rem;
   font-weight: 850;
-  transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition:
+    transform 0.12s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .pending-share-button:active {

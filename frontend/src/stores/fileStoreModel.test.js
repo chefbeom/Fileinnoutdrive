@@ -18,9 +18,7 @@ describe("fileStoreModel", () => {
       ownerName: "Kim",
       sharedWithMe: true,
       permission: "download",
-      recipients: [
-        { recipientName: "Lee", recipientEmail: "lee@example.com", permission: "write" },
-      ],
+      recipients: [{ recipientName: "Lee", recipientEmail: "lee@example.com", permission: "write" }],
       presignedUrlExpiresIn: 60,
     });
 
@@ -56,15 +54,40 @@ describe("fileStoreModel", () => {
   it("normalizes id/path values and compares drive queries", () => {
     expect(normalizeIdList(["1", 1, "2", "x", null])).toEqual([1, 2]);
     expect(normalizePathSegments("Root\\Folder / file.txt")).toEqual(["Root", "Folder", "file.txt"]);
-    expect(areDriveQueriesEqual(
-      { parentId: null, page: 0, size: 10, sortOption: "updatedAt-desc", searchQuery: "a", vaultMode: true, includeHidden: true, trashedOnly: false },
-      { parentId: null, page: "0", size: "10", sortOption: "updatedAt-desc", searchQuery: "a", vaultMode: true, includeHidden: true, trashedOnly: false },
-    )).toBe(true);
+    expect(
+      areDriveQueriesEqual(
+        {
+          parentId: null,
+          page: 0,
+          size: 10,
+          sortOption: "updatedAt-desc",
+          searchQuery: "a",
+          vaultMode: true,
+          includeHidden: true,
+          trashedOnly: false,
+        },
+        {
+          parentId: null,
+          page: "0",
+          size: "10",
+          sortOption: "updatedAt-desc",
+          searchQuery: "a",
+          vaultMode: true,
+          includeHidden: true,
+          trashedOnly: false,
+        }
+      )
+    ).toBe(true);
     expect(areDriveQueriesEqual({ page: 0, vaultMode: false }, { page: 0, vaultMode: true })).toBe(false);
     expect(areDriveQueriesEqual({ page: 0, includeHidden: false }, { page: 0, includeHidden: true })).toBe(false);
     expect(areDriveQueriesEqual({ page: 0 }, { page: 1 })).toBe(false);
     expect(areDriveQueriesEqual({ page: 0, searchScope: "current" }, { page: 0, searchScope: "root" })).toBe(false);
-    expect(areDriveQueriesEqual({ page: 0, searchScope: "root", searchRootFolderId: 1 }, { page: 0, searchScope: "root", searchRootFolderId: 2 })).toBe(false);
+    expect(
+      areDriveQueriesEqual(
+        { page: 0, searchScope: "root", searchRootFolderId: 1 },
+        { page: 0, searchScope: "root", searchRootFolderId: 2 }
+      )
+    ).toBe(false);
 
     const located = normalizeFileRecord({
       idx: 88,
@@ -102,10 +125,13 @@ describe("fileStoreModel", () => {
       assetUrlExpiresAt: Date.now() + 60_000,
     };
 
-    const [reused, changed] = reuseCachedAssetUrls([previous], [
-      { id: 10, fileSavePath: "objects/a", updatedAt: "2026-07-05T00:00:00Z", downloadUrl: "new-download" },
-      { id: 10, fileSavePath: "objects/b", updatedAt: "2026-07-05T00:00:00Z", downloadUrl: "new-object" },
-    ]);
+    const [reused, changed] = reuseCachedAssetUrls(
+      [previous],
+      [
+        { id: 10, fileSavePath: "objects/a", updatedAt: "2026-07-05T00:00:00Z", downloadUrl: "new-download" },
+        { id: 10, fileSavePath: "objects/b", updatedAt: "2026-07-05T00:00:00Z", downloadUrl: "new-object" },
+      ]
+    );
 
     expect(reused.downloadUrl).toBe("old-download");
     expect(reused.thumbnailUrl).toBe("old-thumbnail");

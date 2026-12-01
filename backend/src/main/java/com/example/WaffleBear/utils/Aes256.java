@@ -43,7 +43,7 @@ public class Aes256 {
 
             return Base64.getUrlEncoder().withoutPadding().encodeToString(nonceAndCiphertext);
         } catch (Exception exception) {
-            throw new RuntimeException("Encryption error", exception);
+            throw new IllegalStateException("Encryption error", exception);
         }
     }
 
@@ -61,7 +61,7 @@ public class Aes256 {
             cipher.init(Cipher.DECRYPT_MODE, keySpec(), new GCMParameterSpec(GCM_TAG_BITS, nonce));
             return cipher.doFinal(ciphertext);
         } catch (Exception exception) {
-            throw new RuntimeException("Decryption error", exception);
+            throw new IllegalStateException("Decryption error", exception);
         }
     }
 

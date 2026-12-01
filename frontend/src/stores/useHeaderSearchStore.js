@@ -50,11 +50,9 @@ const searchStates = reactive({});
 const normalizeScope = (scope) => String(scope || "files");
 
 const normalizeExtensions = (extensions = []) => {
-  return [...new Set(
-    extensions
-      .map((extension) => normalizeExtensionToken(extension))
-      .filter(Boolean),
-  )].sort((left, right) => left.localeCompare(right));
+  return [...new Set(extensions.map((extension) => normalizeExtensionToken(extension)).filter(Boolean))].sort(
+    (left, right) => left.localeCompare(right)
+  );
 };
 
 const normalizeRootFolders = (folders = []) => {

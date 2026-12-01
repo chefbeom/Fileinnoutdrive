@@ -81,15 +81,19 @@ describe("uploadState", () => {
   it("builds abort payloads for single and partitioned uploads", () => {
     expect(buildAbortPayload(null)).toEqual({ finalObjectKey: null, chunkObjectKeys: [] });
     expect(buildAbortPayload([{ objectKey: "final" }])).toEqual({ finalObjectKey: "final", chunkObjectKeys: [] });
-    expect(buildAbortPayload([
-      { finalObjectKey: "merged", objectKey: "chunk-a", partitioned: true },
-      { objectKey: "chunk-b" },
-      { objectKey: "" },
-    ])).toEqual({ finalObjectKey: "merged", chunkObjectKeys: ["chunk-a", "chunk-b"] });
-    expect(buildAbortPayload([
-      { finalObjectKey: "7/movie.mp4", objectKey: "7/movie.mp4", uploadId: "mp-1", partNumber: 1, partitioned: true },
-      { finalObjectKey: "7/movie.mp4", objectKey: "7/movie.mp4", uploadId: "mp-1", partNumber: 2, partitioned: true },
-    ])).toEqual({ finalObjectKey: "7/movie.mp4", uploadId: "mp-1", chunkObjectKeys: [] });
+    expect(
+      buildAbortPayload([
+        { finalObjectKey: "merged", objectKey: "chunk-a", partitioned: true },
+        { objectKey: "chunk-b" },
+        { objectKey: "" },
+      ])
+    ).toEqual({ finalObjectKey: "merged", chunkObjectKeys: ["chunk-a", "chunk-b"] });
+    expect(
+      buildAbortPayload([
+        { finalObjectKey: "7/movie.mp4", objectKey: "7/movie.mp4", uploadId: "mp-1", partNumber: 1, partitioned: true },
+        { finalObjectKey: "7/movie.mp4", objectKey: "7/movie.mp4", uploadId: "mp-1", partNumber: 2, partitioned: true },
+      ])
+    ).toEqual({ finalObjectKey: "7/movie.mp4", uploadId: "mp-1", chunkObjectKeys: [] });
   });
 
   it("groups presigned upload metadata into upload jobs", () => {
@@ -125,10 +129,12 @@ describe("uploadState", () => {
     expect(getExpectedUploadCount(tailMergedFile, {})).toBe(2);
 
     const item = createUploadItem(file, () => "item");
-    expect(() => buildUploadJobs([file], [{ objectKey: "only-one" }], [item]))
-      .toThrow("업로드 메타 개수가 올바르지 않습니다");
-    expect(() => buildUploadJobs([], [{ objectKey: "extra" }], []))
-      .toThrow("업로드 메타 개수와 선택한 파일 수가 일치하지 않습니다");
+    expect(() => buildUploadJobs([file], [{ objectKey: "only-one" }], [item])).toThrow(
+      "업로드 메타 개수가 올바르지 않습니다"
+    );
+    expect(() => buildUploadJobs([], [{ objectKey: "extra" }], [])).toThrow(
+      "업로드 메타 개수와 선택한 파일 수가 일치하지 않습니다"
+    );
   });
 
   it("formats upload progress time and transfer speed", () => {
@@ -176,14 +182,26 @@ describe("uploadState", () => {
     expect(getUploadPanelTitle({ completedUploadCount: 3, failedUploadCount: 1 })).toBe("3개 완료, 1개 실패");
     expect(getUploadPanelTitle({ canceledUploadCount: 1 })).toBe("업로드가 취소됨");
 
-    expect(getUploadPanelSubtitle({ activeUploadCount: 1, completedUploadCount: 2, totalUploadCount: 5 })).toBe("2/5 완료");
+    expect(getUploadPanelSubtitle({ activeUploadCount: 1, completedUploadCount: 2, totalUploadCount: 5 })).toBe(
+      "2/5 완료"
+    );
     expect(getUploadPanelSubtitle({ failedUploadCount: 1 })).toBe("실패한 파일을 확인해 주세요.");
     expect(getUploadPanelSubtitle({ completedUploadCount: 2 })).toBe("모든 업로드가 완료되었습니다.");
 
-    expect(getUploadPanelEtaText({ activeUploadCount: 0, failedUploadCount: 1 })).toBe("업로드가 중단되었거나 일부 파일이 실패했습니다.");
+    expect(getUploadPanelEtaText({ activeUploadCount: 0, failedUploadCount: 1 })).toBe(
+      "업로드가 중단되었거나 일부 파일이 실패했습니다."
+    );
     expect(getUploadPanelEtaText({ activeUploadCount: 1, mergingUploadCount: 1 })).toBe("파일 전송을 마무리하는 중...");
-    expect(getUploadPanelEtaText({ activeUploadCount: 1, overallTransferSpeedText: "2.00 MB/s" })).toBe("2.00 MB/s 전송 중");
-    expect(getUploadPanelEtaText({ activeUploadCount: 1, overallEstimatedSeconds: 90, overallTransferSpeedText: "1.50 MB/s" })).toBe("2분 남음 · 1.50 MB/s");
+    expect(getUploadPanelEtaText({ activeUploadCount: 1, overallTransferSpeedText: "2.00 MB/s" })).toBe(
+      "2.00 MB/s 전송 중"
+    );
+    expect(
+      getUploadPanelEtaText({
+        activeUploadCount: 1,
+        overallEstimatedSeconds: 90,
+        overallTransferSpeedText: "1.50 MB/s",
+      })
+    ).toBe("2분 남음 · 1.50 MB/s");
   });
 
   it("resolves safe upload formats with bin fallback for extensionless or unusual extensions", () => {
@@ -216,9 +234,11 @@ describe("uploadState", () => {
     expect(validateUploadFile({ name: ".", size: 10 }).valid).toBe(false);
     expect(validateUploadFile({ name: "bad/name.mp4", size: 10 }).valid).toBe(false);
     expect(validateUploadFile({ name: "ok.mp4", size: 10, webkitRelativePath: "../secret/ok.mp4" }).valid).toBe(false);
-    expect(validateUploadFile({ name: "ok.mp4", size: 10, webkitRelativePath: `${"폴".repeat(256)}/ok.mp4` }).valid).toBe(false);
     expect(
-      validateUploadFile({ name: "huge.mp4", size: 5000 }, { maxUploadFileBytes: 1024, formattedMaxSize: "1 KB" }),
+      validateUploadFile({ name: "ok.mp4", size: 10, webkitRelativePath: `${"폴".repeat(256)}/ok.mp4` }).valid
+    ).toBe(false);
+    expect(
+      validateUploadFile({ name: "huge.mp4", size: 5000 }, { maxUploadFileBytes: 1024, formattedMaxSize: "1 KB" })
     ).toEqual({
       valid: false,
       reason: "최대 업로드 크기(1 KB)를 초과합니다.",

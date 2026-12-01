@@ -19,9 +19,7 @@
               <h3 class="text-sm font-bold text-[var(--text-main)] truncate">
                 {{ modal.title }}
               </h3>
-              <p class="text-[11px] text-[var(--text-muted)] truncate">
-                숫자 4자리 PIN 인증
-              </p>
+              <p class="text-[11px] text-[var(--text-muted)] truncate">숫자 4자리 PIN 인증</p>
             </div>
           </div>
           <button
@@ -39,9 +37,7 @@
           </p>
 
           <div v-if="isChangeMode">
-            <label class="block text-xs font-semibold text-[var(--text-main)] mb-1.5">
-              현재 PIN (4자리)
-            </label>
+            <label class="block text-xs font-semibold text-[var(--text-main)] mb-1.5"> 현재 PIN (4자리) </label>
             <input
               ref="currentPinInputRef"
               v-model="currentPin"
@@ -75,9 +71,7 @@
           </div>
 
           <div v-if="needsConfirm">
-            <label class="block text-xs font-semibold text-[var(--text-main)] mb-1.5">
-              PIN 번호 확인 (4자리)
-            </label>
+            <label class="block text-xs font-semibold text-[var(--text-main)] mb-1.5"> PIN 번호 확인 (4자리) </label>
             <input
               v-model="confirmPin"
               :type="showPins ? 'text' : 'password'"
@@ -144,10 +138,11 @@ const pinInputRef = ref(null);
 const currentPinInputRef = ref(null);
 
 const isChangeMode = computed(() => modal.value.mode === "vault-change");
-const needsConfirm = computed(() =>
-  modal.value.mode === "vault-register" ||
-  modal.value.mode === "folder-register" ||
-  modal.value.mode === "vault-change",
+const needsConfirm = computed(
+  () =>
+    modal.value.mode === "vault-register" ||
+    modal.value.mode === "folder-register" ||
+    modal.value.mode === "vault-change"
 );
 const pinFieldLabel = computed(() => {
   if (modal.value.mode === "vault-change") return "새 PIN (4자리)";
@@ -166,7 +161,10 @@ const submitLabel = computed(() => {
   return "확인";
 });
 
-const sanitizePin = (value) => String(value || "").replace(/\D/g, "").slice(0, 4);
+const sanitizePin = (value) =>
+  String(value || "")
+    .replace(/\D/g, "")
+    .slice(0, 4);
 
 const resetFields = () => {
   currentPin.value = "";
@@ -186,7 +184,7 @@ watch(
     } else {
       pinInputRef.value?.focus();
     }
-  },
+  }
 );
 
 const handleSubmit = async () => {

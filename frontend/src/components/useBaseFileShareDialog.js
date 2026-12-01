@@ -21,8 +21,7 @@ const normalizeShareTargets = (value) => {
 
 const buildShareOverviewUsers = (overview) => {
   const directRelationships = overview?.uncategorizedRelationships || [];
-  const groupedRelationships = (overview?.groupDetails || [])
-    .flatMap((group) => group.relationships || []);
+  const groupedRelationships = (overview?.groupDetails || []).flatMap((group) => group.relationships || []);
   const relationshipMap = new Map();
 
   [...directRelationships, ...groupedRelationships].forEach((relationship) => {
@@ -55,11 +54,12 @@ export function useBaseFileShareDialog({ fileStore, canCreateShares, selectedOwn
 
   const shareOverviewGroups = computed(() => shareGroupOverview.value?.groups || []);
   const shareOverviewUsers = computed(() => buildShareOverviewUsers(shareGroupOverview.value));
-  const buildSharePolicyOptions = () => buildBaseSharePolicyOptions({
-    expiresAt: shareExpiresAt.value,
-    downloadLimit: shareDownloadLimit.value,
-    sharePassword: sharePassword.value,
-  });
+  const buildSharePolicyOptions = () =>
+    buildBaseSharePolicyOptions({
+      expiresAt: shareExpiresAt.value,
+      downloadLimit: shareDownloadLimit.value,
+      sharePassword: sharePassword.value,
+    });
 
   const resetShareForm = () => {
     shareEmail.value = "";
@@ -87,7 +87,7 @@ export function useBaseFileShareDialog({ fileStore, canCreateShares, selectedOwn
             ...item,
             fileOriginName: item?.fileOriginName || file?.name || file?.fileOriginName || "",
           }));
-        }),
+        })
       );
       shareInfo.value = aggregateBaseShareInfoEntries(shareResponses.flat());
     } catch (error) {
@@ -112,10 +112,13 @@ export function useBaseFileShareDialog({ fileStore, canCreateShares, selectedOwn
 
   const openShareDialog = async (files = unref(selectedOwnedShareableFiles)) => {
     const canShare = Boolean(unref(canCreateShares));
-    const nextTargets = normalizeShareTargets(files)
-      .filter((file) => !file?.sharedWithMe && !file?.lockedFile && !file?.isTrash && (canShare || file?.sharedFile));
+    const nextTargets = normalizeShareTargets(files).filter(
+      (file) => !file?.sharedWithMe && !file?.lockedFile && !file?.isTrash && (canShare || file?.sharedFile)
+    );
     if (!nextTargets.length) {
-      window.alert(canShare ? "공유할 수 있는 항목을 선택해 주세요." : "현재 멤버십에서는 새 공유를 추가할 수 없습니다.");
+      window.alert(
+        canShare ? "공유할 수 있는 항목을 선택해 주세요." : "현재 멤버십에서는 새 공유를 추가할 수 없습니다."
+      );
       return;
     }
     shareTargets.value = nextTargets;
@@ -182,7 +185,10 @@ export function useBaseFileShareDialog({ fileStore, canCreateShares, selectedOwn
     isSharing.value = true;
     shareError.value = "";
     try {
-      await fileStore.cancelSharedFiles(shareTargets.value.map((file) => file.id), normalizedEmail);
+      await fileStore.cancelSharedFiles(
+        shareTargets.value.map((file) => file.id),
+        normalizedEmail
+      );
       shareCancelEmail.value = "";
       await loadShareInfo();
     } catch (error) {

@@ -56,8 +56,8 @@
           </option>
         </select>
         <p class="upload-dropdown__hint">
-          현재 플랜 기준 한 번에 최대 {{ maxUploadCount }}개 파일과
-          {{ formatBytes(maxUploadFileBytes) }}까지 업로드할 수 있습니다.
+          현재 플랜 기준 한 번에 최대 {{ maxUploadCount }}개 파일과 {{ formatBytes(maxUploadFileBytes) }}까지 업로드할
+          수 있습니다.
         </p>
       </div>
     </div>
@@ -213,32 +213,22 @@ const exitDialogTitleId = `upload-exit-title-${Math.random().toString(36).slice(
 
 const maxUploadCount = computed(() => Number(fileStore.planCapabilities?.maxUploadCount || 30));
 const maxUploadFileBytes = computed(() =>
-  Number(fileStore.planCapabilities?.maxUploadFileBytes || 5 * 1024 * 1024 * 1024),
+  Number(fileStore.planCapabilities?.maxUploadFileBytes || 5 * 1024 * 1024 * 1024)
 );
-const activeCount = computed(() =>
-  uploadItems.value.filter((item) => transientStatuses.has(item.status)).length,
-);
-const completedCount = computed(() =>
-  uploadItems.value.filter((item) => item.status === "completed").length,
-);
-const failedCount = computed(() =>
-  uploadItems.value.filter((item) => item.status === "failed").length,
-);
-const canceledCount = computed(() =>
-  uploadItems.value.filter((item) => item.status === "canceled").length,
-);
-const canCancel = computed(() =>
-  uploadItems.value.some((item) => transientStatuses.has(item.status)),
-);
+const activeCount = computed(() => uploadItems.value.filter((item) => transientStatuses.has(item.status)).length);
+const completedCount = computed(() => uploadItems.value.filter((item) => item.status === "completed").length);
+const failedCount = computed(() => uploadItems.value.filter((item) => item.status === "failed").length);
+const canceledCount = computed(() => uploadItems.value.filter((item) => item.status === "canceled").length);
+const canCancel = computed(() => uploadItems.value.some((item) => transientStatuses.has(item.status)));
 const canClearDismissed = computed(() =>
-  uploadItems.value.some((item) => ["completed", "failed", "canceled"].includes(item.status)),
+  uploadItems.value.some((item) => ["completed", "failed", "canceled"].includes(item.status))
 );
 const totalUploadBytes = computed(() =>
-  uploadItems.value.reduce((total, item) => total + Math.max(0, Number(item.fileSize || 0)), 0),
+  uploadItems.value.reduce((total, item) => total + Math.max(0, Number(item.fileSize || 0)), 0)
 );
 
 const totalUploadedBytes = computed(() =>
-  uploadItems.value.reduce((total, item) => total + Math.max(0, Number(item.uploadedBytes || 0)), 0),
+  uploadItems.value.reduce((total, item) => total + Math.max(0, Number(item.uploadedBytes || 0)), 0)
 );
 
 const totalUploadCount = computed(() => uploadItems.value.length);
@@ -261,7 +251,7 @@ const totalProgressPercent = computed(() => {
 const totalUploadSpeedBytesPerSecond = computed(() =>
   uploadItems.value
     .filter((item) => item.status === "uploading")
-    .reduce((total, item) => total + Math.max(0, Number(item.speedBytesPerSecond || 0)), 0),
+    .reduce((total, item) => total + Math.max(0, Number(item.speedBytesPerSecond || 0)), 0)
 );
 
 const sessionSpeedBytesPerSecond = ref(0);
@@ -293,9 +283,10 @@ function recordSessionThroughputSample() {
 
     if (deltaMs >= 200 && deltaBytes > 0) {
       const calculatedSpeed = (deltaBytes / deltaMs) * 1000;
-      sessionSpeedBytesPerSecond.value = sessionSpeedBytesPerSecond.value > 0
-        ? (sessionSpeedBytesPerSecond.value * 0.35) + (calculatedSpeed * 0.65)
-        : calculatedSpeed;
+      sessionSpeedBytesPerSecond.value =
+        sessionSpeedBytesPerSecond.value > 0
+          ? sessionSpeedBytesPerSecond.value * 0.35 + calculatedSpeed * 0.65
+          : calculatedSpeed;
     } else if (deltaMs >= 1200 && deltaBytes === 0) {
       sessionSpeedBytesPerSecond.value = Math.max(0, sessionSpeedBytesPerSecond.value * 0.5);
     }
@@ -307,9 +298,7 @@ watch(
   (isActive) => {
     if (isActive) {
       if (!speedIntervalId) {
-        sessionSpeedSamples = [
-          { time: Date.now(), bytes: totalUploadedBytes.value },
-        ];
+        sessionSpeedSamples = [{ time: Date.now(), bytes: totalUploadedBytes.value }];
         speedIntervalId = setInterval(recordSessionThroughputSample, 250);
       }
     } else {
@@ -321,7 +310,7 @@ watch(
       sessionSpeedSamples = [];
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 const displayUploadSpeedBytesPerSecond = computed(() => {
@@ -332,18 +321,12 @@ const displayUploadSpeedBytesPerSecond = computed(() => {
 });
 const showFloatingPanel = computed(() => uploadItems.value.length > 0 && !isPanelHidden.value);
 const panelItems = computed(() => [...uploadItems.value].reverse());
-const hasBlockingUploads = computed(() =>
-  uploadItems.value.some((item) => transientStatuses.has(item.status)),
-);
+const hasBlockingUploads = computed(() => uploadItems.value.some((item) => transientStatuses.has(item.status)));
 const exitDialogTitle = computed(() =>
-  exitDialogMode.value === "refresh"
-    ? "페이지를 새로고침 하시겠습니까?"
-    : "페이지에서 나가시겠습니까?",
+  exitDialogMode.value === "refresh" ? "페이지를 새로고침 하시겠습니까?" : "페이지에서 나가시겠습니까?"
 );
 const exitDialogDescription = computed(() => "작업중인 내역이 종료됩니다.");
-const exitDialogActionLabel = computed(() =>
-  exitDialogMode.value === "refresh" ? "새로고침" : "나가기",
-);
+const exitDialogActionLabel = computed(() => (exitDialogMode.value === "refresh" ? "새로고침" : "나가기"));
 
 const panelTitle = computed(() => {
   if (activeCount.value > 0) {
@@ -380,11 +363,10 @@ const panelSubtitle = computed(() => {
   return "";
 });
 
-const isAllActiveMerging = computed(() =>
-  activeCount.value > 0 &&
-  uploadItems.value
-    .filter((item) => transientStatuses.has(item.status))
-    .every((item) => item.status === "merging"),
+const isAllActiveMerging = computed(
+  () =>
+    activeCount.value > 0 &&
+    uploadItems.value.filter((item) => transientStatuses.has(item.status)).every((item) => item.status === "merging")
 );
 
 const panelSubtitleDisplay = computed(() => {
@@ -418,7 +400,7 @@ watch(
       isPanelCollapsed.value = false;
       isPanelHidden.value = false;
     }
-  },
+  }
 );
 
 function readSavedConcurrency() {
@@ -551,18 +533,18 @@ async function uploadChunkToUrl(blob, uploadMeta, contentType, options = {}) {
       const isVaultStream = uploadMeta?.vaultStreaming === true;
       const response = isVaultStream
         ? await uploadVaultPart(blob, uploadMeta, {
-          signal: options.signal,
-          onProgress: options.onProgress,
-        })
+            signal: options.signal,
+            onProgress: options.onProgress,
+          })
         : await axios.put(uploadMeta.presignedUploadUrl, blob, {
-          signal: options.signal,
-          headers: {
-            "Content-Type": contentType || "application/octet-stream",
-          },
-          onUploadProgress: (event) => {
-            options.onProgress?.(event?.loaded ?? 0);
-          },
-        });
+            signal: options.signal,
+            headers: {
+              "Content-Type": contentType || "application/octet-stream",
+            },
+            onUploadProgress: (event) => {
+              options.onProgress?.(event?.loaded ?? 0);
+            },
+          });
       return {
         eTag:
           response?.data?.eTag ||
@@ -597,8 +579,7 @@ async function abortUploadedFile(uploadMetas) {
 
   try {
     await abortUpload(payload);
-  } catch {
-  }
+  } catch {}
 }
 
 async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 1) {
@@ -619,15 +600,15 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
 
   const notifyProgress = (isMerging = false) => {
     const currentLoaded = chunkLoadedBytes.reduce((sum, b) => sum + b, 0);
-    const progress = totalFileSize > 0
-      ? Math.min(99, Math.round((currentLoaded / totalFileSize) * 100))
-      : 0;
+    const progress = totalFileSize > 0 ? Math.min(99, Math.round((currentLoaded / totalFileSize) * 100)) : 0;
     updateItemProgress(
       itemId,
       currentLoaded,
       isMerging
         ? defaultStatusText("merging")
-        : (isVaultStreaming ? `암호화 업로드 중 (${progress}%)` : `업로드 중 (${progress}%)`),
+        : isVaultStreaming
+          ? `암호화 업로드 중 (${progress}%)`
+          : `업로드 중 (${progress}%)`
     );
   };
 
@@ -645,10 +626,7 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
       nextChunkIndex += 1;
 
       const start = chunkIndex * CHUNK_SIZE_BYTES;
-      const end =
-        chunkIndex === chunkCount - 1
-          ? totalFileSize
-          : Math.min(start + CHUNK_SIZE_BYTES, totalFileSize);
+      const end = chunkIndex === chunkCount - 1 ? totalFileSize : Math.min(start + CHUNK_SIZE_BYTES, totalFileSize);
       const chunkBlob = file.slice(start, end, file.type || "application/octet-stream");
       const chunkSize = Number(chunkBlob.size || 0);
       const controller = new AbortController();
@@ -665,9 +643,7 @@ async function uploadFileByChunks(file, uploadMetas, itemId, chunkConcurrency = 
         });
         completedParts[chunkIndex] = {
           partNumber: Number(
-            uploadMetas[chunkIndex]?.partNumber ||
-            uploadMetas[chunkIndex]?.partitionIndex ||
-            (chunkIndex + 1),
+            uploadMetas[chunkIndex]?.partNumber || uploadMetas[chunkIndex]?.partitionIndex || chunkIndex + 1
           ),
           eTag: partResult?.eTag || "",
         };
@@ -701,14 +677,12 @@ async function completeUploadedFile(
   itemId,
   parentId,
   vaultMode = false,
-  completedParts = [],
+  completedParts = []
 ) {
   const firstMeta = uploadMetas?.[0];
   const finalObjectKey = firstMeta?.finalObjectKey || firstMeta?.objectKey;
   const uploadId = firstMeta?.uploadId || "";
-  const chunkObjectKeys = (!uploadId && partitioned)
-    ? uploadMetas.map((meta) => meta?.objectKey).filter(Boolean)
-    : [];
+  const chunkObjectKeys = !uploadId && partitioned ? uploadMetas.map((meta) => meta?.objectKey).filter(Boolean) : [];
 
   if (!finalObjectKey) {
     throw new Error(`"${file?.name || "파일"}" 완료 정보를 찾을 수 없습니다.`);
@@ -716,9 +690,10 @@ async function completeUploadedFile(
 
   setItemState(itemId, {
     status: "merging",
-    statusText: (vaultMode && firstMeta?.vaultStreaming !== true)
-      ? "암호화하여 안전하게 저장하는 중..."
-      : defaultStatusText("merging"),
+    statusText:
+      vaultMode && firstMeta?.vaultStreaming !== true
+        ? "암호화하여 안전하게 저장하는 중..."
+        : defaultStatusText("merging"),
     progress: 99,
     uploadedBytes: Number(file?.size || 0),
   });
@@ -760,9 +735,8 @@ async function runJobs(jobs, parentId, vaultMode = false) {
   let nextJobIndex = 0;
   const configuredConcurrency = normalizeUploadConcurrency(uploadConcurrency.value);
   const workerCount = Math.min(configuredConcurrency, jobs.length);
-  const chunkConcurrency = jobs.length === 1
-    ? configuredConcurrency
-    : Math.max(1, Math.floor(configuredConcurrency / workerCount));
+  const chunkConcurrency =
+    jobs.length === 1 ? configuredConcurrency : Math.max(1, Math.floor(configuredConcurrency / workerCount));
 
   const worker = async () => {
     while (!isCancelRequested.value) {
@@ -784,7 +758,7 @@ async function runJobs(jobs, parentId, vaultMode = false) {
           job.itemId,
           parentId,
           vaultMode,
-          completedParts,
+          completedParts
         );
         successList.push(job.file.name);
       } catch (error) {
@@ -872,8 +846,7 @@ function abortUploadsKeepalive() {
         keepalive: true,
         credentials: "include",
       }).catch(() => {});
-    } catch {
-    }
+    } catch {}
   });
 }
 
@@ -1236,7 +1209,7 @@ function openCreateSharedFolderModal() {
         page: "create-space",
         targetParentId: fileStore.currentFolderId ?? null,
       },
-    }),
+    })
   );
 }
 

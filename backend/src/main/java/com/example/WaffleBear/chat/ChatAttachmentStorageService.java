@@ -51,7 +51,7 @@ public class ChatAttachmentStorageService {
 
             minioClient.putObject(
                     PutObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .stream(file.getInputStream(), file.getSize(), -1)
                             .contentType(storedContentType)
@@ -60,7 +60,7 @@ public class ChatAttachmentStorageService {
 
             GetPresignedObjectUrlArgs.Builder urlArgs = GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .expiry(DOWNLOAD_URL_EXPIRY_SECONDS);
             if (!isImage) {
@@ -77,7 +77,7 @@ public class ChatAttachmentStorageService {
 
             return minioPresignedUrlService.getPresignedObjectUrl(urlArgs.build());
         } catch (Exception e) {
-            throw new RuntimeException("파일 업로드 실패: " + e.getMessage());
+            throw new IllegalStateException("파일 업로드 실패: " + e.getMessage(), e);
         }
     }
 

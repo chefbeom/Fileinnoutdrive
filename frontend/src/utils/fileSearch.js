@@ -5,7 +5,9 @@ export const SEARCH_SCOPE_OPTIONS = [
 ];
 
 export const normalizeSearchScope = (value) => {
-  const normalized = String(value || "").trim().toLowerCase();
+  const normalized = String(value || "")
+    .trim()
+    .toLowerCase();
   if (normalized === "subtree" || normalized === "sub" || normalized === "recursive") {
     return "subtree";
   }
@@ -16,7 +18,9 @@ export const normalizeSearchScope = (value) => {
 };
 
 export const normalizeExtensionToken = (rawToken) => {
-  let normalized = String(rawToken || "").trim().toLowerCase();
+  let normalized = String(rawToken || "")
+    .trim()
+    .toLowerCase();
   while (normalized.length > 0 && (normalized.startsWith("*") || normalized.startsWith("."))) {
     normalized = normalized.slice(1).trim();
   }
@@ -58,7 +62,9 @@ export const formatExtensionFilterValue = (rawFilter) => {
 };
 
 export const parseSearchQueryTokens = (rawQuery) => {
-  const normalized = String(rawQuery || "").trim().toLowerCase();
+  const normalized = String(rawQuery || "")
+    .trim()
+    .toLowerCase();
   if (!normalized) {
     return {
       textTerm: "",
@@ -104,7 +110,9 @@ export const matchesFileExtensionTokens = ({ name = "", extension = "", isFolder
     return false;
   }
   const extLower = normalizeExtensionToken(extension);
-  const nameLower = String(name || "").trim().toLowerCase();
+  const nameLower = String(name || "")
+    .trim()
+    .toLowerCase();
   return tokens.some((token) => extLower === token || (nameLower && nameLower.endsWith(`.${token}`)));
 };
 
@@ -137,10 +145,7 @@ export const matchesSearchItem = ({
     return false;
   }
 
-  if (
-    filterTokens.length > 0 &&
-    !matchesFileExtensionTokens({ name, extension, isFolder }, filterTokens)
-  ) {
+  if (filterTokens.length > 0 && !matchesFileExtensionTokens({ name, extension, isFolder }, filterTokens)) {
     return false;
   }
 
@@ -160,7 +165,7 @@ export const describeSearchScopeLabel = ({
   if (normalizedScope === "root") {
     if (searchRootFolderId != null) {
       const matched = (rootFolders || []).find(
-        (folder) => String(folder?.id ?? folder?.idx) === String(searchRootFolderId),
+        (folder) => String(folder?.id ?? folder?.idx) === String(searchRootFolderId)
       );
       return matched?.name ? `루트 (${matched.name})` : "루트 (선택 폴더)";
     }

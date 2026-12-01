@@ -1,7 +1,7 @@
 package com.example.WaffleBear.config;
 
-import com.example.WaffleBear.config.Filter.JwtFilter;
-import com.example.WaffleBear.config.Filter.LoginFilter;
+import com.example.WaffleBear.config.filter.JwtFilter;
+import com.example.WaffleBear.config.filter.LoginFilter;
 import com.example.WaffleBear.config.oauth2.OAuth2AuthenticationSuccessHandler;
 import com.example.WaffleBear.config.oauth2.OAuth2AuthorizationRequestRepository;
 import com.example.WaffleBear.user.service.OAuth2UserService;

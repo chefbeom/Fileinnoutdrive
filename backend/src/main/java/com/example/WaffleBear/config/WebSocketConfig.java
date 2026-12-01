@@ -17,6 +17,7 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -95,7 +96,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             token = accessor.getFirstNativeHeader("Authorization");
         }
         if (token == null || token.isBlank()) {
-            throw new RuntimeException("Missing websocket access token");
+            throw new AccessDeniedException("Missing websocket access token");
         }
         if (token.startsWith("Bearer ")) {
             token = token.substring("Bearer ".length());
@@ -129,14 +130,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                     List.of(new SimpleGrantedAuthority(role))
             );
         } catch (Exception exception) {
-            throw new RuntimeException("Invalid websocket access token");
+            throw new AccessDeniedException("Invalid websocket access token", exception);
         }
     }
 
     private void authorizeSubscription(StompHeaderAccessor accessor) {
         String destination = accessor.getDestination();
         if (destination == null || destination.isBlank()) {
-            throw new RuntimeException("Missing subscription destination");
+            throw new IllegalArgumentException("Missing subscription destination");
         }
         Authentication auth = (Authentication) accessor.getUser();
         AuthUserDetails user = requireUser(auth);
@@ -144,7 +145,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         if (destination.startsWith("/sub/chat/room/")) {
             Long roomId = parseDestinationTargetId(destination, "/sub/chat/room/");
             if (!chatRoomService.isMember(roomId, user.getIdx())) {
-                throw new RuntimeException("No chat room access");
+                throw new AccessDeniedException("No chat room access");
             }
             return;
         }
@@ -156,18 +157,18 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         if (destination.startsWith("/sub/game/rps/room/")) {
             String roomCode = destination.substring("/sub/game/rps/room/".length()).trim();
             if (!roomCode.matches("^[A-Za-z0-9_-]+$")) {
-                throw new RuntimeException("Invalid subscription target id");
+                throw new IllegalArgumentException("Invalid subscription target id");
             }
             return;
         }
 
-        throw new RuntimeException("Unsupported subscription destination");
+        throw new IllegalArgumentException("Unsupported subscription destination");
     }
 
     private Long parseDestinationTargetId(String destination, String prefix) {
         String rawId = destination.substring(prefix.length()).trim();
         if (!rawId.matches("^[0-9]+$")) {
-            throw new RuntimeException("Invalid subscription target id");
+            throw new IllegalArgumentException("Invalid subscription target id");
         }
         return Long.parseLong(rawId);
     }
@@ -183,7 +184,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         if (auth != null && auth.getPrincipal() instanceof AuthUserDetails user) {
             return user;
         }
-        throw new RuntimeException("Unauthenticated websocket user");
+        throw new AccessDeniedException("Unauthenticated websocket user");
     }
 
     private UserAccountStatus resolveStatus(User user) {

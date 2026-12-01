@@ -20,9 +20,7 @@ const secretFolderStore = useSecretFolderStore();
 const isUnlockPrompting = ref(false);
 const wasVaultReadyOnMount = ref(false);
 
-const isVaultReady = computed(() =>
-  Boolean(secretFolderStore.vaultMode && secretFolderStore.vaultUnlocked),
-);
+const isVaultReady = computed(() => Boolean(secretFolderStore.vaultMode && secretFolderStore.vaultUnlocked));
 
 const spaceTitle = computed(() => {
   if (props.mode === "favorites") return "비밀 즐겨찾기";
@@ -69,7 +67,7 @@ watch(
       router.replace({ name: "home" }).catch(() => {});
     }
   },
-  { flush: "post" },
+  { flush: "post" }
 );
 
 onMounted(async () => {
@@ -89,13 +87,17 @@ onMounted(async () => {
         class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/85 px-4 py-3 text-xs text-amber-950 shadow-sm dark:border-amber-500/35 dark:bg-amber-950/35 dark:text-amber-100"
       >
         <div class="flex min-w-0 items-center gap-2.5">
-          <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
+          <span
+            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300"
+          >
             <i class="fa-solid fa-shield-halved"></i>
           </span>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
               <strong class="text-xs font-black">{{ spaceTitle }} · 자체 비밀 공간</strong>
-              <span class="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-200">
+              <span
+                class="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:text-amber-200"
+              >
                 PIN 잠금 보호
               </span>
             </div>
@@ -191,9 +193,7 @@ onMounted(async () => {
       <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
         <i class="fa-solid fa-vault text-2xl"></i>
       </div>
-      <h2 class="mt-4 text-lg font-black text-[var(--text-main)]">
-        {{ spaceTitle }} 잠금 상태
-      </h2>
+      <h2 class="mt-4 text-lg font-black text-[var(--text-main)]">{{ spaceTitle }} 잠금 상태</h2>
       <p class="mt-1.5 text-xs text-[var(--text-muted)]">
         {{
           mode === "photos"

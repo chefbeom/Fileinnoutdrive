@@ -26,11 +26,12 @@ vi.mock("vue-router", () => ({
 }));
 
 vi.mock("@/stores/useAuthStore.js", () => ({
-  useAuthStore: () => reactive({
-    user: null,
-    ensureSession: vi.fn().mockResolvedValue(undefined),
-    logout: vi.fn(),
-  }),
+  useAuthStore: () =>
+    reactive({
+      user: null,
+      ensureSession: vi.fn().mockResolvedValue(undefined),
+      logout: vi.fn(),
+    }),
 }));
 
 vi.mock("@/stores/useFileStore.js", () => ({
@@ -42,19 +43,20 @@ vi.mock("@/stores/useSecretFolderStore.js", () => ({
 }));
 
 vi.mock("@/stores/useUiLayoutStore.js", () => ({
-  useUiLayoutStore: () => reactive({
-    layout: {
-      showHeaderSearchBar: true,
-      headerSearchCompact: false,
-      headerActionVisibility: {},
-      headerActionOrder: [],
-      headerNavPosition: "after-search",
-      headerNavStyle: "pills",
-      headerNavAlign: "left",
-    },
-    headerNavItems: [],
-    hydrateForCurrentUser: vi.fn().mockResolvedValue(undefined),
-  }),
+  useUiLayoutStore: () =>
+    reactive({
+      layout: {
+        showHeaderSearchBar: true,
+        headerSearchCompact: false,
+        headerActionVisibility: {},
+        headerActionOrder: [],
+        headerNavPosition: "after-search",
+        headerNavStyle: "pills",
+        headerNavAlign: "left",
+      },
+      headerNavItems: [],
+      hydrateForCurrentUser: vi.fn().mockResolvedValue(undefined),
+    }),
 }));
 
 vi.mock("@/api/featerApi.js", () => ({

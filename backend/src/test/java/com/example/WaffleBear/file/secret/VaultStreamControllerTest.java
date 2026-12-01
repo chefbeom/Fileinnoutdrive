@@ -91,7 +91,7 @@ class VaultStreamControllerTest {
         secretTokenService = new SecretTokenService("test-jwt-secret-key-at-least-32-characters-long");
         keyManagementService = new VaultKeyManagementService("test-vault-master-key", "", 1);
         MinioProperties minioProperties = new MinioProperties();
-        minioProperties.setBucket_cloud("fileinnout-test");
+        minioProperties.setBucketCloud("fileinnout-test");
 
         VaultFileCryptoService vaultFileCryptoService = new VaultFileCryptoService(
                 minioClient,

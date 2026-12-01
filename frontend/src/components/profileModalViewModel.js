@@ -188,22 +188,16 @@ export function validateProfileImageFile(file = null) {
 }
 
 export function buildProfileImageFeedback(preparedFile, originalFile) {
-  return preparedFile === originalFile
-    ? "프로필 이미지를 적용했습니다."
-    : "프로필 이미지를 축소해 적용했습니다.";
+  return preparedFile === originalFile ? "프로필 이미지를 적용했습니다." : "프로필 이미지를 축소해 적용했습니다.";
 }
 
 export function getProfileErrorMessage(error, fallbackMessage) {
-  return (
-    error?.response?.data?.message ||
-    error?.message ||
-    fallbackMessage
-  );
+  return error?.response?.data?.message || error?.message || fallbackMessage;
 }
 
 export function validateAccountWithdrawalInput(
   profileForm = {},
-  { password = "", confirmationText = "", agreed = false } = {},
+  { password = "", confirmationText = "", agreed = false } = {}
 ) {
   if (profileForm.withdrawAllowed === false) {
     return {
@@ -222,10 +216,8 @@ export function validateAccountWithdrawalInput(
   if (profileForm.socialAccount) {
     const normalizedText = String(confirmationText || "").trim();
     const normalizedEmail = String(profileForm.email || "").trim();
-    const matchesPhrase =
-      normalizedText === WITHDRAW_CONFIRMATION_PHRASE || normalizedText === "회원 탈퇴";
-    const matchesEmail =
-      Boolean(normalizedEmail) && normalizedText.toLowerCase() === normalizedEmail.toLowerCase();
+    const matchesPhrase = normalizedText === WITHDRAW_CONFIRMATION_PHRASE || normalizedText === "회원 탈퇴";
+    const matchesEmail = Boolean(normalizedEmail) && normalizedText.toLowerCase() === normalizedEmail.toLowerCase();
 
     if (!matchesPhrase && !matchesEmail) {
       return {
@@ -247,10 +239,7 @@ export function validateAccountWithdrawalInput(
   return { valid: true, message: "" };
 }
 
-export function buildAccountWithdrawalPayload(
-  profileForm = {},
-  { password = "", confirmationText = "" } = {},
-) {
+export function buildAccountWithdrawalPayload(profileForm = {}, { password = "", confirmationText = "" } = {}) {
   if (profileForm.socialAccount) {
     return {
       password: null,

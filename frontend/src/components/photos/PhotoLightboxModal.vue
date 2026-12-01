@@ -80,9 +80,7 @@ const resolvePhotoRecord = (id) => {
 const currentPhoto = computed(() => resolvePhotoRecord(props.photoId));
 
 const photoPool = computed(() => {
-  const ids = props.poolIds?.length
-    ? props.poolIds
-    : (mediaPhotoStore.allPhotos || []).map((p) => String(p.id));
+  const ids = props.poolIds?.length ? props.poolIds : (mediaPhotoStore.allPhotos || []).map((p) => String(p.id));
   return ids.map((id) => resolvePhotoRecord(id)).filter(Boolean);
 });
 
@@ -94,11 +92,12 @@ const currentIndex = computed(() => {
 const hasPrev = computed(() => currentIndex.value > 0);
 const hasNext = computed(() => currentIndex.value >= 0 && currentIndex.value < photoPool.value.length - 1);
 
-const imageUrl = computed(() => (
-  refreshedImageUrl.value ||
-  resolveFilePlaybackUrl(currentPhoto.value) ||
-  resolveFileThumbnailFallbackUrl(currentPhoto.value)
-));
+const imageUrl = computed(
+  () =>
+    refreshedImageUrl.value ||
+    resolveFilePlaybackUrl(currentPhoto.value) ||
+    resolveFileThumbnailFallbackUrl(currentPhoto.value)
+);
 
 const imageRenderKey = computed(() => `${currentPhoto.value?.id ?? ""}:${imageUrl.value}:${imageRetryCount.value}`);
 
@@ -498,7 +497,7 @@ watch(
       historyManager.destroy();
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 watch(
@@ -509,7 +508,7 @@ watch(
       startSlideshowTimer();
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 onMounted(() => {
@@ -526,12 +525,11 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="currentPhoto"
-      class="fixed inset-0 z-[295] flex flex-col bg-slate-950 text-slate-100 isolate"
-    >
+    <div v-if="currentPhoto" class="fixed inset-0 z-[295] flex flex-col bg-slate-950 text-slate-100 isolate">
       <!-- Top Control Bar -->
-      <header class="relative flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900 px-3 py-2 sm:px-6 sm:py-2.5 shrink-0 [transform:translateZ(0)]">
+      <header
+        class="relative flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900 px-3 py-2 sm:px-6 sm:py-2.5 shrink-0 [transform:translateZ(0)]"
+      >
         <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
@@ -546,7 +544,9 @@ onBeforeUnmount(() => {
 
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 sm:gap-2">
-              <span class="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-slate-300 shrink-0">
+              <span
+                class="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-slate-300 shrink-0"
+              >
                 {{ currentIndex + 1 }} / {{ photoPool.length }}
               </span>
               <h2 class="truncate text-xs font-extrabold text-white sm:text-base">
@@ -628,9 +628,11 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border transition"
-            :class="currentPhoto.isFavorite
-              ? 'border-amber-400/50 bg-amber-500/20 text-amber-300'
-              : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'"
+            :class="
+              currentPhoto.isFavorite
+                ? 'border-amber-400/50 bg-amber-500/20 text-amber-300'
+                : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+            "
             title="즐겨찾기"
             @click="mediaPhotoStore.togglePhotoFavorite(currentPhoto.id)"
           >
@@ -685,9 +687,11 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl border transition"
-            :class="isInfoDrawerOpen
-              ? 'border-blue-400/50 bg-blue-500/20 text-blue-300'
-              : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'"
+            :class="
+              isInfoDrawerOpen
+                ? 'border-blue-400/50 bg-blue-500/20 text-blue-300'
+                : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+            "
             title="상세 정보 보기 (I)"
             aria-label="상세 정보"
             @click="isInfoDrawerOpen = !isInfoDrawerOpen"
@@ -794,9 +798,7 @@ onBeforeUnmount(() => {
             class="flex max-w-sm flex-col items-center justify-center rounded-3xl border border-amber-400/30 bg-slate-900/90 px-6 py-8 text-center shadow-2xl"
           >
             <i class="fa-solid fa-triangle-exclamation text-2xl text-amber-300"></i>
-            <p class="mt-3 text-xs leading-5 text-slate-300">
-              이미지를 불러오지 못했습니다.
-            </p>
+            <p class="mt-3 text-xs leading-5 text-slate-300">이미지를 불러오지 못했습니다.</p>
             <div class="mt-4 flex items-center gap-2">
               <button
                 type="button"
@@ -864,11 +866,7 @@ onBeforeUnmount(() => {
 
           <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <h3 class="text-sm font-extrabold text-white">사진 상세 정보</h3>
-            <button
-              type="button"
-              class="text-slate-400 hover:text-white"
-              @click="isInfoDrawerOpen = false"
-            >
+            <button type="button" class="text-slate-400 hover:text-white" @click="isInfoDrawerOpen = false">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -885,7 +883,9 @@ onBeforeUnmount(() => {
               </div>
               <div class="rounded-xl bg-slate-800/70 p-2.5">
                 <dt class="text-[11px] text-slate-400">용량 · 형식</dt>
-                <dd class="mt-1 font-bold text-white">{{ currentPhoto.sizeLabel }} · {{ (currentPhoto.extension || "").toUpperCase() }}</dd>
+                <dd class="mt-1 font-bold text-white">
+                  {{ currentPhoto.sizeLabel }} · {{ (currentPhoto.extension || "").toUpperCase() }}
+                </dd>
               </div>
             </div>
             <div>
@@ -928,12 +928,19 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Mobile Bottom Action Strip (keeps top header uncrowded) -->
-      <div class="flex sm:hidden items-center justify-between gap-1.5 overflow-x-auto border-t border-slate-800/80 bg-slate-900/95 px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] text-xs shrink-0">
+      <div
+        class="flex sm:hidden items-center justify-between gap-1.5 overflow-x-auto border-t border-slate-800/80 bg-slate-900/95 px-2.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] text-xs shrink-0"
+      >
         <div class="flex shrink-0 items-center gap-1 rounded-xl border border-slate-700 bg-slate-800/90 p-0.5">
           <button type="button" class="rounded-lg px-2 py-1 text-slate-200" title="축소" @click="zoomOut">
             <i class="fa-solid fa-magnifying-glass-minus"></i>
           </button>
-          <button type="button" class="px-1 text-[11px] font-bold text-slate-200" title="원래 크기" @click="resetTransform">
+          <button
+            type="button"
+            class="px-1 text-[11px] font-bold text-slate-200"
+            title="원래 크기"
+            @click="resetTransform"
+          >
             {{ Math.round(zoomScale * 100) }}%
           </button>
           <button type="button" class="rounded-lg px-2 py-1 text-slate-200" title="확대" @click="zoomIn">
@@ -947,7 +954,11 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="inline-flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold"
-          :class="isSlideshowPlaying ? 'border-blue-500 bg-blue-600 text-white' : 'border-slate-700 bg-slate-800 text-slate-200'"
+          :class="
+            isSlideshowPlaying
+              ? 'border-blue-500 bg-blue-600 text-white'
+              : 'border-slate-700 bg-slate-800 text-slate-200'
+          "
           @click="toggleSlideshow"
         >
           <i :class="isSlideshowPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>

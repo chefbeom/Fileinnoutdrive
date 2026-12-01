@@ -1,5 +1,5 @@
-import stompModule from 'stompjs/lib/stomp.js'
+import stompModule from "stompjs/lib/stomp.js";
 
-const Stomp = stompModule?.Stomp ?? stompModule
+const Stomp = stompModule?.Stomp ?? stompModule;
 
-export default Stomp
+export default Stomp;

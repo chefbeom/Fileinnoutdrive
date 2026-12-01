@@ -43,7 +43,7 @@ class VaultFileCryptoServiceTest {
     @BeforeEach
     void setUp() {
         MinioProperties props = new MinioProperties();
-        props.setBucket_cloud("fileinnout-test");
+        props.setBucketCloud("fileinnout-test");
         byte[] masterKey = new byte[32];
         new SecureRandom().nextBytes(masterKey);
         keyManagementService = new VaultKeyManagementService(Base64.getEncoder().encodeToString(masterKey), "", 1);

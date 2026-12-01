@@ -98,14 +98,14 @@ const fileStore = useFileStore();
 const mediaPhotoStore = useMediaPhotoStore();
 const secretFolderStore = useSecretFolderStore();
 const { viewMode, itemSize, resolvedLayoutColumns } = useViewStore();
-const isInsideSecretArea = computed(() => (
+const isInsideSecretArea = computed(() =>
   Boolean(
     secretFolderStore.vaultMode ||
     fileStore.currentFolder?.hiddenFolder ||
     fileStore.currentFolder?.isVaultSpace ||
-    (fileStore.currentFolderPath || []).some((folder) => Boolean(folder?.hiddenFolder || folder?.isVaultSpace)),
+    (fileStore.currentFolderPath || []).some((folder) => Boolean(folder?.hiddenFolder || folder?.isVaultSpace))
   )
-));
+);
 const brokenPreviewIds = ref([]);
 const brokenThumbnailIds = ref([]);
 const thumbnailSourceByKey = ref({});
@@ -138,15 +138,16 @@ const abortManagedThumbnails = () => {
 const selectedIdSet = computed(() => new Set(props.selectedIds.map((id) => String(id))));
 const downloadingIdSet = computed(() => new Set(downloadingIds.value.map((id) => String(id))));
 const visibleFileIds = computed(() => props.files.map((file) => String(file?.id)).filter(Boolean));
-const allVisibleSelected = computed(() =>
-  visibleFileIds.value.length > 0 &&
-  visibleFileIds.value.every((id) => selectedIdSet.value.has(String(id))),
+const allVisibleSelected = computed(
+  () => visibleFileIds.value.length > 0 && visibleFileIds.value.every((id) => selectedIdSet.value.has(String(id)))
 );
 const canSelect = computed(() => true);
 const showActions = computed(() => viewMode.value !== "icon");
 
 const gridClassName = computed(() => getCollectionGridClassName(viewMode.value));
-const collectionStyle = computed(() => buildCollectionStyle(viewMode.value, resolvedLayoutColumns.value, itemSize.value));
+const collectionStyle = computed(() =>
+  buildCollectionStyle(viewMode.value, resolvedLayoutColumns.value, itemSize.value)
+);
 
 const formatDisplaySize = formatCollectionDisplaySize;
 const getFileName = getCollectionFileName;
@@ -165,11 +166,11 @@ const hasBrokenThumbnail = (file) => brokenThumbnailIds.value.includes(String(fi
 const getManagedThumbnailKey = (file) => getFileThumbnailCacheKey(file);
 const getManagedThumbnailState = (file) => {
   const key = getManagedThumbnailKey(file);
-  return key ? (thumbnailStateByKey.value[key] || "idle") : "idle";
+  return key ? thumbnailStateByKey.value[key] || "idle" : "idle";
 };
 const getManagedThumbnailUrl = (file) => {
   const key = getManagedThumbnailKey(file);
-  return key ? (thumbnailSourceByKey.value[key] || "") : "";
+  return key ? thumbnailSourceByKey.value[key] || "" : "";
 };
 
 const setManagedThumbnailState = (cacheKey, state) => {
@@ -252,27 +253,29 @@ const primeManagedThumbnails = async (files = []) => {
   thumbnailSourceByKey.value = nextSourceMap;
   thumbnailStateByKey.value = nextStateMap;
 
-  await Promise.allSettled(candidates.map(async ({ file, cacheKey }, index) => {
-    if (controller.signal.aborted) {
-      return;
-    }
+  await Promise.allSettled(
+    candidates.map(async ({ file, cacheKey }, index) => {
+      if (controller.signal.aborted) {
+        return;
+      }
 
-    const objectUrl = await loadFileThumbnailUrl(file, {
-      signal: controller.signal,
-      priority: index < 24 ? "high" : "normal",
-    });
-    if (controller.signal.aborted) {
-      return;
-    }
+      const objectUrl = await loadFileThumbnailUrl(file, {
+        signal: controller.signal,
+        priority: index < 24 ? "high" : "normal",
+      });
+      if (controller.signal.aborted) {
+        return;
+      }
 
-    if (objectUrl) {
-      setManagedThumbnailSource(cacheKey, objectUrl);
-      setManagedThumbnailState(cacheKey, "ready");
-      return;
-    }
+      if (objectUrl) {
+        setManagedThumbnailSource(cacheKey, objectUrl);
+        setManagedThumbnailState(cacheKey, "ready");
+        return;
+      }
 
-    setManagedThumbnailState(cacheKey, "failed");
-  }));
+      setManagedThumbnailState(cacheKey, "failed");
+    })
+  );
 };
 
 const markBrokenAsset = (stateRef, file) => {
@@ -301,8 +304,7 @@ const scheduleAssetRefresh = () => {
       } else {
         await fileStore.fetchFiles({ background: true });
       }
-    } catch {
-    }
+    } catch {}
   }, 900);
 };
 
@@ -383,20 +385,23 @@ const resolveProtectedShareOptions = (file) => {
   if (!file?.sharedWithMe || !file?.passwordProtected) {
     return {};
   }
-  const sharePassword = window.prompt("\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uB97C \uC785\uB825\uD574 \uC8FC\uC138\uC694.");
+  const sharePassword = window.prompt(
+    "\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uB97C \uC785\uB825\uD574 \uC8FC\uC138\uC694."
+  );
   if (sharePassword === null) {
     throw new Error("\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4.");
   }
   return { sharePassword };
 };
-const getActionAvailability = (file) => getCollectionActionAvailability(file, {
-  sharedLibrary: props.sharedLibrary,
-  vaultMode: secretFolderStore.vaultMode,
-  hiddenContext: (fileStore.currentFolderPath || []).some((folder) => Boolean(folder?.hiddenFolder)),
-  deleteMode: props.deleteMode,
-  canCreateShares: canCreateShares.value,
-  canCreateLocks: canCreateLocks.value,
-});
+const getActionAvailability = (file) =>
+  getCollectionActionAvailability(file, {
+    sharedLibrary: props.sharedLibrary,
+    vaultMode: secretFolderStore.vaultMode,
+    hiddenContext: (fileStore.currentFolderPath || []).some((folder) => Boolean(folder?.hiddenFolder)),
+    deleteMode: props.deleteMode,
+    canCreateShares: canCreateShares.value,
+    canCreateLocks: canCreateLocks.value,
+  });
 const canDownload = (file) => getActionAvailability(file).canDownload;
 const isDownloading = (file) => downloadingIdSet.value.has(String(file?.id));
 
@@ -415,7 +420,9 @@ const handleDownload = async (file, event) => {
     await downloadFileAsset(file, "file", resolveProtectedShareOptions(file));
     fileStore.recordFileAccess?.(file);
   } catch (error) {
-    window.alert(error?.message || "\uD30C\uC77C\uC744 \uB2E4\uC6B4\uB85C\uB4DC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.");
+    window.alert(
+      error?.message || "\uD30C\uC77C\uC744 \uB2E4\uC6B4\uB85C\uB4DC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4."
+    );
   } finally {
     if (fileId) {
       downloadingIds.value = downloadingIds.value.filter((id) => id !== fileId);
@@ -436,9 +443,8 @@ const canSaveShared = (file) => getActionAvailability(file).canSaveShared;
 const canManageSentShare = (file) => getActionAvailability(file).canManageSentShare;
 const isMovable = (file) => getActionAvailability(file).isMovable;
 
-const buildThumbnailListSignature = (files = []) => (files || [])
-  .map((file) => `${file?.id ?? ""}:${getManagedThumbnailKey(file)}:${getThumbnailUrl(file)}`)
-  .join("|");
+const buildThumbnailListSignature = (files = []) =>
+  (files || []).map((file) => `${file?.id ?? ""}:${getManagedThumbnailKey(file)}:${getThumbnailUrl(file)}`).join("|");
 
 watch(
   () => props.files,
@@ -453,7 +459,7 @@ watch(
     brokenThumbnailIds.value = [];
     void primeManagedThumbnails(files || []);
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 watch(
@@ -463,7 +469,7 @@ watch(
     clearRefreshTimer();
     abortManagedThumbnails();
     lastSelectedAnchorId.value = null;
-  },
+  }
 );
 
 onBeforeUnmount(() => {
@@ -480,7 +486,10 @@ const getDeleteConfirmMessage = (file) => getCollectionDeleteConfirmMessage(file
 const getStatusChips = getCollectionStatusChips;
 
 const updateSelectedIds = (ids) => {
-  emit("update:selectedIds", ids.map((id) => String(id)));
+  emit(
+    "update:selectedIds",
+    ids.map((id) => String(id))
+  );
 };
 
 const resolveSelectionAnchorId = (fallbackId = null) => {
@@ -499,19 +508,11 @@ const toggleFileSelection = (fileId, checked, event = null) => {
     return;
   }
 
-  const shouldSelect = typeof checked === "boolean"
-    ? checked
-    : !selectedIdSet.value.has(normalizedId);
+  const shouldSelect = typeof checked === "boolean" ? checked : !selectedIdSet.value.has(normalizedId);
 
   if (event?.shiftKey) {
     const anchorId = resolveSelectionAnchorId(normalizedId);
-    const nextIds = computeRangeSelectionIds(
-      props.files,
-      props.selectedIds,
-      anchorId,
-      normalizedId,
-      true,
-    );
+    const nextIds = computeRangeSelectionIds(props.files, props.selectedIds, anchorId, normalizedId, true);
     updateSelectedIds(nextIds);
     if (!lastSelectedAnchorId.value && anchorId) {
       lastSelectedAnchorId.value = anchorId;
@@ -541,13 +542,7 @@ const handleItemClick = (file, event = null) => {
   if (event?.shiftKey && canSelect.value && normalizedId) {
     event.preventDefault?.();
     const anchorId = resolveSelectionAnchorId(normalizedId);
-    const nextIds = computeRangeSelectionIds(
-      props.files,
-      props.selectedIds,
-      anchorId,
-      normalizedId,
-      true,
-    );
+    const nextIds = computeRangeSelectionIds(props.files, props.selectedIds, anchorId, normalizedId, true);
     updateSelectedIds(nextIds);
     if (!lastSelectedAnchorId.value && anchorId) {
       lastSelectedAnchorId.value = anchorId;
@@ -583,12 +578,7 @@ const toggleSelectAllVisible = (checked) => {
   const visibleIdSet = new Set(visibleFileIds.value);
 
   if (checked) {
-    updateSelectedIds([
-      ...new Set([
-        ...props.selectedIds.map((id) => String(id)),
-        ...visibleFileIds.value,
-      ]),
-    ]);
+    updateSelectedIds([...new Set([...props.selectedIds.map((id) => String(id)), ...visibleFileIds.value])]);
     return;
   }
 
@@ -634,7 +624,6 @@ const onClickDelete = (file, event) => {
   if (!canDelete(file)) {
     return;
   }
-
 
   if (window.confirm(getDeleteConfirmMessage(file))) {
     emit("delete-file", file?.id);
@@ -697,10 +686,8 @@ const onClickSaveShared = (file, event) => {
 };
 
 const getDragFileIds = (file) => getCollectionDragFileIds(file, props.selectedIds);
-const readDraggedFileIds = (event) => readCollectionDraggedFileIds(
-  event?.dataTransfer?.getData("text/plain"),
-  draggingFileIds.value,
-);
+const readDraggedFileIds = (event) =>
+  readCollectionDraggedFileIds(event?.dataTransfer?.getData("text/plain"), draggingFileIds.value);
 const canUpload = computed(() => props.deleteMode !== "permanent" && !props.sharedLibrary);
 let dragEnterCounter = 0;
 const isDesktopDragging = ref(false);
@@ -787,8 +774,7 @@ const onDragOverFolder = (event, folder) => {
     return;
   }
 
-  const draggedFileIds = readDraggedFileIds(event)
-    .filter((id) => String(id) !== String(folder.id));
+  const draggedFileIds = readDraggedFileIds(event).filter((id) => String(id) !== String(folder.id));
   if (!draggedFileIds.length) {
     return;
   }
@@ -822,8 +808,7 @@ const onDropToFolder = async (event, folder) => {
   }
 
   event.preventDefault();
-  const draggedFileIds = readDraggedFileIds(event)
-    .filter((id) => String(id) !== String(folder.id));
+  const draggedFileIds = readDraggedFileIds(event).filter((id) => String(id) !== String(folder.id));
   dragTargetId.value = null;
   draggingFileIds.value = [];
   if (!draggedFileIds.length) {
@@ -839,11 +824,7 @@ const onDropToFolder = async (event, folder) => {
 
     updateSelectedIds(props.selectedIds.filter((id) => !draggedFileIds.includes(String(id))));
   } catch (error) {
-    window.alert(
-      error?.response?.data?.message ||
-      error?.message ||
-      "폴더로 이동하지 못했습니다.",
-    );
+    window.alert(error?.response?.data?.message || error?.message || "폴더로 이동하지 못했습니다.");
   }
 };
 
@@ -910,11 +891,7 @@ const onDropToParentNavigator = async (event) => {
 
     updateSelectedIds(props.selectedIds.filter((id) => !draggedFileIds.includes(String(id))));
   } catch (error) {
-    window.alert(
-      error?.response?.data?.message ||
-      error?.message ||
-      "상위 폴더로 이동하지 못했습니다.",
-    );
+    window.alert(error?.response?.data?.message || error?.message || "상위 폴더로 이동하지 못했습니다.");
   }
 };
 const isSharedFolder = isCollectionSharedFolder;
@@ -926,9 +903,7 @@ const resolvedCurrentFolderForSecret = computed(() => {
   if (!current || current.id == null) {
     return null;
   }
-  const enriched =
-    fileStore.allFiles?.find?.((item) => String(item?.id) === String(current.id)) ||
-    current;
+  const enriched = fileStore.allFiles?.find?.((item) => String(item?.id) === String(current.id)) || current;
   if ((fileStore.currentFolderPath || []).some((segment) => isSharedFolder(segment))) {
     return null;
   }
@@ -1034,11 +1009,7 @@ const handleContextCreateFolder = async (targetParentId = fileStore.currentFolde
   try {
     await fileStore.createFolder(folderName.trim(), targetParentId ?? null);
   } catch (error) {
-    window.alert(
-      error?.response?.data?.message ||
-      error?.message ||
-      "폴더를 생성하지 못했습니다.",
-    );
+    window.alert(error?.response?.data?.message || error?.message || "폴더를 생성하지 못했습니다.");
   }
 };
 
@@ -1050,7 +1021,7 @@ const handleContextCreateSharedFolder = (targetParentId = fileStore.currentFolde
         page: "create-space",
         targetParentId: targetParentId ?? null,
       },
-    }),
+    })
   );
 };
 
@@ -1072,8 +1043,7 @@ const handleContextConfigureHiddenFolder = async (target) => {
     return;
   }
   const isCurrentFolderTarget =
-    fileStore.currentFolderId != null &&
-    String(target.id ?? target.idx) === String(fileStore.currentFolderId);
+    fileStore.currentFolderId != null && String(target.id ?? target.idx) === String(fileStore.currentFolderId);
   const saved = await secretFolderStore.openConfigureHiddenFolderDialog(target);
   if (saved) {
     fileStore.invalidateFolderSnapshots?.();
@@ -1119,7 +1089,7 @@ const handleContextOpenSharedStorageSettings = (folder) => {
         storageIdx,
         showDetailSettings: true,
       },
-    }),
+    })
   );
 };
 
@@ -1237,8 +1207,7 @@ const handleContextRefresh = async () => {
       await fileStore.refreshDrivePage();
     }
     await fileStore.fetchFiles({ background: fileStore.driveHasLoaded });
-  } catch {
-  }
+  } catch {}
 };
 
 const handleContextGoParent = () => {
@@ -1251,7 +1220,11 @@ const handleContextCreatePhotoAlbumFromFolder = async (folder) => {
   if (!folder) return;
   const created = await mediaPhotoStore.createPhotoAlbumFromFolder(folder);
   if (created) {
-    if (window.confirm(`'${created.name}' 사진 앨범(${created.photoIds.length}장)이 생성되었습니다. 지금 사진첩에서 확인하시겠습니까?`)) {
+    if (
+      window.confirm(
+        `'${created.name}' 사진 앨범(${created.photoIds.length}장)이 생성되었습니다. 지금 사진첩에서 확인하시겠습니까?`
+      )
+    ) {
       router.push({ name: "photos", query: { tab: "albums" } });
     }
   }
@@ -1262,21 +1235,25 @@ const handleContextCreateMediaCollectionFromFolder = async (folder) => {
   if (!folder) return;
   const created = await mediaPhotoStore.createMediaCollectionFromFolder(folder);
   if (created) {
-    if (window.confirm(`'${created.name}' 미디어 컬렉션(${created.itemIds.length}개 항목)이 생성되었습니다. 지금 미디어 화면에서 확인하시겠습니까?`)) {
+    if (
+      window.confirm(
+        `'${created.name}' 미디어 컬렉션(${created.itemIds.length}개 항목)이 생성되었습니다. 지금 미디어 화면에서 확인하시겠습니까?`
+      )
+    ) {
       router.push({ name: "media", query: { section: "collections" } });
     }
   }
 };
 
-const isTargetVaultFile = (target) => Boolean(
-  target?.isVaultSpace || String(target?.spaceType || "").toUpperCase() === "VAULT",
-);
+const isTargetVaultFile = (target) =>
+  Boolean(target?.isVaultSpace || String(target?.spaceType || "").toUpperCase() === "VAULT");
 
 const handleContextOpenInMediaTheater = (target) => {
   closeContextMenu();
   if (!target || !ensureUnlocked(target)) return;
   const videoFiles = (props.files || []).filter(
-    (item) => item && item.type !== "folder" && !isLocked(item) && (isVideo(item) || String(item.id) === String(target.id)),
+    (item) =>
+      item && item.type !== "folder" && !isLocked(item) && (isVideo(item) || String(item.id) === String(target.id))
   );
   const playlistIds = videoFiles.map((item) => String(item.id));
   mediaPhotoStore.openTheater(target.id, {
@@ -1291,7 +1268,8 @@ const handleContextOpenInPhotoLightbox = (target) => {
   closeContextMenu();
   if (!target || !ensureUnlocked(target)) return;
   const imageFiles = (props.files || []).filter(
-    (item) => item && item.type !== "folder" && !isLocked(item) && (isImage(item) || String(item.id) === String(target.id)),
+    (item) =>
+      item && item.type !== "folder" && !isLocked(item) && (isImage(item) || String(item.id) === String(target.id))
   );
   const poolIds = imageFiles.map((item) => String(item.id));
   mediaPhotoStore.openPhotoLightbox(target.id, {
@@ -1471,13 +1449,7 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
     @dragleave="onGeneralDragLeave"
     @drop="onGeneralDrop"
   >
-    <input
-      ref="contextFileUploadInputRef"
-      type="file"
-      multiple
-      class="hidden"
-      @change="onContextUploadInputChange"
-    />
+    <input ref="contextFileUploadInputRef" type="file" multiple class="hidden" @change="onContextUploadInputChange" />
     <input
       ref="contextFolderUploadInputRef"
       type="file"
@@ -1494,15 +1466,18 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
       <div class="flex flex-col items-center gap-2 rounded-2xl bg-white/95 px-8 py-5 shadow-xl ring-1 ring-blue-500/30">
         <div class="flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-blue-600">
           <svg class="h-8 w-8 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+            />
           </svg>
         </div>
         <p class="text-base font-bold text-gray-800">
-          {{ currentTargetFolderName ? `'${currentTargetFolderName}' 폴더로 업로드` : '현재 위치에 업로드' }}
+          {{ currentTargetFolderName ? `'${currentTargetFolderName}' 폴더로 업로드` : "현재 위치에 업로드" }}
         </p>
-        <p class="text-xs text-gray-500">
-          파일 또는 폴더를 놓으면 업로드가 바로 진행됩니다.
-        </p>
+        <p class="text-xs text-gray-500">파일 또는 폴더를 놓으면 업로드가 바로 진행됩니다.</p>
       </div>
     </div>
     <div
@@ -1554,7 +1529,9 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
         <!-- [1] 폴더 우클릭 메뉴 -->
         <template v-if="contextMenu.target && contextMenu.target.type === 'folder'">
           <div class="flex items-center gap-2.5 border-b border-gray-100 px-3.5 py-2 dark:border-slate-800">
-            <div class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100/80 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+            <div
+              class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100/80 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400"
+            >
               <i class="fa-solid fa-folder text-xs"></i>
               <span
                 v-if="isSharedFolder(contextMenu.target)"
@@ -1570,8 +1547,12 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
               <p class="text-[10px] font-semibold text-gray-500 dark:text-slate-400">
                 {{
                   contextMenu.target.hiddenFolder
-                    ? (contextMenu.target.pinEnabled ? "숨긴 폴더 · PIN 보호" : "숨긴 폴더")
-                    : (isSharedFolder(contextMenu.target) ? "공유 폴더" : "일반 폴더")
+                    ? contextMenu.target.pinEnabled
+                      ? "숨긴 폴더 · PIN 보호"
+                      : "숨긴 폴더"
+                    : isSharedFolder(contextMenu.target)
+                      ? "공유 폴더"
+                      : "일반 폴더"
                 }}
               </p>
             </div>
@@ -1648,7 +1629,9 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             @click="handleContextToggleFavorite(contextMenu.target, $event)"
           >
             <i
-              :class="contextMenu.target.favorite ? 'fa-solid fa-star text-amber-500' : 'fa-regular fa-star text-amber-500'"
+              :class="
+                contextMenu.target.favorite ? 'fa-solid fa-star text-amber-500' : 'fa-regular fa-star text-amber-500'
+              "
               class="w-4 text-center"
             ></i>
             <span>{{ contextMenu.target.favorite ? "즐겨찾기 해제" : "즐겨찾기 추가" }}</span>
@@ -1711,7 +1694,11 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             @click="handleContextToggleFolderInMedia(contextMenu.target)"
           >
             <i class="fa-solid fa-film w-4 text-center text-blue-500"></i>
-            <span>{{ isFolderIncludedInMedia(contextMenu.target) ? "이 폴더를 미디어 대상에서 해제" : "이 폴더를 미디어 대상 폴더로 지정" }}</span>
+            <span>{{
+              isFolderIncludedInMedia(contextMenu.target)
+                ? "이 폴더를 미디어 대상에서 해제"
+                : "이 폴더를 미디어 대상 폴더로 지정"
+            }}</span>
           </button>
 
           <button
@@ -1721,7 +1708,11 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             @click="handleContextToggleFolderInPhotos(contextMenu.target)"
           >
             <i class="fa-regular fa-images w-4 text-center text-teal-500"></i>
-            <span>{{ isFolderIncludedInPhotos(contextMenu.target) ? "이 폴더를 사진첩 대상에서 해제" : "이 폴더를 사진첩 대상 폴더로 지정" }}</span>
+            <span>{{
+              isFolderIncludedInPhotos(contextMenu.target)
+                ? "이 폴더를 사진첩 대상에서 해제"
+                : "이 폴더를 사진첩 대상 폴더로 지정"
+            }}</span>
           </button>
 
           <button
@@ -1792,7 +1783,14 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-bold text-gray-700 transition hover:bg-blue-50 hover:text-blue-600 dark:text-slate-200 dark:hover:bg-slate-800"
             @click="handleContextToggleSelect(contextMenu.target)"
           >
-            <i :class="selectedIdSet.has(String(contextMenu.target.id)) ? 'fa-solid fa-square-check text-blue-500' : 'fa-regular fa-square text-gray-400'" class="w-4 text-center"></i>
+            <i
+              :class="
+                selectedIdSet.has(String(contextMenu.target.id))
+                  ? 'fa-solid fa-square-check text-blue-500'
+                  : 'fa-regular fa-square text-gray-400'
+              "
+              class="w-4 text-center"
+            ></i>
             <span>{{ selectedIdSet.has(String(contextMenu.target.id)) ? "선택 해제" : "선택" }}</span>
           </button>
 
@@ -1877,7 +1875,9 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             @click="handleContextToggleFileInPhotos(contextMenu.target)"
           >
             <i class="fa-regular fa-images w-4 text-center text-teal-500"></i>
-            <span>{{ isFileIncludedInPhotos(contextMenu.target) ? "사진첩 목록에서 제외" : "사진첩 목록에 추가" }}</span>
+            <span>{{
+              isFileIncludedInPhotos(contextMenu.target) ? "사진첩 목록에서 제외" : "사진첩 목록에 추가"
+            }}</span>
           </button>
 
           <button
@@ -1948,7 +1948,9 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             @click="handleContextToggleFavorite(contextMenu.target, $event)"
           >
             <i
-              :class="contextMenu.target.favorite ? 'fa-solid fa-star text-amber-500' : 'fa-regular fa-star text-amber-500'"
+              :class="
+                contextMenu.target.favorite ? 'fa-solid fa-star text-amber-500' : 'fa-regular fa-star text-amber-500'
+              "
               class="w-4 text-center"
             ></i>
             <span>{{ contextMenu.target.favorite ? "즐겨찾기 해제" : "즐겨찾기 추가" }}</span>
@@ -1980,7 +1982,14 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-bold text-gray-700 transition hover:bg-blue-50 hover:text-blue-600 dark:text-slate-200 dark:hover:bg-slate-800"
             @click="handleContextToggleSelect(contextMenu.target)"
           >
-            <i :class="selectedIdSet.has(String(contextMenu.target.id)) ? 'fa-solid fa-square-check text-blue-500' : 'fa-regular fa-square text-gray-400'" class="w-4 text-center"></i>
+            <i
+              :class="
+                selectedIdSet.has(String(contextMenu.target.id))
+                  ? 'fa-solid fa-square-check text-blue-500'
+                  : 'fa-regular fa-square text-gray-400'
+              "
+              class="w-4 text-center"
+            ></i>
             <span>{{ selectedIdSet.has(String(contextMenu.target.id)) ? "선택 해제" : "선택" }}</span>
           </button>
 
@@ -2001,11 +2010,11 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
         <template v-else>
           <div class="border-b border-gray-100 px-3.5 py-2 dark:border-slate-800">
             <p class="truncate text-xs font-black text-gray-900 dark:text-slate-100">
-              {{ fileStore.currentFolder?.name || (secretFolderStore.vaultMode ? "비밀 폴더 (최상위)" : "홈 (최상위)") }}
+              {{
+                fileStore.currentFolder?.name || (secretFolderStore.vaultMode ? "비밀 폴더 (최상위)" : "홈 (최상위)")
+              }}
             </p>
-            <p class="text-[10px] font-semibold text-gray-500 dark:text-slate-400">
-              현재 디렉터리 작업
-            </p>
+            <p class="text-[10px] font-semibold text-gray-500 dark:text-slate-400">현재 디렉터리 작업</p>
           </div>
 
           <button
@@ -2042,7 +2051,9 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
             v-if="canUpload && secretFolderStore.vaultMode && deleteMode !== 'permanent'"
             type="button"
             class="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-bold text-amber-700 transition hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-slate-800"
-            @click="handleContextOpenVaultImport(fileStore.currentFolderId ?? null, fileStore.currentFolder?.name || '')"
+            @click="
+              handleContextOpenVaultImport(fileStore.currentFolderId ?? null, fileStore.currentFolder?.name || '')
+            "
           >
             <i class="fa-solid fa-file-import w-4 text-center text-amber-500"></i>
             <span>드라이브에서 파일 · 폴더 가져오기</span>
@@ -2099,7 +2110,11 @@ provide(FILE_COLLECTION_CONTEXT_KEY, {
                 class="fa-solid w-4 text-center text-indigo-500"
                 :class="resolvedCurrentFolderForSecret.hiddenFolder ? 'fa-key' : 'fa-eye-slash'"
               ></i>
-              <span>{{ resolvedCurrentFolderForSecret.hiddenFolder ? "현재 폴더 비밀 설정 · 해제" : "현재 폴더를 비밀 폴더로 전환" }}</span>
+              <span>{{
+                resolvedCurrentFolderForSecret.hiddenFolder
+                  ? "현재 폴더 비밀 설정 · 해제"
+                  : "현재 폴더를 비밀 폴더로 전환"
+              }}</span>
             </button>
 
             <button

@@ -59,7 +59,10 @@ export const bytesToDisplayUnitInput = (bytes, fallbackValue = "50", fallbackUni
     return { value: fallbackValue, unit: fallbackUnit };
   }
 
-  const preferredUnit = DISPLAY_UNITS.slice().reverse().find((unitOption) => size >= unitOption.bytes) || DISPLAY_UNITS[0];
+  const preferredUnit =
+    DISPLAY_UNITS.slice()
+      .reverse()
+      .find((unitOption) => size >= unitOption.bytes) || DISPLAY_UNITS[0];
   return {
     value: String(Number((size / preferredUnit.bytes).toFixed(preferredUnit.value === "B" ? 0 : 2))),
     unit: preferredUnit.value,

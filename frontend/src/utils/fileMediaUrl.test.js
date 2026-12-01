@@ -31,8 +31,9 @@ describe("fileMediaUrl", () => {
   it("preserves absolute/blob/data URLs and rewrites relative /api paths when VITE_API_BASE_URL is custom", async () => {
     expect(normalizeApiAssetUrl("")).toBe("");
     expect(normalizeApiAssetUrl("https://cdn.example/video.mp4")).toBe("https://cdn.example/video.mp4");
-    expect(normalizeApiAssetUrl("http://192.168.35.30/api/file/secret/stream/1?st=abc"))
-      .toBe("http://192.168.35.30/api/file/secret/stream/1?st=abc");
+    expect(normalizeApiAssetUrl("http://192.168.35.30/api/file/secret/stream/1?st=abc")).toBe(
+      "http://192.168.35.30/api/file/secret/stream/1?st=abc"
+    );
     expect(normalizeApiAssetUrl("blob:http://localhost/1234")).toBe("blob:http://localhost/1234");
     expect(normalizeApiAssetUrl("data:image/png;base64,AAAA")).toBe("data:image/png;base64,AAAA");
     expect(normalizeApiAssetUrl("/api/file/secret/stream/7?st=tok")).toBe("/api/file/secret/stream/7?st=tok");
@@ -40,8 +41,9 @@ describe("fileMediaUrl", () => {
     vi.stubEnv("VITE_API_BASE_URL", "http://192.168.35.30:8080/api");
     vi.resetModules();
     const customModule = await import("./fileMediaUrl.js");
-    expect(customModule.normalizeApiAssetUrl("/api/file/secret/stream/7?st=tok"))
-      .toBe("http://192.168.35.30:8080/api/file/secret/stream/7?st=tok");
+    expect(customModule.normalizeApiAssetUrl("/api/file/secret/stream/7?st=tok")).toBe(
+      "http://192.168.35.30:8080/api/file/secret/stream/7?st=tok"
+    );
   });
 
   it("resolves playback URLs and blocks fallback direct thumbnail URLs on encrypted files", () => {

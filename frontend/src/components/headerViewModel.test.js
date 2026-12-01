@@ -21,12 +21,21 @@ describe("headerViewModel", () => {
   it("builds search labels and active filter counts", () => {
     expect(buildCustomSizeRangeLabel({ sizeFilter: "all" })).toBe("");
     expect(buildCustomSizeRangeLabel({ sizeFilter: "custom" })).toBe("범위를 입력하세요");
-    expect(buildCustomSizeRangeLabel({ sizeFilter: "custom", customMinSize: "10", customMaxSize: "50" })).toBe("10MB ~ 50MB");
+    expect(buildCustomSizeRangeLabel({ sizeFilter: "custom", customMinSize: "10", customMaxSize: "50" })).toBe(
+      "10MB ~ 50MB"
+    );
     expect(buildCustomSizeRangeLabel({ sizeFilter: "custom", customMinSize: "10" })).toBe("10MB 이상");
     expect(buildCustomSizeRangeLabel({ sizeFilter: "custom", customMaxSize: "50" })).toBe("50MB 이하");
 
-    expect(countActiveSearchFilters({ searchQuery: "plan", extensionFilter: "pdf", sizeFilter: "all", statusFilter: "locked" }, true)).toBe(3);
-    expect(countActiveSearchFilters({ searchQuery: "plan", searchScope: "root", extensionFilter: ".pdf, png" }, true)).toBe(3);
+    expect(
+      countActiveSearchFilters(
+        { searchQuery: "plan", extensionFilter: "pdf", sizeFilter: "all", statusFilter: "locked" },
+        true
+      )
+    ).toBe(3);
+    expect(
+      countActiveSearchFilters({ searchQuery: "plan", searchScope: "root", extensionFilter: ".pdf, png" }, true)
+    ).toBe(3);
     expect(countActiveSearchFilters({ searchQuery: "plan", extensionFilter: "pdf" }, false)).toBe(0);
     expect(getSearchPlaceholder(true)).toContain("파일명");
     expect(getSearchPlaceholder(false)).toContain("드라이브");
@@ -37,7 +46,9 @@ describe("headerViewModel", () => {
     expect(formatFilterScopeButtonLabel({ searchScope: "current" }, true, false, [])).toBe("현재 폴더");
     expect(formatFilterScopeButtonLabel({ searchScope: "subtree" }, true, false, [])).toBe("현재+하위");
     expect(
-      formatFilterScopeButtonLabel({ searchScope: "root", searchRootFolderId: 5 }, true, false, [{ id: 5, name: "자료" }]),
+      formatFilterScopeButtonLabel({ searchScope: "root", searchRootFolderId: 5 }, true, false, [
+        { id: 5, name: "자료" },
+      ])
     ).toBe("루트 (자료)");
     expect(formatFilterScopeButtonLabel({ searchScope: "current" }, false, false, [])).toBe("속성");
   });
@@ -62,8 +73,15 @@ describe("headerViewModel", () => {
     expect(getChatNotificationMessage({ fileName: "image.webp" })).toBe("사진");
 
     const item = toHeaderNotificationItem(
-      { type: "NEW_MESSAGE", roomId: 7, title: "Room", fileType: "image/png", notificationId: 11, createdAt: "2026-07-05T00:00:00Z" },
-      { relativeTimeFormatter: () => "방금", idFactory: () => 99 },
+      {
+        type: "NEW_MESSAGE",
+        roomId: 7,
+        title: "Room",
+        fileType: "image/png",
+        notificationId: 11,
+        createdAt: "2026-07-05T00:00:00Z",
+      },
+      { relativeTimeFormatter: () => "방금", idFactory: () => 99 }
     );
 
     expect(item).toMatchObject({

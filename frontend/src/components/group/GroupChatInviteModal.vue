@@ -37,14 +37,12 @@ const errorMessage = ref("");
 const successMessage = ref("");
 
 const isCreateMode = computed(() => props.mode === "create");
-const modalTitle = computed(() => (
-  isCreateMode.value ? "채팅방 만들기" : "채팅방 초대"
-));
-const modalDescription = computed(() => (
+const modalTitle = computed(() => (isCreateMode.value ? "채팅방 만들기" : "채팅방 초대"));
+const modalDescription = computed(() =>
   isCreateMode.value
     ? "채팅방 이름을 정하고 사용자, 그룹, 이메일을 선택해 한 번에 초대할 수 있습니다."
     : "현재 채팅방에 사용자, 그룹, 이메일을 함께 초대할 수 있습니다."
-));
+);
 
 const resetState = () => {
   roomTitle.value = "";
@@ -66,9 +64,7 @@ const loadOverview = async () => {
   } catch (error) {
     overview.value = null;
     errorMessage.value =
-      error?.response?.data?.message ||
-      error?.message ||
-      "공유 가능한 사용자와 그룹을 불러오지 못했습니다.";
+      error?.response?.data?.message || error?.message || "공유 가능한 사용자와 그룹을 불러오지 못했습니다.";
   } finally {
     isOverviewLoading.value = false;
   }
@@ -83,10 +79,10 @@ watch(
     }
 
     resetState();
-    roomTitle.value = isCreateMode.value ? "" : (props.roomName || "");
+    roomTitle.value = isCreateMode.value ? "" : props.roomName || "";
     await loadOverview();
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 const handleClose = () => {
@@ -140,9 +136,7 @@ const submitInvite = async () => {
       roomTitle.value = "";
     }
 
-    successMessage.value = isCreateMode.value
-      ? "채팅방을 만들고 초대를 적용했습니다."
-      : "채팅방 초대를 적용했습니다.";
+    successMessage.value = isCreateMode.value ? "채팅방을 만들고 초대를 적용했습니다." : "채팅방 초대를 적용했습니다.";
 
     emit("completed", {
       mode: props.mode,
@@ -152,9 +146,7 @@ const submitInvite = async () => {
     errorMessage.value =
       error?.response?.data?.message ||
       error?.message ||
-      (isCreateMode.value
-        ? "채팅방을 만들지 못했습니다."
-        : "채팅방 초대에 실패했습니다.");
+      (isCreateMode.value ? "채팅방을 만들지 못했습니다." : "채팅방 초대에 실패했습니다.");
   } finally {
     isSubmitting.value = false;
   }
@@ -162,10 +154,7 @@ const submitInvite = async () => {
 </script>
 
 <template>
-  <div
-    v-if="isOpen"
-    class="group-chat-modal"
-  >
+  <div v-if="isOpen" class="group-chat-modal">
     <div class="group-chat-modal__backdrop" @click="handleClose"></div>
 
     <div class="group-chat-modal__panel">
@@ -176,12 +165,7 @@ const submitInvite = async () => {
           <p class="group-chat-modal__description">{{ modalDescription }}</p>
         </div>
 
-        <button
-          type="button"
-          class="group-chat-modal__close"
-          :disabled="isSubmitting"
-          @click="handleClose"
-        >
+        <button type="button" class="group-chat-modal__close" :disabled="isSubmitting" @click="handleClose">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </header>
@@ -234,10 +218,7 @@ const submitInvite = async () => {
           {{ successMessage }}
         </p>
 
-        <div
-          v-if="pendingInvites.length"
-          class="group-chat-modal__pending"
-        >
+        <div v-if="pendingInvites.length" class="group-chat-modal__pending">
           <p>회원이 아닌 이메일은 연결 초대로 저장되었습니다.</p>
           <ul>
             <li v-for="invite in pendingInvites" :key="invite.inviteId">
@@ -248,21 +229,11 @@ const submitInvite = async () => {
       </div>
 
       <footer class="group-chat-modal__footer">
-        <button
-          type="button"
-          class="group-chat-modal__secondary"
-          :disabled="isSubmitting"
-          @click="handleClose"
-        >
+        <button type="button" class="group-chat-modal__secondary" :disabled="isSubmitting" @click="handleClose">
           닫기
         </button>
-        <button
-          type="button"
-          class="group-chat-modal__primary"
-          :disabled="isSubmitting"
-          @click="submitInvite"
-        >
-          {{ isSubmitting ? "적용 중..." : (isCreateMode ? "채팅방 만들기" : "초대 적용") }}
+        <button type="button" class="group-chat-modal__primary" :disabled="isSubmitting" @click="submitInvite">
+          {{ isSubmitting ? "적용 중..." : isCreateMode ? "채팅방 만들기" : "초대 적용" }}
         </button>
       </footer>
     </div>

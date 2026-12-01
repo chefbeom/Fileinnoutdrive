@@ -29,7 +29,7 @@ class FileObjectDeletionServiceTest {
 
     @Test
     void deletesNormalizedObjectKeysFromConfiguredBucket() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioClient.removeObjects(any(RemoveObjectsArgs.class))).thenReturn(List.of());
 
         service.deleteObjects(List.of(" 7/report.txt ", "7/report.txt", "7/thumb.jpg", " "));

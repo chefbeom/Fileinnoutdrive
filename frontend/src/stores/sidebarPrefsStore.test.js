@@ -20,7 +20,7 @@ describe("sidebarPrefsStore", () => {
         showRecentUploaded: false,
         showRecentAccessed: true,
         maxItemsCount: 10,
-      }),
+      })
     ).toEqual({
       showRecentUploaded: false,
       showRecentAccessed: true,

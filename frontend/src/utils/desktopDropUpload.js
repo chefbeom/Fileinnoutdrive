@@ -68,9 +68,7 @@ export async function traverseFileSystemEntry(entry, parentPath = "", emptyDirs 
       return [];
     }
 
-    const childResults = await Promise.all(
-      children.map((child) => traverseFileSystemEntry(child, dirPath, emptyDirs)),
-    );
+    const childResults = await Promise.all(children.map((child) => traverseFileSystemEntry(child, dirPath, emptyDirs)));
 
     return childResults.flat();
   }
@@ -95,9 +93,12 @@ export async function extractDropItems(dataTransfer) {
 
   for (const item of items) {
     if (item?.kind === "file") {
-      const entry = typeof item.webkitGetAsEntry === "function"
-        ? item.webkitGetAsEntry()
-        : (typeof item.getAsEntry === "function" ? item.getAsEntry() : null);
+      const entry =
+        typeof item.webkitGetAsEntry === "function"
+          ? item.webkitGetAsEntry()
+          : typeof item.getAsEntry === "function"
+            ? item.getAsEntry()
+            : null;
 
       if (entry) {
         entries.push(entry);
@@ -111,9 +112,7 @@ export async function extractDropItems(dataTransfer) {
   }
 
   if (entries.length > 0) {
-    const nestedFiles = await Promise.all(
-      entries.map((entry) => traverseFileSystemEntry(entry, "", emptyDirectories)),
-    );
+    const nestedFiles = await Promise.all(entries.map((entry) => traverseFileSystemEntry(entry, "", emptyDirectories)));
     const allFiles = [...directFiles, ...nestedFiles.flat()];
     return {
       files: allFiles,
@@ -149,7 +148,7 @@ export function triggerDesktopUpload(files, parentId = null, emptyDirectories = 
         parentId,
         emptyDirectories: normalizedEmptyDirs,
       },
-    }),
+    })
   );
   return true;
 }

@@ -66,18 +66,18 @@ public class UserService implements UserDetailsService {
     public void verifyEmail(String token) {
         String normalizedToken = token == null ? "" : token.trim();
         if (normalizedToken.isEmpty()) {
-            throw new RuntimeException("invalid verify token");
+            throw BaseException.from(BaseResponseStatus.EMAIL_VERIFY_TOKEN_INVALID);
         }
 
         EmailVerify verificationToken = emailVerifyRepository.findByToken(normalizedToken)
-                .orElseThrow(() -> new RuntimeException("invalid verify token"));
+                .orElseThrow(() -> BaseException.from(BaseResponseStatus.EMAIL_VERIFY_TOKEN_INVALID));
 
         if (verificationToken.getExpiryDate().isBefore(LocalDateTime.now())) {
-            throw new RuntimeException("expired verify token");
+            throw BaseException.from(BaseResponseStatus.EMAIL_VERIFY_TOKEN_EXPIRED);
         }
 
         User user = userRepository.findByEmail(verificationToken.getEmail())
-                .orElseThrow(() -> new RuntimeException("user not found"));
+                .orElseThrow(() -> BaseException.from(BaseResponseStatus.USER_NOT_FOUND));
 
         user.setEnable(true);
         userRepository.save(user);

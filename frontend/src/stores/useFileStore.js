@@ -63,9 +63,7 @@ const MAX_RECENT_ACCESSED_COUNT = 50;
 const MAX_DISMISSED_UPLOAD_IDS = 500;
 
 function resolveScopedRecentKey(baseKey, userIdx = null) {
-  return userIdx != null && String(userIdx).trim() !== ""
-    ? `${baseKey}:${String(userIdx).trim()}`
-    : baseKey;
+  return userIdx != null && String(userIdx).trim() !== "" ? `${baseKey}:${String(userIdx).trim()}` : baseKey;
 }
 
 function readSavedAccessedFiles(userIdx = null) {
@@ -73,8 +71,9 @@ function readSavedAccessedFiles(userIdx = null) {
     return [];
   }
   try {
-    const raw = window.localStorage.getItem(resolveScopedRecentKey(RECENT_ACCESSED_STORAGE_KEY, userIdx))
-      ?? (userIdx != null ? window.localStorage.getItem(RECENT_ACCESSED_STORAGE_KEY) : null);
+    const raw =
+      window.localStorage.getItem(resolveScopedRecentKey(RECENT_ACCESSED_STORAGE_KEY, userIdx)) ??
+      (userIdx != null ? window.localStorage.getItem(RECENT_ACCESSED_STORAGE_KEY) : null);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((item) => item && item.id != null) : [];
@@ -88,10 +87,7 @@ function writeSavedAccessedFiles(items, userIdx = null) {
     return;
   }
   try {
-    window.localStorage.setItem(
-      resolveScopedRecentKey(RECENT_ACCESSED_STORAGE_KEY, userIdx),
-      JSON.stringify(items),
-    );
+    window.localStorage.setItem(resolveScopedRecentKey(RECENT_ACCESSED_STORAGE_KEY, userIdx), JSON.stringify(items));
   } catch {
     // Ignore storage errors
   }
@@ -109,13 +105,17 @@ function readSavedUploadedHistoryState(userIdx = null) {
     return createEmptyUploadedHistoryState();
   }
   try {
-    const raw = window.localStorage.getItem(resolveScopedRecentKey(RECENT_UPLOADED_HISTORY_STORAGE_KEY, userIdx))
-      ?? (userIdx != null ? window.localStorage.getItem(RECENT_UPLOADED_HISTORY_STORAGE_KEY) : null);
+    const raw =
+      window.localStorage.getItem(resolveScopedRecentKey(RECENT_UPLOADED_HISTORY_STORAGE_KEY, userIdx)) ??
+      (userIdx != null ? window.localStorage.getItem(RECENT_UPLOADED_HISTORY_STORAGE_KEY) : null);
     if (!raw) return createEmptyUploadedHistoryState();
     const parsed = JSON.parse(raw);
     const clearedCutoffMs = Number(parsed?.clearedCutoffMs || 0) || 0;
     const dismissedIds = Array.isArray(parsed?.dismissedIds)
-      ? parsed.dismissedIds.map((id) => String(id)).filter(Boolean).slice(-MAX_DISMISSED_UPLOAD_IDS)
+      ? parsed.dismissedIds
+          .map((id) => String(id))
+          .filter(Boolean)
+          .slice(-MAX_DISMISSED_UPLOAD_IDS)
       : [];
     return {
       clearedCutoffMs: clearedCutoffMs > 0 ? clearedCutoffMs : 0,
@@ -134,12 +134,15 @@ function writeSavedUploadedHistoryState(state, userIdx = null) {
     const payload = {
       clearedCutoffMs: Number(state?.clearedCutoffMs || 0) || 0,
       dismissedIds: Array.isArray(state?.dismissedIds)
-        ? state.dismissedIds.map((id) => String(id)).filter(Boolean).slice(-MAX_DISMISSED_UPLOAD_IDS)
+        ? state.dismissedIds
+            .map((id) => String(id))
+            .filter(Boolean)
+            .slice(-MAX_DISMISSED_UPLOAD_IDS)
         : [],
     };
     window.localStorage.setItem(
       resolveScopedRecentKey(RECENT_UPLOADED_HISTORY_STORAGE_KEY, userIdx),
-      JSON.stringify(payload),
+      JSON.stringify(payload)
     );
   } catch {
     // Ignore storage errors
@@ -148,7 +151,7 @@ function writeSavedUploadedHistoryState(state, userIdx = null) {
 
 const getFolderSnapshotKey = (folderId) => (folderId == null ? "root" : String(folderId));
 
-const isDefaultFolderSnapshotQuery = (query) => (
+const isDefaultFolderSnapshotQuery = (query) =>
   !query?.vaultMode &&
   !query?.includeHidden &&
   !query?.trashedOnly &&
@@ -160,14 +163,10 @@ const isDefaultFolderSnapshotQuery = (query) => (
   String(query?.sizeFilter ?? "all") === "all" &&
   String(query?.customMinSize ?? "") === "" &&
   String(query?.customMaxSize ?? "") === "" &&
-  String(query?.statusFilter ?? "all") === "all"
-);
+  String(query?.statusFilter ?? "all") === "all";
 
-const isRequestCanceledError = (error) => (
-  error?.name === "AbortError" ||
-  error?.name === "CanceledError" ||
-  error?.code === "ERR_CANCELED"
-);
+const isRequestCanceledError = (error) =>
+  error?.name === "AbortError" || error?.name === "CanceledError" || error?.code === "ERR_CANCELED";
 
 export const useFileStore = defineStore("file", () => {
   const authStore = useAuthStore();
@@ -228,23 +227,24 @@ export const useFileStore = defineStore("file", () => {
     }
   };
 
-  const buildPageCacheKey = (query = {}) => JSON.stringify([
-    query.parentId ?? null,
-    Number(query.page || 0),
-    Number(query.size || DEFAULT_DRIVE_PAGE_SIZE),
-    String(query.sortOption || "updatedAt-desc"),
-    String(query.searchQuery || ""),
-    String(query.searchScope || "current"),
-    query.searchRootFolderId ?? null,
-    String(query.extensionFilter || "all"),
-    String(query.sizeFilter || "all"),
-    String(query.customMinSize || ""),
-    String(query.customMaxSize || ""),
-    String(query.statusFilter || "all"),
-    Boolean(query.vaultMode),
-    Boolean(query.includeHidden),
-    Boolean(query.trashedOnly),
-  ]);
+  const buildPageCacheKey = (query = {}) =>
+    JSON.stringify([
+      query.parentId ?? null,
+      Number(query.page || 0),
+      Number(query.size || DEFAULT_DRIVE_PAGE_SIZE),
+      String(query.sortOption || "updatedAt-desc"),
+      String(query.searchQuery || ""),
+      String(query.searchScope || "current"),
+      query.searchRootFolderId ?? null,
+      String(query.extensionFilter || "all"),
+      String(query.sizeFilter || "all"),
+      String(query.customMinSize || ""),
+      String(query.customMaxSize || ""),
+      String(query.statusFilter || "all"),
+      Boolean(query.vaultMode),
+      Boolean(query.includeHidden),
+      Boolean(query.trashedOnly),
+    ]);
 
   const setCachedPageResponse = (query, normalizedPayload) => {
     const key = buildPageCacheKey(query);
@@ -298,11 +298,11 @@ export const useFileStore = defineStore("file", () => {
     fileLockEnabled: isAdministrator.value || Boolean(storageSummary.value?.fileLockEnabled),
     maxUploadFileBytes: Number(
       storageSummary.value?.maxUploadFileBytes ||
-      (isAdministrator.value ? ADMIN_MAX_UPLOAD_FILE_BYTES : DEFAULT_MAX_UPLOAD_FILE_BYTES),
+        (isAdministrator.value ? ADMIN_MAX_UPLOAD_FILE_BYTES : DEFAULT_MAX_UPLOAD_FILE_BYTES)
     ),
     maxUploadCount: Number(
       storageSummary.value?.maxUploadCount ||
-      (isAdministrator.value ? ADMIN_MAX_UPLOAD_COUNT : DEFAULT_MAX_UPLOAD_COUNT),
+        (isAdministrator.value ? ADMIN_MAX_UPLOAD_COUNT : DEFAULT_MAX_UPLOAD_COUNT)
     ),
   }));
 
@@ -346,7 +346,7 @@ export const useFileStore = defineStore("file", () => {
     }
 
     const breadcrumbIdx = driveBreadcrumbs.value.findIndex(
-      (crumb) => crumb?.id != null && String(crumb.id) === String(folderId),
+      (crumb) => crumb?.id != null && String(crumb.id) === String(folderId)
     );
     if (breadcrumbIdx >= 0) {
       return driveBreadcrumbs.value.slice(0, breadcrumbIdx + 1);
@@ -380,7 +380,7 @@ export const useFileStore = defineStore("file", () => {
       driveBreadcrumbs.value = [];
     } else {
       const existingBreadcrumbIndex = driveBreadcrumbs.value.findIndex(
-        (crumb) => crumb?.id != null && String(crumb.id) === String(targetFolderId),
+        (crumb) => crumb?.id != null && String(crumb.id) === String(targetFolderId)
       );
       if (existingBreadcrumbIndex >= 0) {
         driveBreadcrumbs.value = driveBreadcrumbs.value.slice(0, existingBreadcrumbIndex + 1);
@@ -428,26 +428,32 @@ export const useFileStore = defineStore("file", () => {
 
   const rememberFolders = (records) => {
     const publicRecords = (records || []).filter(
-      (record) => record && !record.hiddenFolder && !record.isVaultSpace && record.spaceType !== "VAULT",
+      (record) => record && !record.hiddenFolder && !record.isVaultSpace && record.spaceType !== "VAULT"
     );
     knownFolders.value = rememberFolderRecords(knownFolders.value, publicRecords);
   };
 
   const fetchSharedFiles = async () => {
     const sharedList = await fetchSharedFileListApi();
-    sharedLibraryFiles.value = decorateSharedPaths(sharedList.map((file) => normalizeFileRecord(file, { shared: true })));
+    sharedLibraryFiles.value = decorateSharedPaths(
+      sharedList.map((file) => normalizeFileRecord(file, { shared: true }))
+    );
     return sharedLibraryFiles.value;
   };
 
   const fetchPendingSharedFiles = async () => {
     const pendingList = await fetchPendingSharedFileListApi();
-    pendingSharedLibraryFiles.value = decorateSharedPaths(pendingList.map((file) => normalizeFileRecord(file, { shared: true })));
+    pendingSharedLibraryFiles.value = decorateSharedPaths(
+      pendingList.map((file) => normalizeFileRecord(file, { shared: true }))
+    );
     return pendingSharedLibraryFiles.value;
   };
 
   const fetchSentSharedFiles = async () => {
     const sentSharedList = await fetchSentSharedFileListApi();
-    sentSharedLibraryFiles.value = decorateSharedPaths(sentSharedList.map((file) => normalizeFileRecord(file, { sentShared: true })));
+    sentSharedLibraryFiles.value = decorateSharedPaths(
+      sentSharedList.map((file) => normalizeFileRecord(file, { sentShared: true }))
+    );
     return sentSharedLibraryFiles.value;
   };
 
@@ -467,9 +473,7 @@ export const useFileStore = defineStore("file", () => {
       })
       .catch((error) => {
         storageError.value =
-          error?.response?.data?.message ||
-          error?.message ||
-          "저장 공간 정보를 불러오지 못했습니다.";
+          error?.response?.data?.message || error?.message || "저장 공간 정보를 불러오지 못했습니다.";
         throw error;
       })
       .finally(() => {
@@ -507,9 +511,15 @@ export const useFileStore = defineStore("file", () => {
         const normalizedFiles = decorateLocations(fileList.map((file) => normalizeFileRecord(file)));
         allFiles.value = reuseCachedAssetUrls(allFiles.value, normalizedFiles);
         rememberFolders(allFiles.value);
-        sharedLibraryFiles.value = decorateSharedPaths(sharedList.map((file) => normalizeFileRecord(file, { shared: true })));
-        pendingSharedLibraryFiles.value = decorateSharedPaths(pendingSharedList.map((file) => normalizeFileRecord(file, { shared: true })));
-        sentSharedLibraryFiles.value = decorateSharedPaths(sentSharedList.map((file) => normalizeFileRecord(file, { sentShared: true })));
+        sharedLibraryFiles.value = decorateSharedPaths(
+          sharedList.map((file) => normalizeFileRecord(file, { shared: true }))
+        );
+        pendingSharedLibraryFiles.value = decorateSharedPaths(
+          pendingSharedList.map((file) => normalizeFileRecord(file, { shared: true }))
+        );
+        sentSharedLibraryFiles.value = decorateSharedPaths(
+          sentSharedList.map((file) => normalizeFileRecord(file, { sentShared: true }))
+        );
         hasLoaded.value = true;
         syncCurrentFolder();
         if (!skipStorageSummary) {
@@ -518,10 +528,7 @@ export const useFileStore = defineStore("file", () => {
         return allFiles.value;
       } catch (error) {
         if (!isBackground) {
-          loadError.value =
-            error?.response?.data?.message ||
-            error?.message ||
-            "파일 목록을 불러오지 못했습니다.";
+          loadError.value = error?.response?.data?.message || error?.message || "파일 목록을 불러오지 못했습니다.";
         }
         throw error;
       } finally {
@@ -551,7 +558,7 @@ export const useFileStore = defineStore("file", () => {
     vaultHasLoaded.value = false;
     vaultLoading.value = false;
     knownFolders.value = (knownFolders.value || []).filter(
-      (record) => !(record?.isVaultSpace || String(record?.spaceType || "").toUpperCase() === "VAULT"),
+      (record) => !(record?.isVaultSpace || String(record?.spaceType || "").toUpperCase() === "VAULT")
     );
   };
 
@@ -580,7 +587,7 @@ export const useFileStore = defineStore("file", () => {
 
         const normalizedVault = decorateLocations(
           vaultList.map((file) => normalizeFileRecord(file)),
-          VAULT_ROOT_LOCATION_LABEL,
+          VAULT_ROOT_LOCATION_LABEL
         );
         vaultAllFiles.value = reuseCachedAssetUrls(vaultAllFiles.value, normalizedVault);
         vaultHasLoaded.value = true;
@@ -613,15 +620,24 @@ export const useFileStore = defineStore("file", () => {
     const currentLocationLabel = breadcrumbs[breadcrumbs.length - 1]?.name || ROOT_LOCATION_LABEL;
     const pageFiles = Array.isArray(result?.fileList)
       ? result.fileList
-        .map((file) => normalizeFileRecord(file))
-        .map((file) => ({
-          ...file,
-          location: file.locationPath || currentLocationLabel,
-        }))
+          .map((file) => normalizeFileRecord(file))
+          .map((file) => ({
+            ...file,
+            location: file.locationPath || currentLocationLabel,
+          }))
       : [];
     const availableExtensions = Array.isArray(result?.availableExtensions)
-      ? [...new Set(result.availableExtensions.map((extension) => String(extension || "").trim().toLowerCase()).filter(Boolean))]
-        .sort((left, right) => left.localeCompare(right))
+      ? [
+          ...new Set(
+            result.availableExtensions
+              .map((extension) =>
+                String(extension || "")
+                  .trim()
+                  .toLowerCase()
+              )
+              .filter(Boolean)
+          ),
+        ].sort((left, right) => left.localeCompare(right))
       : [];
     const pageInfo = {
       totalPage: Number(result?.totalPage ?? 0) || 0,
@@ -630,11 +646,7 @@ export const useFileStore = defineStore("file", () => {
       currentSize: Number(result?.currentSize ?? nextQuery.size) || nextQuery.size,
     };
 
-    rememberFolders([
-      ...(rootFolders || []),
-      ...breadcrumbs,
-      ...pageFiles.filter((file) => file?.type === "folder"),
-    ]);
+    rememberFolders([...(rootFolders || []), ...breadcrumbs, ...pageFiles.filter((file) => file?.type === "folder")]);
 
     if (isDefaultFolderSnapshotQuery(nextQuery)) {
       folderSnapshotCache.set(getFolderSnapshotKey(nextQuery.parentId), {
@@ -708,9 +720,7 @@ export const useFileStore = defineStore("file", () => {
 
   const fetchDrivePage = async (query = {}) => {
     const hasExplicitParentId = Object.prototype.hasOwnProperty.call(query, "parentId");
-    const resolvedParentId = hasExplicitParentId
-      ? (query.parentId ?? null)
-      : (currentFolderId.value ?? null);
+    const resolvedParentId = hasExplicitParentId ? (query.parentId ?? null) : (currentFolderId.value ?? null);
     const resolvedVaultMode = query.vaultMode ?? secretFolderStore.vaultMode ?? false;
     const resolvedIncludeHidden = query.includeHidden ?? secretFolderStore.showHiddenFolders ?? false;
     const resolvedTrashedOnly = resolvedVaultMode && (query.trashedOnly ?? secretFolderStore.vaultTrashView ?? false);
@@ -720,14 +730,18 @@ export const useFileStore = defineStore("file", () => {
       page: Math.max(0, Number(query.page ?? lastDriveQuery.value?.page ?? 0) || 0),
       size: Math.min(
         MAX_DRIVE_PAGE_SIZE,
-        Math.max(1, Number(query.size ?? lastDriveQuery.value?.size ?? DEFAULT_DRIVE_PAGE_SIZE) || DEFAULT_DRIVE_PAGE_SIZE),
+        Math.max(
+          1,
+          Number(query.size ?? lastDriveQuery.value?.size ?? DEFAULT_DRIVE_PAGE_SIZE) || DEFAULT_DRIVE_PAGE_SIZE
+        )
       ),
       sortOption: query.sortOption ?? lastDriveQuery.value?.sortOption ?? "updatedAt-desc",
       searchQuery: query.searchQuery ?? lastDriveQuery.value?.searchQuery ?? "",
       searchScope: query.searchScope ?? lastDriveQuery.value?.searchScope ?? "current",
-      searchRootFolderId: query.searchRootFolderId !== undefined
-        ? (query.searchRootFolderId ?? null)
-        : (lastDriveQuery.value?.searchRootFolderId ?? null),
+      searchRootFolderId:
+        query.searchRootFolderId !== undefined
+          ? (query.searchRootFolderId ?? null)
+          : (lastDriveQuery.value?.searchRootFolderId ?? null),
       extensionFilter: query.extensionFilter ?? lastDriveQuery.value?.extensionFilter ?? "all",
       sizeFilter: query.sizeFilter ?? lastDriveQuery.value?.sizeFilter ?? "all",
       customMinSize: query.customMinSize ?? lastDriveQuery.value?.customMinSize ?? "",
@@ -738,7 +752,12 @@ export const useFileStore = defineStore("file", () => {
       trashedOnly: Boolean(resolvedTrashedOnly),
     };
 
-    if (!query.forceRefresh && inFlightDriveQuery.value && areDriveQueriesEqual(inFlightDriveQuery.value, nextQuery) && drivePageInFlightPromise) {
+    if (
+      !query.forceRefresh &&
+      inFlightDriveQuery.value &&
+      areDriveQueriesEqual(inFlightDriveQuery.value, nextQuery) &&
+      drivePageInFlightPromise
+    ) {
       return drivePageInFlightPromise;
     }
 
@@ -811,10 +830,7 @@ export const useFileStore = defineStore("file", () => {
           applyFolderTransitionState(null);
         }
 
-        loadError.value =
-          error?.response?.data?.message ||
-          error?.message ||
-          "파일 목록을 불러오지 못했습니다.";
+        loadError.value = error?.response?.data?.message || error?.message || "파일 목록을 불러오지 못했습니다.";
         throw error;
       } finally {
         if (requestSeq === drivePageRequestSeq) {
@@ -844,39 +860,47 @@ export const useFileStore = defineStore("file", () => {
   const sharedFiles = computed(() =>
     [...sharedLibraryFiles.value]
       .filter((file) => !file.isTrash)
-      .sort((left, right) => (new Date(right.sharedAt || 0).getTime()) - (new Date(left.sharedAt || 0).getTime())),
+      .sort((left, right) => new Date(right.sharedAt || 0).getTime() - new Date(left.sharedAt || 0).getTime())
   );
 
   const pendingSharedFiles = computed(() =>
     [...pendingSharedLibraryFiles.value]
       .filter((file) => !file.isTrash)
-      .sort((left, right) => (new Date(right.sharedAt || 0).getTime()) - (new Date(left.sharedAt || 0).getTime())),
+      .sort((left, right) => new Date(right.sharedAt || 0).getTime() - new Date(left.sharedAt || 0).getTime())
   );
 
   const sentSharedFiles = computed(() =>
     [...sentSharedLibraryFiles.value]
       .filter((file) => !file.isTrash)
-      .sort((left, right) => (new Date(right.sharedAt || 0).getTime()) - (new Date(left.sharedAt || 0).getTime())),
+      .sort((left, right) => new Date(right.sharedAt || 0).getTime() - new Date(left.sharedAt || 0).getTime())
   );
 
   const recentFiles = computed(() =>
     [...allFiles.value]
       .filter((file) => !file.isTrash && file.type !== "folder")
-      .sort((left, right) => (right.lastModifiedMs || 0) - (left.lastModifiedMs || 0)),
+      .sort((left, right) => (right.lastModifiedMs || 0) - (left.lastModifiedMs || 0))
   );
 
-  const sortFavoriteList = (items = []) => [...items].sort((left, right) => {
-    const leftIsFolder = left?.type === "folder" ? 0 : 1;
-    const rightIsFolder = right?.type === "folder" ? 0 : 1;
-    if (leftIsFolder !== rightIsFolder) return leftIsFolder - rightIsFolder;
-    return (right.lastModifiedMs || 0) - (left.lastModifiedMs || 0);
-  });
+  const sortFavoriteList = (items = []) =>
+    [...items].sort((left, right) => {
+      const leftIsFolder = left?.type === "folder" ? 0 : 1;
+      const rightIsFolder = right?.type === "folder" ? 0 : 1;
+      if (leftIsFolder !== rightIsFolder) return leftIsFolder - rightIsFolder;
+      return (right.lastModifiedMs || 0) - (left.lastModifiedMs || 0);
+    });
 
-  const favoriteItems = computed(() => sortFavoriteList(
-    (allFiles.value || []).filter(
-      (file) => file && !file.isTrash && file.isFavorite && !file.isVaultSpace && String(file.spaceType || "").toUpperCase() !== "VAULT",
-    ),
-  ));
+  const favoriteItems = computed(() =>
+    sortFavoriteList(
+      (allFiles.value || []).filter(
+        (file) =>
+          file &&
+          !file.isTrash &&
+          file.isFavorite &&
+          !file.isVaultSpace &&
+          String(file.spaceType || "").toUpperCase() !== "VAULT"
+      )
+    )
+  );
 
   const favoriteFolders = computed(() => favoriteItems.value.filter((file) => file.type === "folder"));
   const favoriteFilesOnly = computed(() => favoriteItems.value.filter((file) => file.type !== "folder"));
@@ -890,11 +914,11 @@ export const useFileStore = defineStore("file", () => {
     }
     for (const file of drivePageFiles.value || []) {
       if (
-        file?.id != null
-        && (file.isVaultSpace || String(file.spaceType || "").toUpperCase() === "VAULT")
-        && !file.isTrash
-        && file.isFavorite
-        && !mergedById.has(String(file.id))
+        file?.id != null &&
+        (file.isVaultSpace || String(file.spaceType || "").toUpperCase() === "VAULT") &&
+        !file.isTrash &&
+        file.isFavorite &&
+        !mergedById.has(String(file.id))
       ) {
         mergedById.set(String(file.id), file);
       }
@@ -904,21 +928,23 @@ export const useFileStore = defineStore("file", () => {
   const vaultFavoriteFolders = computed(() => vaultFavoriteItems.value.filter((file) => file.type === "folder"));
   const vaultFavoriteFilesOnly = computed(() => vaultFavoriteItems.value.filter((file) => file.type !== "folder"));
 
-  const isEligibleUploadedCandidate = (file) => !(
-    !file ||
-    file.id == null ||
-    file.isTrash ||
-    file.type === "folder" ||
-    file.hiddenFolder ||
-    file.isVaultSpace ||
-    file.spaceType === "VAULT"
-  );
+  const isEligibleUploadedCandidate = (file) =>
+    !(
+      !file ||
+      file.id == null ||
+      file.isTrash ||
+      file.type === "folder" ||
+      file.hiddenFolder ||
+      file.isVaultSpace ||
+      file.spaceType === "VAULT"
+    );
 
   const rawRecentUploadedCandidates = computed(() => {
     const mergedMap = new Map();
-    const sources = (secretFolderStore.vaultMode || secretFolderStore.showHiddenFolders)
-      ? [...allFiles.value]
-      : [...drivePageFiles.value, ...allFiles.value];
+    const sources =
+      secretFolderStore.vaultMode || secretFolderStore.showHiddenFolders
+        ? [...allFiles.value]
+        : [...drivePageFiles.value, ...allFiles.value];
 
     sources.forEach((file) => {
       if (!isEligibleUploadedCandidate(file)) {
@@ -985,10 +1011,7 @@ export const useFileStore = defineStore("file", () => {
     const nextState = {
       clearedCutoffMs: Number(uploadedHistoryState.value?.clearedCutoffMs || 0) || 0,
       dismissedIds: [
-        ...new Set([
-          ...(uploadedHistoryState.value?.dismissedIds || []).map((id) => String(id)),
-          key,
-        ]),
+        ...new Set([...(uploadedHistoryState.value?.dismissedIds || []).map((id) => String(id)), key]),
       ].slice(-MAX_DISMISSED_UPLOAD_IDS),
     };
     uploadedHistoryState.value = nextState;
@@ -997,9 +1020,7 @@ export const useFileStore = defineStore("file", () => {
   };
 
   const markFilesRecentlyUploaded = (fileIds = []) => {
-    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds])
-      .map((id) => String(id ?? ""))
-      .filter(Boolean);
+    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds]).map((id) => String(id ?? "")).filter(Boolean);
     if (!keys.length) return;
     const keySet = new Set(keys);
     const nextState = {
@@ -1015,15 +1036,13 @@ export const useFileStore = defineStore("file", () => {
     if (!file) {
       return true;
     }
-    if (
-      secretFolderStore.vaultMode ||
-      file.isVaultSpace ||
-      file.spaceType === "VAULT" ||
-      file.hiddenFolder
-    ) {
+    if (secretFolderStore.vaultMode || file.isVaultSpace || file.spaceType === "VAULT" || file.hiddenFolder) {
       return true;
     }
-    if (currentFolderId.value != null && !allFiles.value.some((item) => String(item?.id) === String(currentFolderId.value))) {
+    if (
+      currentFolderId.value != null &&
+      !allFiles.value.some((item) => String(item?.id) === String(currentFolderId.value))
+    ) {
       return true;
     }
     if (file.parentId != null) {
@@ -1110,9 +1129,7 @@ export const useFileStore = defineStore("file", () => {
 
   const recentAccessedFiles = computed(() => {
     const sharedMap = new Map(
-      sharedLibraryFiles.value
-        .filter((file) => file?.id != null)
-        .map((file) => [String(file.id), file]),
+      sharedLibraryFiles.value.filter((file) => file?.id != null).map((file) => [String(file.id), file])
     );
 
     return accessedFilesHistory.value
@@ -1146,20 +1163,13 @@ export const useFileStore = defineStore("file", () => {
       }
 
       return !fileById.value.get(String(file.parentId))?.isTrash;
-    }),
+    })
   );
 
-  const allOnlyFiles = computed(() =>
-    allFiles.value.filter((file) => !file.isTrash && file.type !== "folder"),
-  );
+  const allOnlyFiles = computed(() => allFiles.value.filter((file) => !file.isTrash && file.type !== "folder"));
 
   const refreshAll = async (options = {}) => {
-    const {
-      includeDriveLibrary,
-      includeVault,
-      includeStorageSummary = true,
-      forceVault = false,
-    } = options || {};
+    const { includeDriveLibrary, includeVault, includeStorageSummary = true, forceVault = false } = options || {};
     const inVaultMode = Boolean(secretFolderStore.vaultMode && secretFolderStore.vaultUnlocked);
     const shouldRefreshDriveLibrary = includeDriveLibrary ?? !inVaultMode;
     const shouldRefreshVault = (includeVault ?? inVaultMode) && secretFolderStore.vaultUnlocked && vaultHasLoaded.value;
@@ -1281,7 +1291,11 @@ export const useFileStore = defineStore("file", () => {
       return;
     }
 
-    if (targetFolder?.hiddenFolder && targetFolder?.pinEnabled && !secretFolderStore.isFolderUnlocked(targetFolder.id)) {
+    if (
+      targetFolder?.hiddenFolder &&
+      targetFolder?.pinEnabled &&
+      !secretFolderStore.isFolderUnlocked(targetFolder.id)
+    ) {
       void secretFolderStore.ensureFolderUnlocked(targetFolder).then((unlocked) => {
         if (unlocked) {
           applyEnterFolder(targetFolder.id ?? folderId);
@@ -1336,15 +1350,18 @@ export const useFileStore = defineStore("file", () => {
 
     let parentId = null;
     let match = null;
-    const candidates = [...allFiles.value, ...knownFolders.value, ...drivePageFiles.value]
-      .filter((file) => file?.id != null && !file?.isTrash);
+    const candidates = [...allFiles.value, ...knownFolders.value, ...drivePageFiles.value].filter(
+      (file) => file?.id != null && !file?.isTrash
+    );
 
     for (const segment of segments) {
       const normalizedSegment = segment.toLocaleLowerCase("ko-KR");
-      match = candidates.find((file) => (
-        (file.parentId ?? null) === parentId &&
-        String(file.name || file.fileOriginName || "").toLocaleLowerCase("ko-KR") === normalizedSegment
-      )) || null;
+      match =
+        candidates.find(
+          (file) =>
+            (file.parentId ?? null) === parentId &&
+            String(file.name || file.fileOriginName || "").toLocaleLowerCase("ko-KR") === normalizedSegment
+        ) || null;
 
       if (!match) {
         return null;
@@ -1372,18 +1389,10 @@ export const useFileStore = defineStore("file", () => {
       const sharedSegments = Array.isArray(file?.sharedPathSegments)
         ? file.sharedPathSegments.map(normalizeLookupValue)
         : normalizePathSegments(file?.sharedPath || "").map(normalizeLookupValue);
-      const withoutSharedRoot = sharedSegments[0] === "shared"
-        ? sharedSegments.slice(1)
-        : sharedSegments;
-      const withoutOwner = withoutSharedRoot.length > 1
-        ? withoutSharedRoot.slice(1)
-        : withoutSharedRoot;
+      const withoutSharedRoot = sharedSegments[0] === "shared" ? sharedSegments.slice(1) : sharedSegments;
+      const withoutOwner = withoutSharedRoot.length > 1 ? withoutSharedRoot.slice(1) : withoutSharedRoot;
 
-      if (
-        matchesSegments(sharedSegments) ||
-        matchesSegments(withoutSharedRoot) ||
-        matchesSegments(withoutOwner)
-      ) {
+      if (matchesSegments(sharedSegments) || matchesSegments(withoutSharedRoot) || matchesSegments(withoutOwner)) {
         return file;
       }
     }
@@ -1447,7 +1456,7 @@ export const useFileStore = defineStore("file", () => {
 
     const currentIdStr = String(currentFolderId.value);
     const breadcrumbIndex = driveBreadcrumbs.value.findIndex(
-      (crumb) => crumb?.id != null && String(crumb.id) === currentIdStr,
+      (crumb) => crumb?.id != null && String(crumb.id) === currentIdStr
     );
 
     if (breadcrumbIndex > 0) {
@@ -1498,9 +1507,7 @@ export const useFileStore = defineStore("file", () => {
         }
       }
     }
-    accessedFilesHistory.value = accessedFilesHistory.value.filter(
-      (entry) => !movedTreeIdSet.has(String(entry?.id)),
-    );
+    accessedFilesHistory.value = accessedFilesHistory.value.filter((entry) => !movedTreeIdSet.has(String(entry?.id)));
     writeSavedAccessedFiles(accessedFilesHistory.value);
   };
 
@@ -1529,7 +1536,7 @@ export const useFileStore = defineStore("file", () => {
 
   const moveFilesFromVault = async (
     fileIds,
-    { targetParentId = null, restoreOriginalParent = false, onProgress = null } = {},
+    { targetParentId = null, restoreOriginalParent = false, onProgress = null } = {}
   ) => {
     const normalizedIds = normalizeIdList(fileIds);
     if (!normalizedIds.length) {
@@ -1596,11 +1603,9 @@ export const useFileStore = defineStore("file", () => {
   const patchFavoriteFlagLocal = (idSet, nextFlag) => {
     const patchList = (listRef) => {
       if (!Array.isArray(listRef.value)) return;
-      listRef.value = listRef.value.map((entry) => (
-        entry && idSet.has(String(entry.id))
-          ? { ...entry, favorite: nextFlag, isFavorite: nextFlag }
-          : entry
-      ));
+      listRef.value = listRef.value.map((entry) =>
+        entry && idSet.has(String(entry.id)) ? { ...entry, favorite: nextFlag, isFavorite: nextFlag } : entry
+      );
     };
     patchList(allFiles);
     patchList(drivePageFiles);
@@ -1745,7 +1750,7 @@ export const useFileStore = defineStore("file", () => {
         clearVaultFiles();
       }
     },
-    { flush: "sync" },
+    { flush: "sync" }
   );
 
   watch(
@@ -1759,7 +1764,7 @@ export const useFileStore = defineStore("file", () => {
       accessedFilesHistory.value = readSavedAccessedFiles(nextUserIdx);
       uploadedHistoryState.value = readSavedUploadedHistoryState(nextUserIdx);
       postClearUploadedIds.value = [];
-    },
+    }
   );
 
   return {

@@ -113,7 +113,7 @@ public class UploadObjectStorageService {
             return minioPresignedUrlService.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
                             .method(Method.PUT)
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .expiry(minioProperties.getPresignedUrlExpirySeconds())
                             .build()
@@ -132,7 +132,7 @@ public class UploadObjectStorageService {
             headers.put("Content-Type", normalizedContentType);
 
             String uploadId = minioMultipartClient.createMultipartUpload(
-                    minioProperties.getBucket_cloud(),
+                    minioProperties.getBucketCloud(),
                     resolveRegionOrNull(),
                     objectKey,
                     headers
@@ -156,7 +156,7 @@ public class UploadObjectStorageService {
             return minioPresignedUrlService.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
                             .method(Method.PUT)
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .expiry(minioProperties.getPresignedUrlExpirySeconds())
                             .extraQueryParams(Map.of(
@@ -188,7 +188,7 @@ public class UploadObjectStorageService {
         try {
             GetPresignedObjectUrlArgs.Builder argsBuilder = GetPresignedObjectUrlArgs.builder()
                     .method(Method.PUT)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .expiry(minioProperties.getPresignedUrlExpirySeconds());
             if (multipart) {
@@ -267,7 +267,7 @@ public class UploadObjectStorageService {
             List<Part> resolvedParts = resolveMultipartParts(finalObjectKey, uploadId, clientParts);
             Part[] partsArray = resolvedParts.toArray(new Part[0]);
             minioMultipartClient.completeMultipartUpload(
-                    minioProperties.getBucket_cloud(),
+                    minioProperties.getBucketCloud(),
                     resolveRegionOrNull(),
                     finalObjectKey,
                     uploadId,
@@ -286,7 +286,7 @@ public class UploadObjectStorageService {
         }
         try {
             minioMultipartClient.abortMultipartUpload(
-                    minioProperties.getBucket_cloud(),
+                    minioProperties.getBucketCloud(),
                     resolveRegionOrNull(),
                     finalObjectKey,
                     uploadId
@@ -301,7 +301,7 @@ public class UploadObjectStorageService {
         }
         try {
             List<Part> parts = minioMultipartClient.listAllParts(
-                    minioProperties.getBucket_cloud(),
+                    minioProperties.getBucketCloud(),
                     resolveRegionOrNull(),
                     finalObjectKey,
                     uploadId
@@ -353,7 +353,7 @@ public class UploadObjectStorageService {
         }
 
         List<Part> listedParts = minioMultipartClient.listAllParts(
-                minioProperties.getBucket_cloud(),
+                minioProperties.getBucketCloud(),
                 resolveRegionOrNull(),
                 finalObjectKey,
                 uploadId
@@ -393,7 +393,7 @@ public class UploadObjectStorageService {
         try {
             minioClient.statObject(
                     StatObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             );
@@ -461,7 +461,7 @@ public class UploadObjectStorageService {
         try {
             Iterable<Result<Item>> results = minioClient.listObjects(
                     ListObjectsArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .prefix(commonPrefix)
                             .recursive(true)
                             .build()
@@ -513,14 +513,14 @@ public class UploadObjectStorageService {
         try {
             List<ComposeSource> sources = chunkObjectKeys.stream()
                     .map(objectKey -> ComposeSource.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build())
                     .toList();
 
             minioClient.composeObject(
                     ComposeObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(finalObjectKey)
                             .sources(sources)
                             .build()
@@ -548,7 +548,7 @@ public class UploadObjectStorageService {
 
                 Iterable<Result<io.minio.messages.DeleteError>> results = minioClient.removeObjects(
                         RemoveObjectsArgs.builder()
-                                .bucket(minioProperties.getBucket_cloud())
+                                .bucket(minioProperties.getBucketCloud())
                                 .objects(deleteTargets)
                                 .build()
                 );
@@ -611,7 +611,7 @@ public class UploadObjectStorageService {
         try {
             return Math.max(0L, minioClient.statObject(
                     StatObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             ).size());
@@ -628,7 +628,7 @@ public class UploadObjectStorageService {
         try {
             return Math.max(0L, minioClient.statObject(
                     StatObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             ).size());

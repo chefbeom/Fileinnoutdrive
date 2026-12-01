@@ -353,11 +353,29 @@ describe("useMediaPhotoStore vault isolation & security lifecycle", () => {
     const store = useMediaPhotoStore();
     mockAllFiles.value = [
       { id: 10, name: "일반애니", type: "folder", parentId: null, isVaultSpace: false, spaceType: "DRIVE" },
-      { id: 11, name: "ep01.mp4", type: "file", parentId: 10, contentType: "video/mp4", fileFormat: "mp4", downloadUrl: "/d/11" },
+      {
+        id: 11,
+        name: "ep01.mp4",
+        type: "file",
+        parentId: 10,
+        contentType: "video/mp4",
+        fileFormat: "mp4",
+        downloadUrl: "/d/11",
+      },
     ];
     mockVaultAllFiles.value = [
       { id: 300, name: "비밀사진", type: "folder", parentId: null, isVaultSpace: true, spaceType: "VAULT" },
-      { id: 301, name: "v01.jpg", type: "file", parentId: 300, contentType: "image/jpeg", fileFormat: "jpg", isVaultSpace: true, spaceType: "VAULT", downloadUrl: "/d/301" },
+      {
+        id: 301,
+        name: "v01.jpg",
+        type: "file",
+        parentId: 300,
+        contentType: "image/jpeg",
+        fileFormat: "jpg",
+        isVaultSpace: true,
+        spaceType: "VAULT",
+        downloadUrl: "/d/301",
+      },
     ];
 
     await store.ensureCatalogLoaded({ scope: "normal" });

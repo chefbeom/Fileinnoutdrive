@@ -40,7 +40,7 @@ class FileListItemUrlServiceTest {
 
     @Test
     void attachesDownloadAndThumbnailUrls() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("https://download.example/report");
@@ -82,7 +82,7 @@ class FileListItemUrlServiceTest {
 
     @Test
     void keepsDownloadUrlNullWhenPresignedGenerationFails() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenThrow(new IllegalStateException("storage unavailable"));
@@ -97,7 +97,7 @@ class FileListItemUrlServiceTest {
 
     @Test
     void forcesAttachmentOctetStreamOnPresignedDownloadUrlForActiveWebFiles() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("https://download.example/page.html");

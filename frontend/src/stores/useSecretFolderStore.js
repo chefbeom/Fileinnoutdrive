@@ -24,11 +24,7 @@ import {
 const PIN_PATTERN = /^\d{4}$/;
 
 const extractApiErrorMessage = (error, fallback = "요청 처리에 실패했습니다.") => {
-  return (
-    error?.response?.data?.message ||
-    error?.message ||
-    fallback
-  );
+  return error?.response?.data?.message || error?.message || fallback;
 };
 
 export const useSecretFolderStore = defineStore("secretFolder", () => {
@@ -243,9 +239,7 @@ export const useSecretFolderStore = defineStore("secretFolder", () => {
         mode: "vault-unlock",
         enterVaultOnSuccess: Boolean(enterVault),
         title: title || "자체 비밀 폴더 잠금 해제",
-        description:
-          description ||
-          "자체 비밀 폴더에 들어가려면 4자리 숫자 PIN 번호를 입력하세요.",
+        description: description || "자체 비밀 폴더에 들어가려면 4자리 숫자 PIN 번호를 입력하세요.",
       });
     } catch {
       return await openPinPrompt({
@@ -332,9 +326,7 @@ export const useSecretFolderStore = defineStore("secretFolder", () => {
 
     return openPinPrompt({
       mode: pinRegistered ? "folder-unlock" : "folder-register",
-      title: pinRegistered
-        ? `'${folder.name || "비밀 폴더"}' PIN 입력`
-        : `'${folder.name || "비밀 폴더"}' PIN 등록`,
+      title: pinRegistered ? `'${folder.name || "비밀 폴더"}' PIN 입력` : `'${folder.name || "비밀 폴더"}' PIN 등록`,
       description: pinRegistered
         ? "숨긴 폴더에 들어가려면 4자리 숫자 PIN을 입력하세요."
         : "아직 PIN이 등록되지 않았습니다. 이 폴더에서 사용할 4자리 숫자 PIN을 등록해 주세요.",

@@ -40,19 +40,17 @@ describe("fileThumbnailCache", () => {
     try {
       // Occupy all 3 concurrent thumbnail slots first
       for (let id = 1; id <= 3; id += 1) {
-        activePromises.push(
-          loadFileThumbnailUrl({ id, fileSavePath: `1/f-${id}.jpg`, spaceType: "DRIVE" }),
-        );
+        activePromises.push(loadFileThumbnailUrl({ id, fileSavePath: `1/f-${id}.jpg`, spaceType: "DRIVE" }));
       }
 
       // Queue a normal-priority request followed by a high-priority request
       normalQueued = loadFileThumbnailUrl(
         { id: 100, fileSavePath: "1/normal.jpg", spaceType: "DRIVE" },
-        { priority: "normal" },
+        { priority: "normal" }
       );
       highQueued = loadFileThumbnailUrl(
         { id: 200, fileSavePath: "1/high.jpg", spaceType: "DRIVE" },
-        { priority: "high" },
+        { priority: "high" }
       );
 
       // Flush microtask queue so acquired slots start mockFetchFileThumbnailBlob
@@ -80,9 +78,9 @@ describe("fileThumbnailCache", () => {
   });
 
   it("clearVaultThumbnails revokes vault blobs while preserving normal drive thumbnails", async () => {
-    mockFetchFileThumbnailBlob.mockImplementation(async (fileId) => (
-      new Blob([`thumb-${fileId}`], { type: "image/jpeg" })
-    ));
+    mockFetchFileThumbnailBlob.mockImplementation(
+      async (fileId) => new Blob([`thumb-${fileId}`], { type: "image/jpeg" })
+    );
 
     const vaultFile = {
       id: 301,

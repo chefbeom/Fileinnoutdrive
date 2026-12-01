@@ -31,8 +31,12 @@ const errorMessage = ref("");
 let activeAbortController = null;
 let searchDebounceTimer = null;
 
-const normalizedItems = computed(() => (Array.isArray(props.items) ? props.items.filter((item) => item?.id != null) : []));
-const itemsWithOriginCount = computed(() => normalizedItems.value.filter((item) => item?.vaultOriginParentId != null).length);
+const normalizedItems = computed(() =>
+  Array.isArray(props.items) ? props.items.filter((item) => item?.id != null) : []
+);
+const itemsWithOriginCount = computed(
+  () => normalizedItems.value.filter((item) => item?.vaultOriginParentId != null).length
+);
 const itemsWithoutOriginCount = computed(() => normalizedItems.value.length - itemsWithOriginCount.value);
 
 const currentFolderLabel = computed(() => {
@@ -66,16 +70,10 @@ const clearSearchTimer = () => {
   }
 };
 
-const isCanceledError = (error) => (
-  error?.name === "AbortError" ||
-  error?.name === "CanceledError" ||
-  error?.code === "ERR_CANCELED"
-);
+const isCanceledError = (error) =>
+  error?.name === "AbortError" || error?.name === "CanceledError" || error?.code === "ERR_CANCELED";
 
-const loadDriveFolders = async ({
-  parentId = browseParentId.value,
-  page = currentPage.value,
-} = {}) => {
+const loadDriveFolders = async ({ parentId = browseParentId.value, page = currentPage.value } = {}) => {
   if (!props.open || destinationMode.value !== "custom") return;
 
   abortActiveRequest();
@@ -99,7 +97,7 @@ const loadDriveFolders = async ({
         includeHidden: false,
         trashedOnly: false,
       },
-      { signal: controller.signal },
+      { signal: controller.signal }
     );
 
     if (controller.signal.aborted) return;
@@ -149,7 +147,7 @@ const handleExport = async () => {
   const restoreOriginalParent = destinationMode.value === "origin";
   const targetParentId = restoreOriginalParent ? null : (browseParentId.value ?? null);
   const nameById = new Map(
-    normalizedItems.value.map((item) => [Number(item.id), item.name || item.fileOriginName || `항목 #${item.id}`]),
+    normalizedItems.value.map((item) => [Number(item.id), item.name || item.fileOriginName || `항목 #${item.id}`])
   );
 
   isExporting.value = true;
@@ -173,7 +171,7 @@ const handleExport = async () => {
             currentName: nameById.get(Number(currentId)) || "",
           };
         },
-      },
+      }
     );
     emit("exported", {
       affectedCount: Number(result?.affectedCount ?? normalizedItems.value.length),
@@ -191,7 +189,8 @@ const handleExport = async () => {
       errorMessage.value = "하위에 잠긴 폴더가 있어 꺼낼 수 없습니다.";
       return;
     }
-    errorMessage.value = error?.response?.data?.message || error?.message || "일반 저장소로 꺼내는 중 오류가 발생했습니다.";
+    errorMessage.value =
+      error?.response?.data?.message || error?.message || "일반 저장소로 꺼내는 중 오류가 발생했습니다.";
   } finally {
     isExporting.value = false;
   }
@@ -214,7 +213,7 @@ watch(
       errorMessage.value = "";
       progressState.value = { completed: 0, total: 0, currentName: "" };
     }
-  },
+  }
 );
 
 watch(destinationMode, (mode) => {
@@ -254,15 +253,16 @@ onBeforeUnmount(() => {
         <div class="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4 dark:border-slate-800">
           <div>
             <div class="flex items-center gap-2">
-              <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+              <span
+                class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+              >
                 <i class="fa-solid fa-lock-open"></i>
               </span>
-              <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                일반 저장소로 꺼내기 (복호화)
-              </h3>
+              <h3 class="text-base font-extrabold text-slate-900 dark:text-slate-100">일반 저장소로 꺼내기 (복호화)</h3>
             </div>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              선택한 {{ normalizedItems.length }}개 항목을 복호화해 일반 저장소로 옮깁니다. 기존 암호화 파일·썸네일은 안전하게 정리됩니다.
+              선택한 {{ normalizedItems.length }}개 항목을 복호화해 일반 저장소로 옮깁니다. 기존 암호화 파일·썸네일은
+              안전하게 정리됩니다.
             </p>
           </div>
           <button
@@ -277,7 +277,9 @@ onBeforeUnmount(() => {
 
         <div class="flex-1 space-y-4 overflow-y-auto px-6 py-4">
           <!-- Selected items preview -->
-          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+          <div
+            class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/40"
+          >
             <div class="flex flex-wrap items-center gap-1.5">
               <span
                 v-for="item in normalizedItems.slice(0, 8)"
@@ -305,9 +307,11 @@ onBeforeUnmount(() => {
               type="button"
               data-testid="vault-export-mode-origin"
               class="flex flex-col items-start rounded-2xl border p-4 text-left transition"
-              :class="destinationMode === 'origin'
-                ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 dark:border-emerald-500/70 dark:bg-emerald-950/30'
-                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40'"
+              :class="
+                destinationMode === 'origin'
+                  ? 'border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-500/20 dark:border-emerald-500/70 dark:bg-emerald-950/30'
+                  : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40'
+              "
               :disabled="isExporting"
               @click="destinationMode = 'origin'"
             >
@@ -327,9 +331,11 @@ onBeforeUnmount(() => {
               type="button"
               data-testid="vault-export-mode-custom"
               class="flex flex-col items-start rounded-2xl border p-4 text-left transition"
-              :class="destinationMode === 'custom'
-                ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/20 dark:border-indigo-500/70 dark:bg-indigo-950/30'
-                : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40'"
+              :class="
+                destinationMode === 'custom'
+                  ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-500/20 dark:border-indigo-500/70 dark:bg-indigo-950/30'
+                  : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40'
+              "
               :disabled="isExporting"
               @click="destinationMode = 'custom'"
             >
@@ -370,13 +376,17 @@ onBeforeUnmount(() => {
                   </button>
                 </template>
               </div>
-              <span class="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+              <span
+                class="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+              >
                 대상: {{ currentFolderLabel }}
               </span>
             </div>
 
             <div class="relative">
-              <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+              <i
+                class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"
+              ></i>
               <input
                 v-model="searchInput"
                 type="text"
@@ -391,7 +401,8 @@ onBeforeUnmount(() => {
                 일반 저장소 폴더를 불러오는 중...
               </div>
               <div v-else-if="folders.length === 0" class="px-4 py-8 text-center text-xs text-slate-500">
-                하위 폴더가 없습니다. 상단 대상 위치(<b>{{ currentFolderLabel }}</b>)로 바로 꺼낼 수 있습니다.
+                하위 폴더가 없습니다. 상단 대상 위치(<b>{{ currentFolderLabel }}</b
+                >)로 바로 꺼낼 수 있습니다.
               </div>
               <button
                 v-for="folder in folders"
@@ -437,9 +448,7 @@ onBeforeUnmount(() => {
             class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/30"
           >
             <div class="flex items-center justify-between text-xs font-bold text-emerald-800 dark:text-emerald-200">
-              <span>
-                복호화 및 이동 중 ({{ progressState.completed }} / {{ progressState.total }})
-              </span>
+              <span> 복호화 및 이동 중 ({{ progressState.completed }} / {{ progressState.total }}) </span>
               <span>{{ progressPercent }}%</span>
             </div>
             <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-emerald-200/80 dark:bg-emerald-900">
@@ -448,7 +457,10 @@ onBeforeUnmount(() => {
                 :style="{ width: `${progressPercent}%` }"
               ></div>
             </div>
-            <p v-if="progressState.currentName" class="mt-1.5 truncate text-[11px] text-emerald-700 dark:text-emerald-300">
+            <p
+              v-if="progressState.currentName"
+              class="mt-1.5 truncate text-[11px] text-emerald-700 dark:text-emerald-300"
+            >
               처리 중: {{ progressState.currentName }}
             </p>
           </div>

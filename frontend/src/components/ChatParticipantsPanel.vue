@@ -1,9 +1,5 @@
 <script setup>
-import {
-  formatChatDateTime as formatDateTime,
-  participantInitial,
-  participantReadLabel,
-} from './chatRoomViewModel.js'
+import { formatChatDateTime as formatDateTime, participantInitial, participantReadLabel } from "./chatRoomViewModel.js";
 
 defineProps({
   isOpen: {
@@ -20,19 +16,15 @@ defineProps({
   },
   error: {
     type: String,
-    default: '',
+    default: "",
   },
-})
+});
 
-const emit = defineEmits(['close', 'retry'])
+const emit = defineEmits(["close", "retry"]);
 </script>
 
 <template>
-  <div
-    v-if="isOpen"
-    class="absolute inset-0 z-[70] bg-black/10 md:hidden"
-    @click="emit('close')"
-  ></div>
+  <div v-if="isOpen" class="absolute inset-0 z-[70] bg-black/10 md:hidden" @click="emit('close')"></div>
 
   <aside
     v-if="isOpen"
@@ -71,9 +63,7 @@ const emit = defineEmits(['close', 'retry'])
         <button type="button" class="mt-2 font-bold" @click="emit('retry')">다시 시도</button>
       </div>
 
-      <div v-else-if="!participants.length" class="py-10 text-center text-xs text-gray-400">
-        참여자가 없습니다.
-      </div>
+      <div v-else-if="!participants.length" class="py-10 text-center text-xs text-gray-400">참여자가 없습니다.</div>
 
       <div v-else class="space-y-2">
         <div
@@ -81,7 +71,9 @@ const emit = defineEmits(['close', 'retry'])
           :key="participant.id || participant.userIdx"
           class="flex items-center gap-3 rounded-lg border border-gray-100 px-3 py-2"
         >
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xs font-bold text-white">
+          <div
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xs font-bold text-white"
+          >
             {{ participantInitial(participant) }}
           </div>
 
@@ -98,9 +90,7 @@ const emit = defineEmits(['close', 'retry'])
             <p v-if="participant.email" class="truncate text-[10px] text-[var(--text-muted)]">
               {{ participant.email }}
             </p>
-            <p class="text-[9px] text-gray-400">
-              {{ formatDateTime(participant.joinedAt) }} 참여
-            </p>
+            <p class="text-[9px] text-gray-400">{{ formatDateTime(participant.joinedAt) }} 참여</p>
           </div>
 
           <span class="shrink-0 text-[9px] font-semibold text-gray-400">

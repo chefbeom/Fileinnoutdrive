@@ -37,7 +37,7 @@ class FileObjectDownloadServiceTest {
 
     @Test
     void readsObjectBytesFromConfiguredBucket() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         GetObjectResponse objectResponse = mock(GetObjectResponse.class);
         when(objectResponse.readAllBytes()).thenReturn("hello".getBytes(StandardCharsets.UTF_8));
         when(minioClient.getObject(any(GetObjectArgs.class))).thenReturn(objectResponse);
@@ -50,7 +50,7 @@ class FileObjectDownloadServiceTest {
 
     @Test
     void readsTextPreviewFromConfiguredBucket() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         GetObjectResponse objectResponse = mock(GetObjectResponse.class);
         byte[] content = "hello preview".getBytes(StandardCharsets.UTF_8);
         int[] offset = {0};
@@ -80,7 +80,7 @@ class FileObjectDownloadServiceTest {
 
     @Test
     void createsAttachmentDownloadUrl() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("https://download.example/report");

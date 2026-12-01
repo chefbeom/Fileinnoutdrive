@@ -449,11 +449,7 @@ describe("useMediaPhotoStore & helper utilities", () => {
     expect(titles).toEqual(["간츠", "국민이산다", "내청코", "바케모노가타리"]);
 
     // New child series uploaded under /애니메이션 appears automatically
-    mockAllFiles.value = [
-      ...mockAllFiles.value,
-      folder(50, "신규작품", 5),
-      video(5001, "신규작품 01화.mp4", 50),
-    ];
+    mockAllFiles.value = [...mockAllFiles.value, folder(50, "신규작품", 5), video(5001, "신규작품 01화.mp4", 50)];
     expect(store.resolvedMediaSeries.some((s) => s.title === "신규작품")).toBe(true);
     expect(store.resolvedMediaAreas[0].seriesCount).toBe(5);
 

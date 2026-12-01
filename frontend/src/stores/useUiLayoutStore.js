@@ -90,10 +90,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
     layout.value.sidebarNavOrder
       .map((id) => UI_LAYOUT_NAV_ITEM_MAP[id])
       .filter(
-        (item) =>
-          Boolean(item) &&
-          item.sidebarGroup === "nav" &&
-          isItemInSidebar(layout.value.navPlacements[item.id])
+        (item) => Boolean(item) && item.sidebarGroup === "nav" && isItemInSidebar(layout.value.navPlacements[item.id])
       )
   );
 
@@ -102,9 +99,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
       .map((id) => UI_LAYOUT_NAV_ITEM_MAP[id])
       .filter(
         (item) =>
-          Boolean(item) &&
-          item.sidebarGroup === "utilities" &&
-          isItemInSidebar(layout.value.navPlacements[item.id])
+          Boolean(item) && item.sidebarGroup === "utilities" && isItemInSidebar(layout.value.navPlacements[item.id])
       )
   );
 
@@ -124,9 +119,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
       }))
   );
 
-  const visibleHeaderActions = computed(() =>
-    orderedHeaderActions.value.filter((item) => item.visible)
-  );
+  const visibleHeaderActions = computed(() => orderedHeaderActions.value.filter((item) => item.visible));
 
   const orderedSidebarSections = computed(() =>
     layout.value.sidebarSectionOrder
@@ -135,9 +128,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
   );
 
   const mobileBottomNavItems = computed(() =>
-    layout.value.mobileBottomNavIds
-      .map((id) => UI_LAYOUT_NAV_ITEM_MAP[id])
-      .filter(Boolean)
+    layout.value.mobileBottomNavIds.map((id) => UI_LAYOUT_NAV_ITEM_MAP[id]).filter(Boolean)
   );
 
   function getStorageKey(scope = currentUserScope.value) {
@@ -169,10 +160,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
     const recentVisible = nextLayout.showSidebarRecentSection !== false;
     if (!recentVisible) {
       sidebarPrefsStore.hideBothRecentSections?.();
-    } else if (
-      !sidebarPrefsStore.showRecentUploaded?.value &&
-      !sidebarPrefsStore.showRecentAccessed?.value
-    ) {
+    } else if (!sidebarPrefsStore.showRecentUploaded?.value && !sidebarPrefsStore.showRecentAccessed?.value) {
       sidebarPrefsStore.showBothRecentSections?.();
     }
   }
@@ -310,8 +298,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
 
       if (rawRemoteLayout) {
         const normalizedRemote = normalizeUiLayoutState(rawRemoteLayout);
-        const remoteClientMs =
-          parseTimestamp(normalizedRemote.clientUpdatedAt) || parseTimestamp(remote.updatedAt);
+        const remoteClientMs = parseTimestamp(normalizedRemote.clientUpdatedAt) || parseTimestamp(remote.updatedAt);
         const hasUnsyncedLocal = pendingLocalFlag === true || pendingLocalFlag === undefined;
 
         if (hasLocalRecord && hasUnsyncedLocal && localClientMs > remoteClientMs) {
@@ -367,9 +354,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
       layout.value.sidebarNavOrder,
       itemId,
       direction,
-      (id) =>
-        UI_LAYOUT_NAV_ITEM_MAP[id]?.sidebarGroup === group &&
-        isItemInSidebar(layout.value.navPlacements[id])
+      (id) => UI_LAYOUT_NAV_ITEM_MAP[id]?.sidebarGroup === group && isItemInSidebar(layout.value.navPlacements[id])
     );
     commitLayout({ ...layout.value, sidebarNavOrder: nextOrder });
   }
@@ -446,10 +431,7 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
       "showMobileBottomNav",
     ]);
     if (!allowedBooleanKeys.has(key)) return;
-    commitLayout(
-      { ...layout.value, [key]: Boolean(value) },
-      { syncRecentPrefs: key === "showSidebarRecentSection" }
-    );
+    commitLayout({ ...layout.value, [key]: Boolean(value) }, { syncRecentPrefs: key === "showSidebarRecentSection" });
   }
 
   function toggleMobileBottomNavItem(itemId) {

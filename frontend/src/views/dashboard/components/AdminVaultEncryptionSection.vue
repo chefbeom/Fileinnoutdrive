@@ -14,7 +14,13 @@
             <h2 class="admin-panel__title">비밀 공간(Vault) 기존 파일 일괄 암호화</h2>
             <span
               class="admin-badge"
-              :class="jobRunning ? 'admin-badge--suspended' : plaintextCount === 0 ? 'admin-badge--active' : 'admin-badge--suspended'"
+              :class="
+                jobRunning
+                  ? 'admin-badge--suspended'
+                  : plaintextCount === 0
+                    ? 'admin-badge--active'
+                    : 'admin-badge--suspended'
+              "
             >
               {{
                 jobRunning
@@ -26,7 +32,8 @@
             </span>
           </div>
           <p class="admin-panel__description">
-            기존에 비밀 공간(VAULT)에 평문 상태로 저장된 활성 파일을 서버 측 청크 AES-256-GCM(.enc) 방식으로 일괄 변환하고, DB 커밋 완료 후 기존 평문·평문 썸네일(.jpg)을 안전 삭제합니다. (일반 드라이브 및 휴지통 제외)
+            기존에 비밀 공간(VAULT)에 평문 상태로 저장된 활성 파일을 서버 측 청크 AES-256-GCM(.enc) 방식으로 일괄
+            변환하고, DB 커밋 완료 후 기존 평문·평문 썸네일(.jpg)을 안전 삭제합니다. (일반 드라이브 및 휴지통 제외)
           </p>
         </div>
 
@@ -45,7 +52,9 @@
             :disabled="isStarting || jobRunning || plaintextCount === 0"
             @click="$emit('start-migration', null)"
           >
-            {{ isStarting ? "작업 시작 중..." : jobRunning ? "일괄 암호화 진행 중..." : "전체 미암호화 파일 일괄 암호화" }}
+            {{
+              isStarting ? "작업 시작 중..." : jobRunning ? "일괄 암호화 진행 중..." : "전체 미암호화 파일 일괄 암호화"
+            }}
           </button>
         </div>
       </div>
@@ -67,15 +76,24 @@
         </div>
 
         <div class="admin-vault-job__stats">
-          <span>성공: <strong>{{ job.migratedCount }}</strong>개</span>
-          <span>건너뜀: <strong>{{ job.skippedCount }}</strong>개</span>
-          <span>실패: <strong>{{ job.failedCount }}</strong>개</span>
+          <span
+            >성공: <strong>{{ job.migratedCount }}</strong
+            >개</span
+          >
+          <span
+            >건너뜀: <strong>{{ job.skippedCount }}</strong
+            >개</span
+          >
+          <span
+            >실패: <strong>{{ job.failedCount }}</strong
+            >개</span
+          >
           <span v-if="job.targetUserIdx != null">대상 사용자: #{{ job.targetUserIdx }}</span>
           <span v-else>대상: 전체 사용자</span>
           <span v-if="finishedAtLabel && !jobRunning">완료 시각: {{ finishedAtLabel }}</span>
         </div>
 
-        <div v-if="job.lastError" class="admin-alert" style="margin-top: 0.75rem;">
+        <div v-if="job.lastError" class="admin-alert" style="margin-top: 0.75rem">
           {{ job.lastError }}
         </div>
 
@@ -85,7 +103,8 @@
           </span>
           <ul class="admin-integrity__list">
             <li v-for="failure in job.recentFailures" :key="`${failure.fileIdx}-${failure.userIdx}`">
-              #{{ failure.fileIdx }} (사용자 #{{ failure.userIdx }}) {{ failure.fileName || "-" }} — {{ failure.reason }}
+              #{{ failure.fileIdx }} (사용자 #{{ failure.userIdx }}) {{ failure.fileName || "-" }} —
+              {{ failure.reason }}
             </li>
           </ul>
         </div>
@@ -97,7 +116,8 @@
         <div>
           <h2 class="admin-panel__title">사용자별 비밀 공간 암호화 현황</h2>
           <p class="admin-panel__description">
-            비밀 공간 파일 보유 사용자별 암호화 상태와 잔여 평문 파일 수를 확인하고 필요 시 특정 사용자만 선택해 일괄 암호화할 수 있습니다.
+            비밀 공간 파일 보유 사용자별 암호화 상태와 잔여 평문 파일 수를 확인하고 필요 시 특정 사용자만 선택해 일괄
+            암호화할 수 있습니다.
           </p>
         </div>
       </div>
@@ -158,12 +178,12 @@
 </template>
 
 <script setup>
-import { computed } from "vue"
-import { formatAdminDateTime } from "../services/adminDashboardFormat.js"
+import { computed } from "vue";
+import { formatAdminDateTime } from "../services/adminDashboardFormat.js";
 import {
   buildVaultEncryptionSummaryCards,
   buildVaultEncryptionUserRows,
-} from "../services/adminDashboardViewModels.js"
+} from "../services/adminDashboardViewModels.js";
 
 const props = defineProps({
   status: {
@@ -178,25 +198,23 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-})
+});
 
-defineEmits(["refresh", "start-migration"])
+defineEmits(["refresh", "start-migration"]);
 
-const summaryCards = computed(() => buildVaultEncryptionSummaryCards(props.status))
-const userRows = computed(() => buildVaultEncryptionUserRows(props.status?.users))
-const plaintextCount = computed(() => Number(props.status?.plaintextVaultFiles || 0))
-const job = computed(() => props.status?.job || null)
-const jobRunning = computed(() => Boolean(job.value?.running))
-const showJobProgress = computed(() => Boolean(job.value && (job.value.running || job.value.jobId)))
+const summaryCards = computed(() => buildVaultEncryptionSummaryCards(props.status));
+const userRows = computed(() => buildVaultEncryptionUserRows(props.status?.users));
+const plaintextCount = computed(() => Number(props.status?.plaintextVaultFiles || 0));
+const job = computed(() => props.status?.job || null);
+const jobRunning = computed(() => Boolean(job.value?.running));
+const showJobProgress = computed(() => Boolean(job.value && (job.value.running || job.value.jobId)));
 const jobProgressPercent = computed(() => {
-  const scanned = Number(job.value?.scannedCount || 0)
-  const processed = Number(job.value?.processedCount || 0)
+  const scanned = Number(job.value?.scannedCount || 0);
+  const processed = Number(job.value?.processedCount || 0);
   if (scanned <= 0) {
-    return job.value?.finishedAt ? 100 : 0
+    return job.value?.finishedAt ? 100 : 0;
   }
-  return Math.min(100, Math.round((processed * 100) / scanned))
-})
-const finishedAtLabel = computed(() => (
-  job.value?.finishedAt ? formatAdminDateTime(job.value.finishedAt) : ""
-))
+  return Math.min(100, Math.round((processed * 100) / scanned));
+});
+const finishedAtLabel = computed(() => (job.value?.finishedAt ? formatAdminDateTime(job.value.finishedAt) : ""));
 </script>

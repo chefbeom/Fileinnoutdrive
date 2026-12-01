@@ -146,7 +146,12 @@
                     <span v-if="layout.headerNavStyle !== 'icon-only'">{{ item.shortLabel }}</span>
                   </span>
                 </template>
-                <span v-for="action in visibleHeaderActions" :key="action.id" class="lc-preview-icon-dot" :title="action.label">
+                <span
+                  v-for="action in visibleHeaderActions"
+                  :key="action.id"
+                  class="lc-preview-icon-dot"
+                  :title="action.label"
+                >
                   <i :class="action.icon"></i>
                 </span>
                 <span class="lc-preview-avatar">나</span>
@@ -192,7 +197,8 @@
     <div class="settings-card lc-card">
       <h3 class="settings-section__title">메뉴 버튼 위치 지정</h3>
       <p class="settings-help">
-        예: <strong>미디어</strong>, <strong>사진첩</strong> 버튼을 <strong>상단 바</strong>로 설정하면 왼쪽 사이드바 대신 맨 위 검색창 영역으로 이동합니다.
+        예: <strong>미디어</strong>, <strong>사진첩</strong> 버튼을 <strong>상단 바</strong>로 설정하면 왼쪽 사이드바
+        대신 맨 위 검색창 영역으로 이동합니다.
       </p>
 
       <div class="lc-placement-list">
@@ -263,7 +269,8 @@
             </div>
           </div>
           <p v-else class="lc-empty-tip">
-            위 표에서 원하는 버튼의 위치를 <strong>상단 바</strong> 또는 <strong>둘 다</strong>로 변경하면 여기에 표시됩니다.
+            위 표에서 원하는 버튼의 위치를 <strong>상단 바</strong> 또는 <strong>둘 다</strong>로 변경하면 여기에
+            표시됩니다.
           </p>
         </div>
 
@@ -555,7 +562,9 @@
       <div class="lc-card__head">
         <div>
           <h3 class="settings-section__title">모바일 하단 바로가기 설정</h3>
-          <p class="settings-help">모바일 화면 하단 고정 바에 노출할 메뉴를 최대 4개까지 선택하고 순서를 바꿀 수 있습니다.</p>
+          <p class="settings-help">
+            모바일 화면 하단 고정 바에 노출할 메뉴를 최대 4개까지 선택하고 순서를 바꿀 수 있습니다.
+          </p>
         </div>
         <label class="settings-check">
           <input
@@ -616,7 +625,7 @@
         </div>
       </div>
 
-      <p v-if="uiLayoutStore.syncError" class="settings-error" style="margin-top: 0.75rem;">
+      <p v-if="uiLayoutStore.syncError" class="settings-error" style="margin-top: 0.75rem">
         {{ uiLayoutStore.syncError }}
       </p>
     </div>
@@ -648,7 +657,11 @@ const placementOptions = [
 
 const headerPositionOptions = [
   { value: "after-search", label: "검색창 오른쪽 (같은 줄)", desc: "검색창과 같은 수평선상 오른쪽 공간에 나란히 배치" },
-  { value: "right-actions", label: "우측 기능 아이콘 앞 (같은 줄)", desc: "알림·테마·채팅 아이콘 바로 앞쪽에 압축 배치" },
+  {
+    value: "right-actions",
+    label: "우측 기능 아이콘 앞 (같은 줄)",
+    desc: "알림·테마·채팅 아이콘 바로 앞쪽에 압축 배치",
+  },
 ];
 
 const dragState = ref({ group: null, id: null });

@@ -1,67 +1,70 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { useAuthStore } from '@/stores/useAuthStore.js' // 스토어 추가
-import Sidebar from '../components/Sidebar.vue'
-import Header from '../components/Header.vue'
-import Chat from '@/components/Chat.vue'
-import MediaTheaterModal from '@/components/media/MediaTheaterModal.vue'
-import MiniPlayerWidget from '@/components/media/MiniPlayerWidget.vue'
-import PhotoLightboxModal from '@/components/photos/PhotoLightboxModal.vue'
-import SecretPinModal from '@/components/file/SecretPinModal.vue'
-import SecretFolderDialog from '@/components/file/SecretFolderDialog.vue'
-import { useMediaPhotoStore } from '@/stores/useMediaPhotoStore.js'
-import { registerPushNotification } from '@/utils/pushNotification.js'
-import { api } from '@/plugins/axiosinterceptor.js'
+import { ref, onMounted, onBeforeUnmount, watch } from "vue";
+import { useRoute } from "vue-router";
+import { useAuthStore } from "@/stores/useAuthStore.js"; // 스토어 추가
+import Sidebar from "../components/Sidebar.vue";
+import Header from "../components/Header.vue";
+import Chat from "@/components/Chat.vue";
+import MediaTheaterModal from "@/components/media/MediaTheaterModal.vue";
+import MiniPlayerWidget from "@/components/media/MiniPlayerWidget.vue";
+import PhotoLightboxModal from "@/components/photos/PhotoLightboxModal.vue";
+import SecretPinModal from "@/components/file/SecretPinModal.vue";
+import SecretFolderDialog from "@/components/file/SecretFolderDialog.vue";
+import { useMediaPhotoStore } from "@/stores/useMediaPhotoStore.js";
+import { registerPushNotification } from "@/utils/pushNotification.js";
+import { api } from "@/plugins/axiosinterceptor.js";
 
-const isChatOpen = ref(false)
-const authStore = useAuthStore()
-const mediaPhotoStore = useMediaPhotoStore()
-const route = useRoute()
+const isChatOpen = ref(false);
+const authStore = useAuthStore();
+const mediaPhotoStore = useMediaPhotoStore();
+const route = useRoute();
 
-watch(() => route.fullPath, () => {
-  if (mediaPhotoStore.activeTheaterVideoId) {
-    mediaPhotoStore.closeTheater()
+watch(
+  () => route.fullPath,
+  () => {
+    if (mediaPhotoStore.activeTheaterVideoId) {
+      mediaPhotoStore.closeTheater();
+    }
+    if (mediaPhotoStore.activeLightboxPhotoId) {
+      mediaPhotoStore.closePhotoLightbox();
+    }
   }
-  if (mediaPhotoStore.activeLightboxPhotoId) {
-    mediaPhotoStore.closePhotoLightbox()
-  }
-})
+);
 
 const handleOpenChatRoom = (event) => {
-  const roomIdx = event?.detail?.roomIdx
-  if (roomIdx == null) return
+  const roomIdx = event?.detail?.roomIdx;
+  if (roomIdx == null) return;
   // 알림 클릭 시 채팅 패널이 열려있지 않아도 보이도록 강제 오픈
-  isChatOpen.value = true
-}
+  isChatOpen.value = true;
+};
 
 onMounted(async () => {
   if (authStore.token) {
     try {
-      await registerPushNotification()
+      await registerPushNotification();
     } catch (e) {
-      console.error('푸시 알림 등록 실패:', e)
+      console.error("푸시 알림 등록 실패:", e);
     }
   }
-})
+});
 
 onMounted(() => {
-  window.addEventListener('open-chat-room', handleOpenChatRoom)
-})
+  window.addEventListener("open-chat-room", handleOpenChatRoom);
+});
 
 onBeforeUnmount(() => {
-  window.removeEventListener('open-chat-room', handleOpenChatRoom)
-})
+  window.removeEventListener("open-chat-room", handleOpenChatRoom);
+});
 
 // 2. 서버에서 가져오기 (GET)
 const loadContent = async () => {
   try {
-    const response = await api.get('/posts/1')
-    content.value = response.data.content
+    const response = await api.get("/posts/1");
+    content.value = response.data.content;
   } catch (error) {
-    console.error('불러오기 실패:', error)
+    console.error("불러오기 실패:", error);
   }
-}
+};
 </script>
 
 <template>

@@ -1,11 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useMediaPhotoStore, formatDurationClock } from "@/stores/useMediaPhotoStore.js";
-import {
-  isEncryptedVaultFile,
-  refreshEncryptedStreamUrl,
-  resolveFilePlaybackUrl,
-} from "@/utils/fileMediaUrl.js";
+import { isEncryptedVaultFile, refreshEncryptedStreamUrl, resolveFilePlaybackUrl } from "@/utils/fileMediaUrl.js";
 
 const mediaPhotoStore = useMediaPhotoStore();
 const miniVideoRef = ref(null);
@@ -23,11 +19,9 @@ const activeFile = computed(() => {
 });
 
 const lockedStreamUrl = ref("");
-const streamUrl = computed(() => (
-  refreshedStreamUrl.value ||
-  lockedStreamUrl.value ||
-  resolveFilePlaybackUrl(activeFile.value)
-));
+const streamUrl = computed(
+  () => refreshedStreamUrl.value || lockedStreamUrl.value || resolveFilePlaybackUrl(activeFile.value)
+);
 
 const onMiniVideoError = async () => {
   if (!isEncryptedVaultFile(activeFile.value) || hasRetriedStreamToken.value) {
@@ -80,7 +74,7 @@ const onTimeUpdate = () => {
         mediaPhotoStore.recordWatchProgress(
           activeFile.value.id,
           miniVideoRef.value.currentTime,
-          miniVideoRef.value.duration || duration.value,
+          miniVideoRef.value.duration || duration.value
         );
       }
     }, 4000);
@@ -116,7 +110,7 @@ watch(
     lockedStreamUrl.value = resolveFilePlaybackUrl(activeFile.value);
     hasRetriedStreamToken.value = false;
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 watch(
@@ -131,7 +125,7 @@ watch(
       clearTimeout(progressTimer);
       progressTimer = null;
     }
-  },
+  }
 );
 
 onBeforeUnmount(() => {
@@ -170,7 +164,9 @@ onBeforeUnmount(() => {
           @error="onMiniVideoError"
         ></video>
 
-        <div class="absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-2.5 py-1.5">
+        <div
+          class="absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-2.5 py-1.5"
+        >
           <span class="rounded bg-blue-600/90 px-1.5 py-0.5 text-[10px] font-extrabold">미니 플레이어</span>
           <div class="flex items-center gap-1">
             <button

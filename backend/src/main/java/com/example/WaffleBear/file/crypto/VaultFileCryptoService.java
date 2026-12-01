@@ -139,7 +139,7 @@ public class VaultFileCryptoService {
         try (InputStream plainIn = openDecryptedInputStream(encryptedFile)) {
             minioClient.putObject(
                     PutObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(targetObjectKey)
                             .stream(plainIn, plainSize, -1)
                             .contentType(contentType)
@@ -193,7 +193,7 @@ public class VaultFileCryptoService {
 
         try (InputStream plainIn = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(sourcePlaintextObjectKey)
                         .build()
         );
@@ -207,7 +207,7 @@ public class VaultFileCryptoService {
              )) {
             minioClient.putObject(
                     PutObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(targetObjectKey)
                             .stream(encStream, encryptedSize, -1)
                             .contentType("application/octet-stream")
@@ -249,7 +249,7 @@ public class VaultFileCryptoService {
 
         try (InputStream cipherSlice = new BufferedInputStream(minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(file.getFileSavePath())
                         .offset(slice.encStart())
                         .length(slice.encLength())
@@ -279,7 +279,7 @@ public class VaultFileCryptoService {
         try {
             InputStream cipherStream = minioClient.getObject(
                     GetObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(file.getFileSavePath())
                             .build()
             );
@@ -334,7 +334,7 @@ public class VaultFileCryptoService {
         try (ByteArrayInputStream in = new ByteArrayInputStream(encryptedBlob)) {
             minioClient.putObject(
                     PutObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(encryptedThumbKey)
                             .stream(in, encryptedBlob.length, -1)
                             .contentType("application/octet-stream")
@@ -350,7 +350,7 @@ public class VaultFileCryptoService {
         byte[] dek = unwrapMaterial(file).dek();
         try (InputStream in = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(encryptedThumbKey)
                         .build()
         );
@@ -363,13 +363,13 @@ public class VaultFileCryptoService {
     }
 
     public void deleteObjectQuietly(String objectKey) {
-        if (objectKey == null || objectKey.isBlank() || minioProperties.getBucket_cloud() == null) {
+        if (objectKey == null || objectKey.isBlank() || minioProperties.getBucketCloud() == null) {
             return;
         }
         try {
             minioClient.removeObject(
                     RemoveObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             );

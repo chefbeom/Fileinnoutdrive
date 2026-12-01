@@ -44,7 +44,7 @@ class ShareFileObjectStorageServiceTest {
 
     @Test
     void copyObjectUsesConfiguredCloudBucketForSourceAndTarget() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
 
         storageService.copyObject("1/source.txt", "2/copied.txt");
 
@@ -53,7 +53,7 @@ class ShareFileObjectStorageServiceTest {
 
     @Test
     void putObjectWritesMultipartFileToCloudBucket() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         MockMultipartFile upload = new MockMultipartFile(
                 "file",
                 "report.txt",
@@ -75,7 +75,7 @@ class ShareFileObjectStorageServiceTest {
 
     @Test
     void deleteObjectQuietlyRemovesCloudObject() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
 
         storageService.deleteObjectQuietly("1/report.txt");
 
@@ -84,7 +84,7 @@ class ShareFileObjectStorageServiceTest {
 
     @Test
     void readObjectBytesReturnsCloudObjectBytes() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         GetObjectResponse response = mock(GetObjectResponse.class);
         when(response.readAllBytes()).thenReturn("hello".getBytes(StandardCharsets.UTF_8));
         when(minioClient.getObject(any(GetObjectArgs.class))).thenReturn(response);
@@ -96,7 +96,7 @@ class ShareFileObjectStorageServiceTest {
 
     @Test
     void readTextPreviewLimitsReadThroughObjectStream() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         GetObjectResponse response = mock(GetObjectResponse.class);
         AtomicBoolean alreadyRead = new AtomicBoolean(false);
         when(response.read(any(byte[].class))).thenAnswer(invocation -> {
@@ -118,7 +118,7 @@ class ShareFileObjectStorageServiceTest {
 
     @Test
     void generateAttachmentDownloadUrlDelegatesToPresignedUrlService() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("http://download.example/report.txt");
@@ -130,7 +130,7 @@ class ShareFileObjectStorageServiceTest {
 
     @Test
     void generateThumbnailUrlStatsThumbnailBeforeCreatingUrl() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("http://download.example/thumb.jpg");

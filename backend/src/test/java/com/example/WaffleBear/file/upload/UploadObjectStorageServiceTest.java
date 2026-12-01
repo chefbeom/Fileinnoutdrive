@@ -64,7 +64,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void generatePresignedUploadUrlDelegatesToPresignedClient() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("http://upload.example/7/file.bin");
@@ -76,7 +76,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void ensureAllUploadedFailsWhenAnyChunkIsMissing() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioClient.statObject(any(StatObjectArgs.class)))
                 .thenReturn(mock(StatObjectResponse.class))
                 .thenThrow(new RuntimeException("missing"));
@@ -87,7 +87,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void composeFinalObjectUsesConfiguredCloudBucket() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
 
         storageService.composeFinalObject("7/final.bin", List.of("7/tmp/a", "7/tmp/b"));
 
@@ -103,7 +103,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void ensureAllUploadedUsesSinglePrefixListWhenAvailable() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         Item item1 = mock(Item.class);
         Item item2 = mock(Item.class);
         Item item3 = mock(Item.class);
@@ -148,7 +148,7 @@ class UploadObjectStorageServiceTest {
         StatObjectResponse second = mock(StatObjectResponse.class);
         when(first.size()).thenReturn(10L);
         when(second.size()).thenReturn(20L);
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioClient.statObject(any(StatObjectArgs.class)))
                 .thenReturn(first)
                 .thenReturn(second);
@@ -161,7 +161,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void initiateMultipartUploadAndGeneratePartPresignedUrlDelegateToMultipartClient() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getRegion()).thenReturn("us-east-1");
         when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
         when(minioMultipartClient.createMultipartUpload(eq("fileinnout-test"), eq("us-east-1"), eq("7/final.mp4"), any()))
@@ -182,7 +182,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void completeMultipartUploadUsesSortedClientEtagsWithoutListingParts() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getRegion()).thenReturn("");
         when(minioMultipartClient.completeMultipartUpload(any(), any(), any(), any(), any()))
                 .thenReturn(mock(ObjectWriteResponse.class));
@@ -215,7 +215,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void completeMultipartUploadFallsBackToListAllPartsWhenClientEtagIsMissing() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioProperties.getRegion()).thenReturn(null);
         when(minioMultipartClient.listAllParts("fileinnout-test", null, "7/final.mp4", "upload-2"))
                 .thenReturn(List.of(
@@ -248,7 +248,7 @@ class UploadObjectStorageServiceTest {
 
     @Test
     void sumMultipartUploadedBytesAndAbortDelegateToMultipartClient() throws Exception {
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         Part part1 = mock(Part.class);
         Part part2 = mock(Part.class);
         when(part1.partSize()).thenReturn(80L);
@@ -293,7 +293,7 @@ class UploadObjectStorageServiceTest {
 
         try {
             int port = server.getAddress().getPort();
-            when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+            when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
             when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
             when(minioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                     .thenReturn("http://127.0.0.1:" + port + "/minio-upload?uploadId=mp-stream&partNumber=2");
@@ -347,7 +347,7 @@ class UploadObjectStorageServiceTest {
 
         try {
             int port = server.getAddress().getPort();
-            when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+            when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
             when(minioProperties.getPresignedUrlExpirySeconds()).thenReturn(1800);
             when(minioClient.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                     .thenReturn("http://127.0.0.1:" + port + "/minio-single");

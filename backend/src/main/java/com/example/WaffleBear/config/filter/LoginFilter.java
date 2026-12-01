@@ -1,4 +1,4 @@
-package com.example.WaffleBear.config.Filter;
+package com.example.WaffleBear.config.filter;
 
 import com.example.WaffleBear.common.exception.BaseException;
 import com.example.WaffleBear.config.CookieResponseWriter;

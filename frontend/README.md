@@ -1,14 +1,15 @@
 # FileInNOut Frontend
 
-FileInNOut Frontend는 FileInNOut Drive의 Vue 3/Vite 기반 웹 클라이언트입니다. 파일 드라이브, 공유 폴더, 워크스페이스 문서, 관리자 화면, 실시간 협업 UI를 제공합니다.
+FileInNOut Frontend는 FileInNOut Drive의 Vue 3/Vite 기반 웹 클라이언트입니다. 파일 드라이브, 비밀 폴더/비밀 공간, 미디어/사진첩, 공유 저장소, 실시간 팀 채팅, 관리자 화면을 제공합니다.
 
 ## 주요 화면
 
 - 로그인, 회원가입, OAuth 콜백 처리
-- 파일 드라이브, 최근 파일, 휴지통, 공유 파일 화면
-- 파일 업로드, 다운로드, 이동, 이름 변경, 잠금, 공유 관리
-- 워크스페이스 문서 편집, 댓글, 에셋, 페이지 인덱스, 협업 패널
-- 관리자 대시보드, 사용자 관리, 저장소/공유 감사 화면
+- 파일 드라이브, 즐겨찾기, 최근 파일, 휴지통, 공유 파일 화면
+- 파일 업로드, 다운로드, 이동, 이름 변경, 잠금, 다운로드 링크 및 그룹 공유 관리
+- 비밀 폴더/비밀 공간, 미디어 스트리밍, 사진첩 라이브러리
+- 공유 저장소, 실시간 팀 채팅 및 SSE 알림
+- 관리자 대시보드, 사용자 관리, 저장소/전송량/암호화 마이그레이션 화면
 - Legup 미니게임과 정적 public asset
 
 ## 기술 스택
@@ -17,9 +18,10 @@ FileInNOut Frontend는 FileInNOut Drive의 Vue 3/Vite 기반 웹 클라이언트
 | --- | --- |
 | App | Vue 3, Vite, Vue Router, Pinia |
 | Test | Vitest, Playwright, happy-dom |
-| Realtime | STOMP, SockJS, Yjs |
+| Realtime | STOMP, SockJS |
 | Network | Axios interceptor, SSE/EventSource |
-| Style | CSS modules by feature folder, Font Awesome classes |
+| Style | Tailwind CSS, feature CSS files, Font Awesome classes |
+| Format | Prettier (`npm run format` / `npm run format:check`) |
 
 ## 로컬 실행
 
@@ -40,7 +42,7 @@ npm.cmd run build
 
 빌드 결과는 `frontend/dist`에 생성됩니다. 운영 배포 이미지는 현재 프로젝트 코드 기준으로 다시 빌드해야 하며, 예전 `lumisia/frontend:latest` 이미지를 재사용하지 않습니다.
 
-## 테스트
+## 테스트 및 포맷 검사
 
 전체 unit test:
 
@@ -49,13 +51,12 @@ cd frontend
 npm.cmd run test:unit
 ```
 
-핵심 정적 검증:
+핵심 정적 검증 및 포맷 검사:
 
 ```powershell
 cd frontend
+npm.cmd run format:check
 npm.cmd run test:public-assets
-npm.cmd run test:workspace-readonly
-npm.cmd run test:workspace-collab-ui
 npm.cmd run test:chat-room-ui
 ```
 
@@ -75,28 +76,17 @@ frontend/
 |-- src/api/                    backend API wrapper
 |-- src/components/             shared UI components
 |-- src/stores/                 Pinia state stores
-|-- src/views/dashboard/        drive/admin dashboard views
-|-- src/views/workspace/        workspace editor, panels, composables, services
+|-- src/views/dashboard/        drive/media/photos/admin dashboard views
 |-- src/legup/                  game views and sockets
 |-- public/                     static assets served as-is
 |-- scripts/                    local verification scripts
 ```
 
-## 워크스페이스 개발 규칙
+## 개발 규칙
 
-`src/views/workspace/WorkSpace.vue`는 아직 큰 orchestration 파일입니다. 새 기능은 가능한 한 아래 위치로 분리합니다.
-
-- UI 패널: `src/views/workspace/components/Workspace*.vue`
-- Main document/sidebar/editor bridge rendering: `src/views/workspace/components/WorkspaceMainLayoutBridge.vue`
-- Main document/sidebar/editor shell composition: `src/views/workspace/components/WorkspaceMainLayout.vue`
-- Main document/sidebar/editor model/action bridge: `src/views/workspace/composables/useWorkspaceMainLayoutBridge.js`
-- Floating sidebar panel stack composition: `src/views/workspace/components/WorkspaceFloatingPanelStack.vue`
-- Floating sidebar stack model/action bridge: `src/views/workspace/composables/useWorkspaceFloatingPanelStackBridge.js`
-- 상태와 lifecycle: `src/views/workspace/composables/useWorkspace*.js`
-- 순수 변환/정렬/필터: `src/views/workspace/services/workspace*.js`
-- 반복 옵션/상수: `src/constants/workspaceOptions.js`
-
-새 composable 또는 service를 추가하면 가능한 한 같은 폴더에 `*.test.js`를 함께 추가합니다.
+- Vue 컴포넌트는 `<script setup>`(Composition API)을 사용합니다.
+- 새 composable 또는 pure service를 추가하면 같은 폴더에 `*.test.js`를 함께 추가합니다.
+- 코드 포맷은 `frontend/.prettierrc.json` 및 루트 `.editorconfig` 기준(`LF`, UTF-8)을 따릅니다.
 
 ## public asset 주의사항
 

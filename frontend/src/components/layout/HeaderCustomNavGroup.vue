@@ -1,11 +1,7 @@
 <template>
   <nav
     class="header-custom-nav"
-    :class="[
-      `is-pos-${position}`,
-      `is-style-${navStyle}`,
-      `is-align-${align}`,
-    ]"
+    :class="[`is-pos-${position}`, `is-style-${navStyle}`, `is-align-${align}`]"
     aria-label="사용자 지정 상단 메뉴"
   >
     <template v-for="item in items" :key="item.id">

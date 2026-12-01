@@ -1,15 +1,15 @@
-import { ref } from 'vue'
-import SockJS from 'sockjs-client'
-import Stomp from '@/utils/stompClient.js'
-import { api } from '@/plugins/axiosinterceptor.js'
-import { apiPath } from '@/utils/backendUrl.js'
+import { ref } from "vue";
+import SockJS from "sockjs-client";
+import Stomp from "@/utils/stompClient.js";
+import { api } from "@/plugins/axiosinterceptor.js";
+import { apiPath } from "@/utils/backendUrl.js";
 
 const createEmptyLobby = () => ({
   onlineCount: 0,
   players: [],
   leaderboard: [],
   match: {
-    status: 'LOBBY',
+    status: "LOBBY",
     playerCount: 0,
     readyCount: 0,
     roundNumber: 0,
@@ -21,14 +21,14 @@ const createEmptyLobby = () => ({
     patterns: [],
   },
   updatedAt: null,
-})
+});
 
 const normalizeLobby = (payload = {}) => ({
   onlineCount: Number(payload.onlineCount ?? 0),
   players: Array.isArray(payload.players) ? payload.players : [],
   leaderboard: Array.isArray(payload.leaderboard) ? payload.leaderboard : [],
   match: {
-    status: payload.match?.status ?? 'LOBBY',
+    status: payload.match?.status ?? "LOBBY",
     playerCount: Number(payload.match?.playerCount ?? 0),
     readyCount: Number(payload.match?.readyCount ?? 0),
     roundNumber: Number(payload.match?.roundNumber ?? 0),
@@ -40,145 +40,133 @@ const normalizeLobby = (payload = {}) => ({
     patterns: Array.isArray(payload.match?.patterns) ? payload.match.patterns : [],
   },
   updatedAt: payload.updatedAt ?? null,
-})
+});
 
 export function useOpenHexagonSocket(authStore) {
-  const lobby = ref(createEmptyLobby())
-  const connectionState = ref('idle')
-  const socketError = ref('')
+  const lobby = ref(createEmptyLobby());
+  const connectionState = ref("idle");
+  const socketError = ref("");
 
-  let stompClient = null
-  let joinedLobby = false
-  let joinPayload = null
+  let stompClient = null;
+  let joinedLobby = false;
+  let joinPayload = null;
 
   const getHeaders = () => ({
     Authorization: `Bearer ${authStore.token}`,
-  })
+  });
 
   const fetchSnapshot = async () => {
     try {
-      const response = await api.get('/game/openhexagon/state')
-      lobby.value = normalizeLobby(response.data?.result)
+      const response = await api.get("/game/openhexagon/state");
+      lobby.value = normalizeLobby(response.data?.result);
     } catch (error) {
-      console.error('Failed to load Open Hexagon lobby snapshot:', error)
+      console.error("Failed to load Open Hexagon lobby snapshot:", error);
     }
-  }
+  };
 
   const publishJoin = (payload) => {
     if (!stompClient?.connected || !payload) {
-      return
+      return;
     }
 
-    joinPayload = payload
-    joinedLobby = true
+    joinPayload = payload;
+    joinedLobby = true;
 
-    stompClient.send('/pub/game/openhexagon/join', getHeaders(), JSON.stringify(payload))
-  }
+    stompClient.send("/pub/game/openhexagon/join", getHeaders(), JSON.stringify(payload));
+  };
 
   const ensureConnection = async (payload) => {
-    await fetchSnapshot()
+    await fetchSnapshot();
 
-    joinPayload = payload
+    joinPayload = payload;
 
     if (!authStore.token || stompClient?.connected) {
       if (stompClient?.connected && !joinedLobby && joinPayload) {
-        publishJoin(joinPayload)
+        publishJoin(joinPayload);
       }
 
-      return
+      return;
     }
 
-    connectionState.value = 'connecting'
-    socketError.value = ''
+    connectionState.value = "connecting";
+    socketError.value = "";
 
-    const socket = new SockJS(apiPath('/ws-stomp'))
-    stompClient = Stomp.over(socket)
-    stompClient.debug = () => {}
+    const socket = new SockJS(apiPath("/ws-stomp"));
+    stompClient = Stomp.over(socket);
+    stompClient.debug = () => {};
 
     await new Promise((resolve, reject) => {
       stompClient.connect(
         getHeaders(),
         () => {
-          connectionState.value = 'connected'
+          connectionState.value = "connected";
 
-          stompClient.subscribe('/sub/game/openhexagon/lobby', (message) => {
-            lobby.value = normalizeLobby(JSON.parse(message.body))
-          })
+          stompClient.subscribe("/sub/game/openhexagon/lobby", (message) => {
+            lobby.value = normalizeLobby(JSON.parse(message.body));
+          });
 
-          publishJoin(joinPayload)
+          publishJoin(joinPayload);
 
-          resolve()
+          resolve();
         },
         (error) => {
-          connectionState.value = 'error'
-          socketError.value = 'WebSocket connection failed.'
-          console.error('Open Hexagon socket error:', error)
-          reject(error)
-        },
-      )
-    })
-  }
+          connectionState.value = "error";
+          socketError.value = "WebSocket connection failed.";
+          console.error("Open Hexagon socket error:", error);
+          reject(error);
+        }
+      );
+    });
+  };
 
   const submitScore = (scoreSeconds) => {
     if (!stompClient?.connected) {
-      return
+      return;
     }
 
-    stompClient.send(
-      '/pub/game/openhexagon/score',
-      getHeaders(),
-      JSON.stringify({ scoreSeconds }),
-    )
-  }
+    stompClient.send("/pub/game/openhexagon/score", getHeaders(), JSON.stringify({ scoreSeconds }));
+  };
 
   const sendReady = (ready) => {
     if (!stompClient?.connected || !joinedLobby) {
-      return
+      return;
     }
 
-    stompClient.send(
-      '/pub/game/openhexagon/ready',
-      getHeaders(),
-      JSON.stringify({ ready: Boolean(ready) }),
-    )
-  }
+    stompClient.send("/pub/game/openhexagon/ready", getHeaders(), JSON.stringify({ ready: Boolean(ready) }));
+  };
 
   const sendState = (statePayload) => {
     if (!stompClient?.connected || !joinedLobby) {
-      return
+      return;
     }
 
-    stompClient.send(
-      '/pub/game/openhexagon/state',
-      getHeaders(),
-      JSON.stringify(statePayload),
-    )
-  }
+    stompClient.send("/pub/game/openhexagon/state", getHeaders(), JSON.stringify(statePayload));
+  };
 
   const leave = () => {
     if (!stompClient) {
-      connectionState.value = 'disconnected'
-      return
+      connectionState.value = "disconnected";
+      return;
     }
 
     if (stompClient.connected && joinedLobby) {
       try {
-        stompClient.send('/pub/game/openhexagon/leave', getHeaders(), '{}')
+        stompClient.send("/pub/game/openhexagon/leave", getHeaders(), "{}");
       } catch (error) {
-        console.error('Failed to notify lobby leave:', error)
+        console.error("Failed to notify lobby leave:", error);
       }
     }
 
     try {
-      stompClient.disconnect(() => {})
+      stompClient.disconnect(() => {});
     } catch (error) {
-      console.error('Failed to disconnect Open Hexagon socket:', error)
+      console.error("Failed to disconnect Open Hexagon socket:", error);
     }
 
-    stompClient = null
-    joinedLobby = false
-    connectionState.value = 'disconnected'
-  }
+    stompClient = null;
+    joinedLobby = false;
+    connectionState.value = "disconnected";
+  };
 
   return {
     lobby,
@@ -190,5 +178,5 @@ export function useOpenHexagonSocket(authStore) {
     sendReady,
     sendState,
     leave,
-  }
+  };
 }

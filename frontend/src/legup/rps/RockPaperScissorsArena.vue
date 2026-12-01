@@ -19,13 +19,15 @@ const choiceCards = [
 ];
 
 const roomState = computed(() => socket.roomState.value);
-const players = computed(() => Array.isArray(roomState.value.players) ? roomState.value.players : []);
+const players = computed(() => (Array.isArray(roomState.value.players) ? roomState.value.players : []));
 const connectionState = computed(() => socket.connectionState.value);
 const socketError = computed(() => socket.socketError.value);
 const currentRoomId = computed(() => socket.currentRoomId.value);
 const myUserId = computed(() => Number(authStore.user?.idx ?? 0));
 const myPlayer = computed(() => players.value.find((player) => Number(player.userIdx) === myUserId.value) || null);
-const opponentPlayer = computed(() => players.value.find((player) => Number(player.userIdx) !== myUserId.value) || null);
+const opponentPlayer = computed(
+  () => players.value.find((player) => Number(player.userIdx) !== myUserId.value) || null
+);
 const canSubmitChoice = computed(() => Boolean(currentRoomId.value) && roomState.value.status !== "RESULT");
 const resultSummary = computed(() => {
   const result = roomState.value.result;
@@ -129,7 +131,9 @@ onBeforeUnmount(() => {
       <div>
         <p class="rps-hero__eyebrow">실시간 대결</p>
         <h2>가위바위보</h2>
-        <p class="rps-hero__copy">현재 프로젝트 웹소켓으로 방을 만들고 바로 대결할 수 있는 멀티플레이 미니게임입니다.</p>
+        <p class="rps-hero__copy">
+          현재 프로젝트 웹소켓으로 방을 만들고 바로 대결할 수 있는 멀티플레이 미니게임입니다.
+        </p>
       </div>
       <div class="rps-hero__status">
         <span class="rps-pill" :class="`state-${connectionState}`">{{ connectionState }}</span>

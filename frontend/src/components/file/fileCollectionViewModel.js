@@ -1,9 +1,6 @@
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "@/constants/fileTypes.js";
 import { formatBytes } from "@/utils/formatBytes.js";
-import {
-  resolveFilePlaybackUrl,
-  resolveFileThumbnailFallbackUrl,
-} from "@/utils/fileMediaUrl.js";
+import { resolveFilePlaybackUrl, resolveFileThumbnailFallbackUrl } from "@/utils/fileMediaUrl.js";
 
 const MAX_MANAGED_IMAGE_THUMBNAIL_BYTES = 50 * 1024 * 1024;
 
@@ -40,23 +37,26 @@ export function buildCollectionStyle(viewMode, resolvedColumns, itemSize = "larg
   }
 
   const columns = Math.max(5, Math.round(baseColumns * columnMultiplier));
-  const compactFactor = (viewMode === "grid"
-    ? Math.max(0.34, Math.min(1, 6 / Math.max(columns, 5)))
-    : Math.max(0.25, Math.min(1, 10 / Math.max(columns, 5)))) * scaleFactor;
+  const compactFactor =
+    (viewMode === "grid"
+      ? Math.max(0.34, Math.min(1, 6 / Math.max(columns, 5)))
+      : Math.max(0.25, Math.min(1, 10 / Math.max(columns, 5)))) * scaleFactor;
 
-  const gapPx = viewMode === "grid"
-    ? Math.max(4, Math.min(16, Math.round((20 - (baseColumns - 5) * 0.9) * (itemSize === "large" ? 1 : scaleFactor))))
-    : Math.max(3, Math.min(12, Math.round((14 - (baseColumns - 5) * 0.65) * (itemSize === "large" ? 1 : scaleFactor))));
+  const gapPx =
+    viewMode === "grid"
+      ? Math.max(4, Math.min(16, Math.round((20 - (baseColumns - 5) * 0.9) * (itemSize === "large" ? 1 : scaleFactor))))
+      : Math.max(
+          3,
+          Math.min(12, Math.round((14 - (baseColumns - 5) * 0.65) * (itemSize === "large" ? 1 : scaleFactor)))
+        );
 
-  const cardPreviewHeight = viewMode === "icon"
-    ? "auto"
-    : `${Math.max(64, Math.round(144 * compactFactor))}px`;
-  const previewIconSize = viewMode === "icon"
-    ? Math.max(28, Math.round(58 * compactFactor))
-    : Math.max(18, Math.round(40 * compactFactor));
-  const titleFontSize = viewMode === "icon"
-    ? Math.max(12, Math.round(15 * Math.max(0.78, scaleFactor) * 10) / 10)
-    : Math.max(11, 15 * compactFactor);
+  const cardPreviewHeight = viewMode === "icon" ? "auto" : `${Math.max(64, Math.round(144 * compactFactor))}px`;
+  const previewIconSize =
+    viewMode === "icon" ? Math.max(28, Math.round(58 * compactFactor)) : Math.max(18, Math.round(40 * compactFactor));
+  const titleFontSize =
+    viewMode === "icon"
+      ? Math.max(12, Math.round(15 * Math.max(0.78, scaleFactor) * 10) / 10)
+      : Math.max(11, 15 * compactFactor);
 
   return {
     "--collection-columns": String(columns),
@@ -86,7 +86,10 @@ export function extractCollectionExtension(fileName = "") {
     return "";
   }
 
-  return fileName.slice(lastDot + 1).trim().toLowerCase();
+  return fileName
+    .slice(lastDot + 1)
+    .trim()
+    .toLowerCase();
 }
 
 export function formatCollectionDisplayDate(value) {
@@ -128,14 +131,11 @@ export const getCollectionFileExtension = (file) =>
 export const getCollectionUpdatedAt = (file) =>
   file?.updatedAtLabel || formatCollectionDisplayDate(file?.updatedAt || file?.lastModified || file?.uploadDate);
 
-export const getCollectionSharedOwnerLabel = (file) =>
-  file?.ownerName || file?.ownerEmail || "알 수 없는 사용자";
+export const getCollectionSharedOwnerLabel = (file) => file?.ownerName || file?.ownerEmail || "알 수 없는 사용자";
 
-export const getCollectionSharedAtLabel = (file) =>
-  file?.sharedAtLabel || formatCollectionDisplayDate(file?.sharedAt);
+export const getCollectionSharedAtLabel = (file) => file?.sharedAtLabel || formatCollectionDisplayDate(file?.sharedAt);
 
-export const getCollectionSharedOwnerText = (file) =>
-  `공유자: ${getCollectionSharedOwnerLabel(file)}`;
+export const getCollectionSharedOwnerText = (file) => `공유자: ${getCollectionSharedOwnerLabel(file)}`;
 
 export function getCollectionSharedSourceLabel(file) {
   const sharedAtLabel = getCollectionSharedAtLabel(file);
@@ -149,11 +149,8 @@ export function getCollectionSharedSourceLabel(file) {
 
 export function getCollectionSentShareLabel(file) {
   const sharedAtLabel = getCollectionSharedAtLabel(file);
-  const recipientLabel = file?.shareRecipientsLabel || (
-    file?.recipientCount
-      ? `공유 대상 ${file.recipientCount}명`
-      : "공유 중"
-  );
+  const recipientLabel =
+    file?.shareRecipientsLabel || (file?.recipientCount ? `공유 대상 ${file.recipientCount}명` : "공유 중");
 
   if (sharedAtLabel && sharedAtLabel !== "-") {
     return `${recipientLabel} | ${sharedAtLabel}`;
@@ -164,7 +161,8 @@ export function getCollectionSentShareLabel(file) {
 
 export const getCollectionPreviewUrl = (file) => resolveFilePlaybackUrl(file);
 export const getCollectionThumbnailUrl = (file) => resolveFileThumbnailFallbackUrl(file);
-export const getCollectionContentType = (file) => String(file?.contentType || file?.raw?.contentType || "").toLowerCase();
+export const getCollectionContentType = (file) =>
+  String(file?.contentType || file?.raw?.contentType || "").toLowerCase();
 export const isCollectionLocked = (file) => Boolean(file?.lockedFile);
 export const isCollectionSharedFolder = (file) => {
   if (!file || file?.type !== "folder") {
@@ -206,15 +204,18 @@ export function isCollectionManagedThumbnailCandidate(file) {
 
 export function isCollectionImage(file, hasBrokenPreview = false) {
   const contentType = getCollectionContentType(file);
-  return file?.type !== "folder" && !hasBrokenPreview && (
-    contentType.startsWith("image/") || IMAGE_EXTENSIONS.has(getCollectionFileExtension(file))
+  return (
+    file?.type !== "folder" &&
+    !hasBrokenPreview &&
+    (contentType.startsWith("image/") || IMAGE_EXTENSIONS.has(getCollectionFileExtension(file)))
   );
 }
 
 export function isCollectionVideo(file) {
   const contentType = getCollectionContentType(file);
-  return file?.type !== "folder" && (
-    contentType.startsWith("video/") || VIDEO_EXTENSIONS.has(getCollectionFileExtension(file))
+  return (
+    file?.type !== "folder" &&
+    (contentType.startsWith("video/") || VIDEO_EXTENSIONS.has(getCollectionFileExtension(file)))
   );
 }
 
@@ -231,7 +232,8 @@ export function getCollectionActionAvailability(file, options = {}) {
   const isFolder = file?.type === "folder";
 
   const canDownloadFolder = isFolder && !locked && !isTrash && deleteMode !== "permanent";
-  const canDownloadFile = !isFolder && !locked && Boolean(getCollectionPreviewUrl(file) || (sharedWithMe && file?.downloadable));
+  const canDownloadFile =
+    !isFolder && !locked && Boolean(getCollectionPreviewUrl(file) || (sharedWithMe && file?.downloadable));
   const isVaultSpace = Boolean(file?.isVaultSpace || String(file?.spaceType || "").toUpperCase() === "VAULT");
   const isSecretNode = Boolean(file?.hiddenFolder || isVaultSpace);
   const isSharedOut = Boolean(file?.sharedFile || isCollectionSharedFolder(file));
@@ -241,11 +243,36 @@ export function getCollectionActionAvailability(file, options = {}) {
     canDelete: !sharedLibrary && !sharedWithMe && !locked,
     canRestore: !sharedLibrary && deleteMode === "permanent" && isTrash,
     canManageFolder: !sharedLibrary && deleteMode !== "permanent" && isFolder && !isTrash,
-    canConfigureSecret: !sharedLibrary && deleteMode !== "permanent" && isFolder && !isTrash && !sharedWithMe && !isCollectionSharedFolder(file) && !isVaultSpace,
-    canMoveToVault: !sharedLibrary && !vaultMode && deleteMode !== "permanent" && !sharedWithMe && !isTrash && !locked && !isVaultSpace && !isSharedOut,
-    canMoveFromVault: !sharedLibrary && vaultMode && deleteMode !== "permanent" && !sharedWithMe && !isTrash && !locked && isVaultSpace,
-    canShare: !sharedLibrary && !sharedWithMe && !isTrash && !locked && !isSecretNode && (canCreateShares || file?.sharedFile),
-    canShareDownloadLink: !sharedLibrary && !sharedWithMe && !isFolder && !isTrash && !locked && !isSecretNode && !vaultMode && !hiddenContext,
+    canConfigureSecret:
+      !sharedLibrary &&
+      deleteMode !== "permanent" &&
+      isFolder &&
+      !isTrash &&
+      !sharedWithMe &&
+      !isCollectionSharedFolder(file) &&
+      !isVaultSpace,
+    canMoveToVault:
+      !sharedLibrary &&
+      !vaultMode &&
+      deleteMode !== "permanent" &&
+      !sharedWithMe &&
+      !isTrash &&
+      !locked &&
+      !isVaultSpace &&
+      !isSharedOut,
+    canMoveFromVault:
+      !sharedLibrary && vaultMode && deleteMode !== "permanent" && !sharedWithMe && !isTrash && !locked && isVaultSpace,
+    canShare:
+      !sharedLibrary && !sharedWithMe && !isTrash && !locked && !isSecretNode && (canCreateShares || file?.sharedFile),
+    canShareDownloadLink:
+      !sharedLibrary &&
+      !sharedWithMe &&
+      !isFolder &&
+      !isTrash &&
+      !locked &&
+      !isSecretNode &&
+      !vaultMode &&
+      !hiddenContext,
     canToggleLock: !sharedLibrary && !sharedWithMe && !isFolder && !isTrash && (canCreateLocks || file?.lockedFile),
     canToggleFavorite: !sharedLibrary && deleteMode !== "permanent" && !sharedWithMe && !isTrash,
     canSaveShared: sharedWithMe && !isFolder && !locked && Boolean(getCollectionPreviewUrl(file) || file?.downloadable),
@@ -320,9 +347,7 @@ export function getCollectionDragFileIds(file, selectedIds = []) {
     return [];
   }
 
-  const normalizedSelectedIds = selectedIds
-    .map((id) => String(id))
-    .filter(Boolean);
+  const normalizedSelectedIds = selectedIds.map((id) => String(id)).filter(Boolean);
 
   if (normalizedSelectedIds.length > 0) {
     return normalizedSelectedIds;
@@ -353,7 +378,7 @@ export function computeRangeSelectionIds(
   currentSelectedIds = [],
   anchorId = null,
   targetId = null,
-  shouldSelect = true,
+  shouldSelect = true
 ) {
   const normalizedTargetId = String(targetId ?? "");
   const normalizedCurrent = currentSelectedIds.map((id) => String(id)).filter(Boolean);

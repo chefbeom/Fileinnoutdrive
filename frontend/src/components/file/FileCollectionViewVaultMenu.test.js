@@ -99,7 +99,14 @@ describe("FileCollectionView move-to-vault context menu", () => {
 
   it("shows '자체 비밀구역으로 옮기기' on right-click for Drive folders (including hidden+PIN) and files and emits move-to-vault", async () => {
     const folder = { id: 10, name: "개인문서", type: "folder" };
-    const hiddenPinFolder = { id: 15, name: "히미츠", type: "folder", hiddenFolder: true, pinEnabled: true, pinRegistered: true };
+    const hiddenPinFolder = {
+      id: 15,
+      name: "히미츠",
+      type: "folder",
+      hiddenFolder: true,
+      pinEnabled: true,
+      pinRegistered: true,
+    };
     const file = { id: 20, name: "memo.txt", type: "file", downloadUrl: "/d" };
 
     const wrapper = mount(FileCollectionView, {
@@ -116,8 +123,9 @@ describe("FileCollectionView move-to-vault context menu", () => {
     expect(cards).toHaveLength(3);
 
     await cards[0].trigger("contextmenu", { clientX: 40, clientY: 50 });
-    const folderMenuBtn = Array.from(document.body.querySelectorAll("button"))
-      .find((btn) => btn.textContent?.includes("자체 비밀구역으로 옮기기"));
+    const folderMenuBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("자체 비밀구역으로 옮기기")
+    );
     expect(folderMenuBtn).toBeTruthy();
 
     folderMenuBtn.click();
@@ -125,8 +133,9 @@ describe("FileCollectionView move-to-vault context menu", () => {
     expect(wrapper.emitted("move-to-vault")).toEqual([[folder]]);
 
     await cards[1].trigger("contextmenu", { clientX: 50, clientY: 60 });
-    const hiddenMenuBtn = Array.from(document.body.querySelectorAll("button"))
-      .find((btn) => btn.textContent?.includes("자체 비밀구역으로 옮기기"));
+    const hiddenMenuBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("자체 비밀구역으로 옮기기")
+    );
     expect(hiddenMenuBtn).toBeTruthy();
 
     hiddenMenuBtn.click();
@@ -134,8 +143,9 @@ describe("FileCollectionView move-to-vault context menu", () => {
     expect(wrapper.emitted("move-to-vault")).toEqual([[folder], [hiddenPinFolder]]);
 
     await cards[2].trigger("contextmenu", { clientX: 60, clientY: 80 });
-    const fileMenuBtn = Array.from(document.body.querySelectorAll("button"))
-      .find((btn) => btn.textContent?.includes("자체 비밀구역으로 옮기기"));
+    const fileMenuBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("자체 비밀구역으로 옮기기")
+    );
     expect(fileMenuBtn).toBeTruthy();
 
     fileMenuBtn.click();
@@ -162,27 +172,31 @@ describe("FileCollectionView move-to-vault context menu", () => {
     const card = wrapper.find("article.file-entry");
     await card.trigger("contextmenu", { clientX: 40, clientY: 50 });
 
-    const moveMenuBtn = Array.from(document.body.querySelectorAll("button"))
-      .find((btn) => btn.textContent?.includes("자체 비밀구역으로 옮기기"));
+    const moveMenuBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("자체 비밀구역으로 옮기기")
+    );
     expect(moveMenuBtn).toBeUndefined();
 
-    const exportMenuBtn = Array.from(document.body.querySelectorAll("button"))
-      .find((btn) => btn.textContent?.includes("일반 저장소로 꺼내기 (복호화)"));
+    const exportMenuBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("일반 저장소로 꺼내기 (복호화)")
+    );
     expect(exportMenuBtn).toBeTruthy();
     exportMenuBtn.click();
     await wrapper.vm.$nextTick();
     expect(wrapper.emitted("move-from-vault")).toEqual([[vaultFolder]]);
 
     await card.trigger("contextmenu", { clientX: 45, clientY: 55 });
-    const importIntoFolderBtn = Array.from(document.body.querySelectorAll("button"))
-      .find((btn) => btn.textContent?.includes("이 폴더로 파일 · 폴더 가져오기"));
+    const importIntoFolderBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("이 폴더로 파일 · 폴더 가져오기")
+    );
     expect(importIntoFolderBtn).toBeTruthy();
     importIntoFolderBtn.click();
     await wrapper.vm.$nextTick();
 
     await wrapper.find(".file-collection-shell").trigger("contextmenu", { clientX: 100, clientY: 120 });
-    const importFromBgBtn = Array.from(document.body.querySelectorAll("button"))
-      .find((btn) => btn.textContent?.includes("드라이브에서 파일 · 폴더 가져오기"));
+    const importFromBgBtn = Array.from(document.body.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("드라이브에서 파일 · 폴더 가져오기")
+    );
     expect(importFromBgBtn).toBeTruthy();
     importFromBgBtn.click();
     await wrapper.vm.$nextTick();
@@ -211,14 +225,30 @@ describe("FileCollectionView move-to-vault context menu", () => {
 
     const cards = wrapper.findAll("article.file-entry");
     await cards[0].trigger("contextmenu", { clientX: 40, clientY: 50 });
-    expect(Array.from(document.body.querySelectorAll("button")).some((btn) => btn.textContent?.includes("비밀 폴더로 전환 (숨김)"))).toBe(true);
-    expect(Array.from(document.body.querySelectorAll("button")).some((btn) => btn.textContent?.includes("이 폴더 안에 비밀 폴더 만들기"))).toBe(true);
+    expect(
+      Array.from(document.body.querySelectorAll("button")).some((btn) =>
+        btn.textContent?.includes("비밀 폴더로 전환 (숨김)")
+      )
+    ).toBe(true);
+    expect(
+      Array.from(document.body.querySelectorAll("button")).some((btn) =>
+        btn.textContent?.includes("이 폴더 안에 비밀 폴더 만들기")
+      )
+    ).toBe(true);
 
     await cards[1].trigger("contextmenu", { clientX: 50, clientY: 60 });
-    expect(Array.from(document.body.querySelectorAll("button")).some((btn) => btn.textContent?.includes("비밀 폴더 설정 · 해제"))).toBe(true);
+    expect(
+      Array.from(document.body.querySelectorAll("button")).some((btn) =>
+        btn.textContent?.includes("비밀 폴더 설정 · 해제")
+      )
+    ).toBe(true);
 
     await wrapper.find(".file-collection-shell").trigger("contextmenu", { clientX: 80, clientY: 90 });
-    expect(Array.from(document.body.querySelectorAll("button")).some((btn) => btn.textContent?.includes("비밀 폴더 만들기 (숨김)"))).toBe(true);
+    expect(
+      Array.from(document.body.querySelectorAll("button")).some((btn) =>
+        btn.textContent?.includes("비밀 폴더 만들기 (숨김)")
+      )
+    ).toBe(true);
 
     wrapper.unmount();
   });

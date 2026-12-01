@@ -20,8 +20,8 @@ public class MinioProperties {
     private String publicEndpoint;
     private String accessKey;
     private String secretKey;
-    private String bucket_cloud;
-    private String bucket_work;
+    private String bucketCloud;
+    private String bucketWork;
     @Getter
     private String region;
 
@@ -68,19 +68,18 @@ public class MinioProperties {
         return secretKey;
     }
 
-    // --- 에러 해결을 위해 메서드 명칭을 기존과 동일하게 복구 (getBucket_cloud) ---
-    public String getBucket_cloud() {
+    public String getBucketCloud() {
         if (isS3Provider()) {
-            return firstNonBlank(s3BucketCloud, bucket_cloud);
+            return firstNonBlank(s3BucketCloud, bucketCloud);
         }
-        return bucket_cloud;
+        return bucketCloud;
     }
 
-    public String getBucket_work() {
+    public String getBucketWork() {
         if (isS3Provider()) {
-            return firstNonBlank(s3BucketWork, s3BucketCloud, bucket_work, bucket_cloud);
+            return firstNonBlank(s3BucketWork, s3BucketCloud, bucketWork, bucketCloud);
         }
-        return firstNonBlank(bucket_work, bucket_cloud);
+        return firstNonBlank(bucketWork, bucketCloud);
     }
 
     public boolean isS3Provider() {
@@ -95,7 +94,9 @@ public class MinioProperties {
     }
 
     private String firstNonBlank(String... values) {
-        if (values == null) return null;
+        if (values == null) {
+            return null;
+        }
         for (String value : values) {
             if (value != null && !value.isBlank()) {
                 return value.trim();

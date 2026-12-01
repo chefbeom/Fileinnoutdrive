@@ -43,28 +43,35 @@ const destinationLabel = computed(() => {
 const selectedItems = computed(() => Array.from(selectedMap.value.values()));
 const selectedIdSet = computed(() => new Set(Array.from(selectedMap.value.keys())));
 
-const canSelectItem = (item) => Boolean(
-  item &&
-  getCollectionActionAvailability(item, {
-    sharedLibrary: false,
-    vaultMode: false,
-    deleteMode: "trash",
-    canCreateShares: false,
-    canCreateLocks: false,
-  }).canMoveToVault,
-);
+const canSelectItem = (item) =>
+  Boolean(
+    item &&
+    getCollectionActionAvailability(item, {
+      sharedLibrary: false,
+      vaultMode: false,
+      deleteMode: "trash",
+      canCreateShares: false,
+      canCreateLocks: false,
+    }).canMoveToVault
+  );
 
 const eligiblePageItems = computed(() => items.value.filter(canSelectItem));
-const allPageSelected = computed(() => (
-  eligiblePageItems.value.length > 0 &&
-  eligiblePageItems.value.every((item) => selectedIdSet.value.has(String(item.id)))
-));
+const allPageSelected = computed(
+  () =>
+    eligiblePageItems.value.length > 0 &&
+    eligiblePageItems.value.every((item) => selectedIdSet.value.has(String(item.id)))
+);
 
 const getIneligibleReason = (item) => {
   if (!item) return "";
   if (item.lockedFile) return "잠금 파일 불가";
   if (item.sharedWithMe) return "공유받음 불가";
-  if (item.isSharedFolder || item.sharedFile || item.isShared || String(item.fileSaveName || "").startsWith("shared-")) {
+  if (
+    item.isSharedFolder ||
+    item.sharedFile ||
+    item.isShared ||
+    String(item.fileSaveName || "").startsWith("shared-")
+  ) {
     return "공유 항목 불가";
   }
   if (item.isTrash) return "휴지통 불가";
@@ -86,16 +93,10 @@ const clearSearchTimer = () => {
   }
 };
 
-const isCanceledError = (error) => (
-  error?.name === "AbortError" ||
-  error?.name === "CanceledError" ||
-  error?.code === "ERR_CANCELED"
-);
+const isCanceledError = (error) =>
+  error?.name === "AbortError" || error?.name === "CanceledError" || error?.code === "ERR_CANCELED";
 
-const loadDirectory = async ({
-  parentId = browseParentId.value,
-  page = currentPage.value,
-} = {}) => {
+const loadDirectory = async ({ parentId = browseParentId.value, page = currentPage.value } = {}) => {
   if (!props.open) return;
 
   abortActiveRequest();
@@ -119,7 +120,7 @@ const loadDirectory = async ({
         includeHidden: Boolean(includeHidden.value),
         trashedOnly: false,
       },
-      { signal: controller.signal },
+      { signal: controller.signal }
     );
 
     if (controller.signal.aborted) return;
@@ -147,7 +148,10 @@ const loadDirectory = async ({
     if (isCanceledError(error) || controller.signal.aborted) {
       return;
     }
-    if (parentId != null && (error?.response?.status === 400 || error?.response?.status === 403 || error?.response?.status === 404)) {
+    if (
+      parentId != null &&
+      (error?.response?.status === 400 || error?.response?.status === 403 || error?.response?.status === 404)
+    ) {
       browseParentId.value = null;
       await loadDirectory({ parentId: null, page: 0 });
       return;
@@ -188,7 +192,7 @@ watch(
       abortActiveRequest();
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 const navigateToDriveFolder = async (folderId = null) => {
@@ -275,7 +279,7 @@ const handleToggleIncludeHidden = async (checked) => {
   includeHidden.value = Boolean(checked);
   if (!includeHidden.value) {
     const insideHiddenBreadcrumb = breadcrumbs.value.some(
-      (crumb) => browsedFoldersById.value.get(String(crumb?.id))?.hiddenFolder,
+      (crumb) => browsedFoldersById.value.get(String(crumb?.id))?.hiddenFolder
     );
     if (insideHiddenBreadcrumb) {
       await loadDirectory({ parentId: null, page: 0 });
@@ -385,9 +389,7 @@ onBeforeUnmount(() => {
               <i class="fa-solid fa-file-import text-sm"></i>
             </span>
             <div class="min-w-0">
-              <h3 class="truncate text-sm font-bold text-[var(--text-main)]">
-                일반 드라이브에서 파일 · 폴더 가져오기
-              </h3>
+              <h3 class="truncate text-sm font-bold text-[var(--text-main)]">일반 드라이브에서 파일 · 폴더 가져오기</h3>
               <p class="truncate text-[11px] text-[var(--text-muted)]">
                 대상 위치: 자체 비밀 폴더 &gt; {{ destinationLabel }}
               </p>
@@ -404,9 +406,13 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)]/60 px-5 py-3">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border-color)] bg-[var(--bg-main)]/60 px-5 py-3"
+        >
           <div class="relative min-w-[180px] flex-1">
-            <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]"></i>
+            <i
+              class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]"
+            ></i>
             <input
               :value="searchInput"
               type="text"
@@ -417,7 +423,9 @@ onBeforeUnmount(() => {
             />
           </div>
 
-          <label class="inline-flex cursor-pointer select-none items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3 py-2 text-xs font-semibold text-[var(--text-main)]">
+          <label
+            class="inline-flex cursor-pointer select-none items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3 py-2 text-xs font-semibold text-[var(--text-main)]"
+          >
             <input
               :checked="includeHidden"
               type="checkbox"
@@ -428,7 +436,9 @@ onBeforeUnmount(() => {
           </label>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] px-5 py-2.5 text-xs">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] px-5 py-2.5 text-xs"
+        >
           <div class="flex min-w-0 flex-wrap items-center gap-1 text-[var(--text-secondary)]">
             <button
               type="button"
@@ -471,7 +481,9 @@ onBeforeUnmount(() => {
             class="mb-1 flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--bg-input)] cursor-pointer"
             @click="handleNavigateParent"
           >
-            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-input)] text-[var(--text-muted)]">
+            <span
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-input)] text-[var(--text-muted)]"
+            >
               <i class="fa-solid fa-level-up-alt"></i>
             </span>
             <span>../ 상위 폴더로 이동</span>
@@ -520,7 +532,9 @@ onBeforeUnmount(() => {
                   class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                   :class="
                     item.type === 'folder'
-                      ? (item.hiddenFolder ? 'bg-indigo-500/15 text-indigo-400' : 'bg-amber-500/15 text-amber-500')
+                      ? item.hiddenFolder
+                        ? 'bg-indigo-500/15 text-indigo-400'
+                        : 'bg-amber-500/15 text-amber-500'
                       : 'bg-blue-500/15 text-blue-400'
                   "
                 >
@@ -528,7 +542,9 @@ onBeforeUnmount(() => {
                     class="text-xs"
                     :class="
                       item.type === 'folder'
-                        ? (item.hiddenFolder ? 'fa-solid fa-folder-closed' : 'fa-solid fa-folder')
+                        ? item.hiddenFolder
+                          ? 'fa-solid fa-folder-closed'
+                          : 'fa-solid fa-folder'
                         : 'fa-regular fa-file'
                     "
                   ></i>
@@ -557,7 +573,9 @@ onBeforeUnmount(() => {
                     {{
                       !canSelectItem(item)
                         ? getIneligibleReason(item)
-                        : (item.type === "folder" ? "폴더 (내부 보기: 열기 또는 더블클릭)" : item.sizeLabel)
+                        : item.type === "folder"
+                          ? "폴더 (내부 보기: 열기 또는 더블클릭)"
+                          : item.sizeLabel
                     }}
                   </p>
                 </div>
@@ -608,7 +626,9 @@ onBeforeUnmount(() => {
           {{ errorMessage }}
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-5 py-3.5">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-5 py-3.5"
+        >
           <div class="flex items-center gap-2 text-xs">
             <span class="font-bold text-[var(--text-main)]">
               {{ selectedItems.length > 0 ? `${selectedItems.length}개 선택됨` : "가져올 항목을 선택하세요" }}

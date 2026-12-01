@@ -771,7 +771,9 @@
   background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .admin-vault-btn:hover:not(:disabled) {

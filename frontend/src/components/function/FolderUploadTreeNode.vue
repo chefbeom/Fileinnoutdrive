@@ -34,14 +34,14 @@ watch(
   () => props.expandAllSignal,
   () => {
     isOpen.value = true;
-  },
+  }
 );
 
 watch(
   () => props.collapseAllSignal,
   () => {
     isOpen.value = false;
-  },
+  }
 );
 
 const hasChildren = computed(() => {
@@ -61,13 +61,19 @@ const directFolderCount = computed(() => {
 const matchesSelf = computed(() => {
   if (!props.searchQuery) return true;
   const q = props.searchQuery.trim().toLowerCase();
-  return String(props.node?.name || "").toLowerCase().includes(q);
+  return String(props.node?.name || "")
+    .toLowerCase()
+    .includes(q);
 });
 
 function hasMatchingDescendant(node, query) {
   if (!query) return true;
   const q = query.trim().toLowerCase();
-  if (String(node?.name || "").toLowerCase().includes(q)) {
+  if (
+    String(node?.name || "")
+      .toLowerCase()
+      .includes(q)
+  ) {
     return true;
   }
   if (Array.isArray(node?.children)) {
@@ -87,16 +93,14 @@ watch(
     if (query && hasMatchingDescendant(props.node, query)) {
       isOpen.value = true;
     }
-  },
+  }
 );
 
 const filteredChildren = computed(() => {
   if (!props.searchQuery || !hasChildren.value) {
     return props.node.children || [];
   }
-  return (props.node.children || []).filter((child) =>
-    hasMatchingDescendant(child, props.searchQuery),
-  );
+  return (props.node.children || []).filter((child) => hasMatchingDescendant(child, props.searchQuery));
 });
 
 function toggleOpen() {
@@ -154,7 +158,9 @@ function toggleOpen() {
         </span>
 
         <!-- Folder Badge -->
-        <span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 border border-amber-500/30 shrink-0">
+        <span
+          class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300 border border-amber-500/30 shrink-0"
+        >
           폴더
         </span>
 

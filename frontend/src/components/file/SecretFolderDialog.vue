@@ -20,12 +20,12 @@
                 {{
                   dialog.mode === "create"
                     ? "비밀 폴더 생성 (숨김)"
-                    : (dialog.wasHidden ? "비밀 폴더 설정 · 해제" : "기존 폴더를 비밀 폴더로 전환")
+                    : dialog.wasHidden
+                      ? "비밀 폴더 설정 · 해제"
+                      : "기존 폴더를 비밀 폴더로 전환"
                 }}
               </h3>
-              <p class="text-[11px] text-[var(--text-muted)] truncate">
-                평소에는 숨겨지며 H 키를 눌러 표시합니다.
-              </p>
+              <p class="text-[11px] text-[var(--text-muted)] truncate">평소에는 숨겨지며 H 키를 눌러 표시합니다.</p>
             </div>
           </div>
           <button
@@ -39,9 +39,7 @@
 
         <form class="p-5 space-y-4" @submit.prevent="handleSubmit">
           <div v-if="dialog.mode === 'create'">
-            <label class="block text-xs font-semibold text-[var(--text-main)] mb-1.5">
-              비밀 폴더 이름
-            </label>
+            <label class="block text-xs font-semibold text-[var(--text-main)] mb-1.5"> 비밀 폴더 이름 </label>
             <input
               ref="nameInputRef"
               v-model="folderName"
@@ -65,10 +63,7 @@
             <input v-model="hidden" type="checkbox" class="w-4 h-4 accent-indigo-500 cursor-pointer" />
           </div>
 
-          <div
-            v-if="hidden"
-            class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3.5 space-y-3"
-          >
+          <div v-if="hidden" class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-main)] p-3.5 space-y-3">
             <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
               <div>
                 <p class="text-xs font-semibold text-[var(--text-main)]">4자리 PIN 비밀번호 보호 (선택사항)</p>
@@ -106,7 +101,11 @@
               <template v-if="!registerLater">
                 <div>
                   <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
-                    {{ dialog.mode === "configure" && dialog.hasExistingPin ? "새 PIN (변경 시만 입력)" : "4자리 PIN 번호" }}
+                    {{
+                      dialog.mode === "configure" && dialog.hasExistingPin
+                        ? "새 PIN (변경 시만 입력)"
+                        : "4자리 PIN 번호"
+                    }}
                   </label>
                   <input
                     v-model="pin"
@@ -136,9 +135,7 @@
             </div>
           </div>
 
-          <div
-            v-if="(!hidden || !pinEnabled) && dialog.mode === 'configure' && dialog.hasExistingPin"
-          >
+          <div v-if="(!hidden || !pinEnabled) && dialog.mode === 'configure' && dialog.hasExistingPin">
             <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">
               현재 PIN 확인 (숨김/PIN 해제)
             </label>
@@ -177,11 +174,15 @@
               {{
                 dialog.loading
                   ? "저장 중..."
-                  : (dialog.mode === "create"
+                  : dialog.mode === "create"
                     ? "비밀 폴더 생성"
-                    : (dialog.wasHidden
-                      ? (hidden ? "설정 저장" : "일반 폴더로 전환")
-                      : (hidden ? "비밀 폴더로 전환" : "설정 저장")))
+                    : dialog.wasHidden
+                      ? hidden
+                        ? "설정 저장"
+                        : "일반 폴더로 전환"
+                      : hidden
+                        ? "비밀 폴더로 전환"
+                        : "설정 저장"
               }}
             </button>
           </div>
@@ -207,7 +208,10 @@ const confirmPin = ref("");
 const currentPin = ref("");
 const nameInputRef = ref(null);
 
-const sanitizePin = (value) => String(value || "").replace(/\D/g, "").slice(0, 4);
+const sanitizePin = (value) =>
+  String(value || "")
+    .replace(/\D/g, "")
+    .slice(0, 4);
 
 watch(
   () => dialog.value.open,
@@ -224,7 +228,7 @@ watch(
     if (dialog.value.mode === "create") {
       nameInputRef.value?.focus();
     }
-  },
+  }
 );
 
 const handleSubmit = async () => {

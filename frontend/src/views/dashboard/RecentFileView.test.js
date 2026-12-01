@@ -18,9 +18,7 @@ const mockFileStore = reactive({
   recentUploadedFiles: [
     { id: 1, name: "uploaded.txt", lastModified: new Date().toISOString(), uploadDate: new Date().toISOString() },
   ],
-  recentAccessedFiles: [
-    { id: 2, name: "accessed.txt", lastModified: new Date().toISOString() },
-  ],
+  recentAccessedFiles: [{ id: 2, name: "accessed.txt", lastModified: new Date().toISOString() }],
   moveToTrash: vi.fn(),
   clearUploadedFiles: vi.fn(),
   clearAccessedFiles: vi.fn(),

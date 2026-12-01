@@ -64,11 +64,11 @@ const sortOptionModel = computed({
 const lastFolderSegmentId = computed(() => props.folderPathSegments[props.folderPathSegments.length - 1]?.id);
 
 const activeViewOption = computed(
-  () => VIEW_MODE_OPTIONS.find((opt) => opt.value === props.viewMode) || VIEW_MODE_OPTIONS[0],
+  () => VIEW_MODE_OPTIONS.find((opt) => opt.value === props.viewMode) || VIEW_MODE_OPTIONS[0]
 );
 
 const activeItemSizeLabel = computed(
-  () => ITEM_SIZE_OPTIONS.find((opt) => opt.value === props.itemSize)?.label || "보통",
+  () => ITEM_SIZE_OPTIONS.find((opt) => opt.value === props.itemSize)?.label || "보통"
 );
 
 const activeLayoutLabel = computed(() => {
@@ -89,9 +89,7 @@ const compactFolderSummaryText = computed(() => {
   return parts.join(" · ");
 });
 
-const hasSubRow = computed(
-  () => props.showFolderNavigation || props.hasVisibleToolbarChips || props.hasActiveFilters,
-);
+const hasSubRow = computed(() => props.showFolderNavigation || props.hasVisibleToolbarChips || props.hasActiveFilters);
 
 const handleDocumentPointerDown = (event) => {
   if (!isViewMenuOpen.value || !viewMenuRef.value) return;
@@ -165,12 +163,7 @@ onBeforeUnmount(() => {
             ></i>
           </button>
 
-          <div
-            v-if="isViewMenuOpen"
-            class="toolbar-view-popover"
-            role="dialog"
-            aria-label="보기 모드 및 표시 설정"
-          >
+          <div v-if="isViewMenuOpen" class="toolbar-view-popover" role="dialog" aria-label="보기 모드 및 표시 설정">
             <div class="toolbar-popover-group">
               <span class="toolbar-popover-label">보기 모드</span>
               <div class="toolbar-segmented">
@@ -216,11 +209,7 @@ onBeforeUnmount(() => {
                 class="toolbar-popover-select"
                 @change="emit('set-layout-preset', $event.target.value)"
               >
-                <option
-                  v-for="option in visibleLayoutPresetOptions"
-                  :key="option.value"
-                  :value="option.value"
-                >
+                <option v-for="option in visibleLayoutPresetOptions" :key="option.value" :value="option.value">
                   {{ option.label }}
                 </option>
               </select>
@@ -279,12 +268,7 @@ onBeforeUnmount(() => {
             <i class="fa-solid fa-circle-info text-[11px]" aria-hidden="true"></i>
             <span>속성</span>
           </button>
-          <button
-            type="button"
-            class="toolbar-mini-btn"
-            title="이전(상위) 폴더로 이동"
-            @click="emit('go-back')"
-          >
+          <button type="button" class="toolbar-mini-btn" title="이전(상위) 폴더로 이동" @click="emit('go-back')">
             <i class="fa-solid fa-arrow-up text-[11px]" aria-hidden="true"></i>
             <span>상위</span>
           </button>

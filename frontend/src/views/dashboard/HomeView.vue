@@ -11,7 +11,7 @@ const secretFolderStore = useSecretFolderStore();
 const previewFile = ref(null);
 
 const isVaultUnlockedView = computed(() =>
-  Boolean(secretFolderStore.vaultMode && secretFolderStore.vaultUnlocked && !secretFolderStore.vaultTrashView),
+  Boolean(secretFolderStore.vaultMode && secretFolderStore.vaultUnlocked && !secretFolderStore.vaultTrashView)
 );
 
 const homeShortcutItems = computed(() => {
@@ -32,13 +32,11 @@ const homeShortcutItems = computed(() => {
 });
 
 const totalShortcutCount = computed(() =>
-  isVaultUnlockedView.value
-    ? (fileStore.vaultFavoriteItems || []).length
-    : (fileStore.favoriteItems || []).length,
+  isVaultUnlockedView.value ? (fileStore.vaultFavoriteItems || []).length : (fileStore.favoriteItems || []).length
 );
 
 const homeShortcutPreviewFiles = computed(() =>
-  homeShortcutItems.value.filter((item) => item && item.type !== "folder" && !item.lockedFile),
+  homeShortcutItems.value.filter((item) => item && item.type !== "folder" && !item.lockedFile)
 );
 
 const handleClickShortcut = (item) => {
@@ -63,30 +61,23 @@ const handleDelete = async (fileId) => {
       await fileStore.moveToTrash(fileId);
     }
   } catch (error) {
-    window.alert(
-      error?.response?.data?.message ||
-      error?.message ||
-      "항목을 삭제하지 못했습니다.",
-    );
+    window.alert(error?.response?.data?.message || error?.message || "항목을 삭제하지 못했습니다.");
   }
 };
 </script>
 
 <template>
-  <BaseFileView
-    title="홈"
-    :files="fileStore.driveFiles"
-    :show-folder-navigation="true"
-    @delete="handleDelete"
-  >
+  <BaseFileView title="홈" :files="fileStore.driveFiles" :show-folder-navigation="true" @delete="handleDelete">
     <template #header-bottom>
       <section
         v-if="homeShortcutItems.length > 0"
         data-testid="home-favorites-strip"
         class="mb-4 rounded-2xl border px-3.5 py-2.5"
-        :class="isVaultUnlockedView
-          ? 'border-amber-400/35 bg-amber-500/5'
-          : 'border-amber-300/50 bg-amber-50/70 dark:border-amber-500/25 dark:bg-amber-500/10'"
+        :class="
+          isVaultUnlockedView
+            ? 'border-amber-400/35 bg-amber-500/5'
+            : 'border-amber-300/50 bg-amber-50/70 dark:border-amber-500/25 dark:bg-amber-500/10'
+        "
       >
         <div class="mb-2 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs font-extrabold text-amber-700 dark:text-amber-300">

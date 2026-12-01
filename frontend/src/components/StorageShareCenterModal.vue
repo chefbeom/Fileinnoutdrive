@@ -71,10 +71,7 @@ const formatBytes = (bytes) => {
   }
 
   const units = ["B", "KB", "MB", "GB", "TB"];
-  const unitIndex = Math.min(
-    Math.floor(Math.log(size) / Math.log(1024)),
-    units.length - 1,
-  );
+  const unitIndex = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
   const value = size / 1024 ** unitIndex;
   const fractionDigits = unitIndex === 0 ? 0 : value >= 100 ? 0 : value >= 10 ? 1 : 2;
 
@@ -128,11 +125,7 @@ const loadGroupsAndRelationships = async () => {
       fetchRelationships().catch(() => []),
     ]);
     groups.value = Array.isArray(overviewRes?.groups) ? overviewRes.groups : [];
-    const relList = Array.isArray(relRes)
-      ? relRes
-      : Array.isArray(relRes?.relationships)
-        ? relRes.relationships
-        : [];
+    const relList = Array.isArray(relRes) ? relRes : Array.isArray(relRes?.relationships) ? relRes.relationships : [];
     relationships.value = relList.filter((rel) => rel?.status === "ACTIVE" && rel?.targetUser);
   } catch {
     groups.value = [];
@@ -209,11 +202,7 @@ const handleCreateGrant = async () => {
   }
 
   const emails = parseEmailText(grantForm.value.emailsText);
-  if (
-    !grantForm.value.selectedGroupIds.length &&
-    !grantForm.value.selectedUserIds.length &&
-    !emails.length
-  ) {
+  if (!grantForm.value.selectedGroupIds.length && !grantForm.value.selectedUserIds.length && !emails.length) {
     errorMessage.value = "공유할 이메일을 입력하거나 세부 설정에서 그룹·친구를 선택해 주세요.";
     return;
   }
@@ -305,14 +294,12 @@ const formatFolderPathLabel = (folderId) => {
   if (!normalizedId) {
     return "홈 (최상위)";
   }
-  const pathSegments = typeof fileStore.getFolderPath === "function"
-    ? fileStore.getFolderPath(normalizedId)
-    : [];
+  const pathSegments = typeof fileStore.getFolderPath === "function" ? fileStore.getFolderPath(normalizedId) : [];
   if (Array.isArray(pathSegments) && pathSegments.length > 0) {
     return `홈 / ${pathSegments.map((item) => item.name).join(" / ")}`;
   }
   const matched = (fileStore.driveFiles || []).find(
-    (file) => file?.type === "folder" && Number(file?.id) === normalizedId,
+    (file) => file?.type === "folder" && Number(file?.id) === normalizedId
   );
   if (matched?.name) {
     return `홈 / ${matched.name}`;
@@ -330,9 +317,7 @@ const driveFolderOptions = computed(() => {
   const options = [
     {
       id: null,
-      label: currentDriveFolderId.value === null
-        ? "홈 (최상위 · 현재 위치)"
-        : "홈 (최상위)",
+      label: currentDriveFolderId.value === null ? "홈 (최상위 · 현재 위치)" : "홈 (최상위)",
     },
   ];
   const seenIds = new Set();
@@ -341,13 +326,11 @@ const driveFolderOptions = computed(() => {
     seenIds.add(currentDriveFolderId.value);
     options.push({
       id: currentDriveFolderId.value,
-      label: `${ formatFolderPathLabel(currentDriveFolderId.value) } (현재 위치)`,
+      label: `${formatFolderPathLabel(currentDriveFolderId.value)} (현재 위치)`,
     });
   }
 
-  const folders = (fileStore.driveFiles || []).filter(
-    (file) => file?.type === "folder" && !file?.trashed,
-  );
+  const folders = (fileStore.driveFiles || []).filter((file) => file?.type === "folder" && !file?.trashed);
   for (const folder of folders) {
     const id = normalizeFolderIdValue(folder?.id);
     if (!id || seenIds.has(id)) {
@@ -399,25 +382,15 @@ const fileInputRef = ref(null);
 const folderInputRef = ref(null);
 
 const invitedStorages = computed(() =>
-  sharedStorages.value.filter(
-    (item) => item?.myStatus === "INVITED" && item?.status === "ACTIVE",
-  ),
+  sharedStorages.value.filter((item) => item?.myStatus === "INVITED" && item?.status === "ACTIVE")
 );
 const activeStorages = computed(() =>
-  sharedStorages.value.filter(
-    (item) => item?.myStatus === "ACTIVE" && item?.status === "ACTIVE",
-  ),
+  sharedStorages.value.filter((item) => item?.myStatus === "ACTIVE" && item?.status === "ACTIVE")
 );
-const outgoingGrantsCount = computed(
-  () => capacityOverview.value?.outgoingGrants?.length || 0,
-);
-const incomingGrantsCount = computed(
-  () => capacityOverview.value?.incomingGrants?.length || 0,
-);
+const outgoingGrantsCount = computed(() => capacityOverview.value?.outgoingGrants?.length || 0);
+const incomingGrantsCount = computed(() => capacityOverview.value?.incomingGrants?.length || 0);
 const pendingApprovalCountForSelected = computed(
-  () =>
-    (selectedStorageDetail.value?.approvals || []).filter((a) => a.status === "PENDING")
-      .length,
+  () => (selectedStorageDetail.value?.approvals || []).filter((a) => a.status === "PENDING").length
 );
 
 const loadSharedStorages = async (keepSelection = true) => {
@@ -427,22 +400,14 @@ const loadSharedStorages = async (keepSelection = true) => {
     sharedStorages.value = Array.isArray(list) ? list : [];
 
     for (const item of sharedStorages.value) {
-      if (
-        item.myStatus === "INVITED" &&
-        inviteAcceptAmounts.value[item.storageIdx] === undefined
-      ) {
-        const defaultGb = Math.max(
-          0,
-          Math.round(Number(item.myProposedContributionBytes || 0) / GIGABYTE),
-        );
+      if (item.myStatus === "INVITED" && inviteAcceptAmounts.value[item.storageIdx] === undefined) {
+        const defaultGb = Math.max(0, Math.round(Number(item.myProposedContributionBytes || 0) / GIGABYTE));
         inviteAcceptAmounts.value[item.storageIdx] = defaultGb;
       }
     }
 
     if (keepSelection && selectedStorageIdx.value) {
-      const stillExists = activeStorages.value.some(
-        (s) => s.storageIdx === selectedStorageIdx.value,
-      );
+      const stillExists = activeStorages.value.some((s) => s.storageIdx === selectedStorageIdx.value);
       if (stillExists) {
         await loadStorageDetail(selectedStorageIdx.value, currentFolderParentIdx.value);
         return;
@@ -504,11 +469,11 @@ const handleCreateSharedStorage = async (stayInModal = false) => {
     const targetParentFolderId = normalizeFolderIdValue(createStorageForm.value.parentFolderId);
     const ownerContributionBytes = toBytesFromAmountUnit(
       createStorageForm.value.ownerAmount,
-      createStorageForm.value.ownerUnit,
+      createStorageForm.value.ownerUnit
     );
     const proposedContributionBytes = toBytesFromAmountUnit(
       createStorageForm.value.proposedAmount,
-      createStorageForm.value.proposedUnit,
+      createStorageForm.value.proposedUnit
     );
     const created = await createSharedStorage({
       name: createStorageForm.value.name.trim(),
@@ -539,11 +504,7 @@ const handleCreateSharedStorage = async (stayInModal = false) => {
     if (String(fileStore.currentFolderId ?? "") !== String(targetParentFolderId ?? "")) {
       fileStore.navigateToFolder(targetParentFolderId);
     }
-    await Promise.all([
-      loadSharedStorages(true),
-      loadCapacityOverview(),
-      fileStore.refreshAll().catch(() => {}),
-    ]);
+    await Promise.all([loadSharedStorages(true), loadCapacityOverview(), fileStore.refreshAll().catch(() => {})]);
     noticeMessage.value = `공유 폴더 [${created.name}]가 드라이브에 생성되었습니다.`;
     if (!stayInModal) {
       emit("close");
@@ -569,11 +530,7 @@ const handleRespondInvite = async (storageItem, accept) => {
     if (accept) {
       selectedStorageIdx.value = storageItem.storageIdx;
     }
-    await Promise.all([
-      loadSharedStorages(true),
-      loadCapacityOverview(),
-      fileStore.refreshAll().catch(() => {}),
-    ]);
+    await Promise.all([loadSharedStorages(true), loadCapacityOverview(), fileStore.refreshAll().catch(() => {})]);
     noticeMessage.value = accept
       ? `[${storageItem.name}] 공유 폴더에 참여했습니다.`
       : `[${storageItem.name}] 초대를 거절했습니다.`;
@@ -586,14 +543,8 @@ const handleUpdateContribution = async () => {
   if (!selectedStorageIdx.value) return;
   clearMessages();
   try {
-    const bytes = toBytesFromAmountUnit(
-      editContributionForm.value.amount,
-      editContributionForm.value.unit,
-    );
-    selectedStorageDetail.value = await updateSharedStorageContribution(
-      selectedStorageIdx.value,
-      bytes,
-    );
+    const bytes = toBytesFromAmountUnit(editContributionForm.value.amount, editContributionForm.value.unit);
+    selectedStorageDetail.value = await updateSharedStorageContribution(selectedStorageIdx.value, bytes);
     await Promise.all([
       loadSharedStorages(true),
       loadCapacityOverview(),
@@ -611,7 +562,7 @@ const handleInviteMembers = async () => {
   try {
     const proposedContributionBytes = toBytesFromAmountUnit(
       inviteMembersForm.value.proposedAmount,
-      inviteMembersForm.value.proposedUnit,
+      inviteMembersForm.value.proposedUnit
     );
     selectedStorageDetail.value = await inviteSharedStorageMembers(selectedStorageIdx.value, {
       proposedContributionBytes,
@@ -654,14 +605,9 @@ const handleFilesSelected = async (event) => {
   clearMessages();
   try {
     uploadProgress.value = { fileName: files[0].name, percent: 0 };
-    await uploadFilesToSharedStorage(
-      selectedStorageIdx.value,
-      files,
-      currentFolderParentIdx.value,
-      (progress) => {
-        uploadProgress.value = progress;
-      },
-    );
+    await uploadFilesToSharedStorage(selectedStorageIdx.value, files, currentFolderParentIdx.value, (progress) => {
+      uploadProgress.value = progress;
+    });
     await loadSharedStorages(true);
     noticeMessage.value = `${files.length}개 항목을 공유 폴더에 업로드했습니다.`;
   } catch (err) {
@@ -728,11 +674,7 @@ const handleRequestDeleteStorage = async () => {
       approvalType: "DELETE_STORAGE",
       reason: "공유 폴더 전체 삭제 요청",
     });
-    await Promise.all([
-      loadSharedStorages(true),
-      loadCapacityOverview(),
-      fileStore.refreshAll().catch(() => {}),
-    ]);
+    await Promise.all([loadSharedStorages(true), loadCapacityOverview(), fileStore.refreshAll().catch(() => {})]);
     noticeMessage.value =
       activeCount > 1
         ? "공유 폴더 삭제에 대한 참여자 전원 승인 투표가 시작되었습니다."
@@ -767,14 +709,8 @@ const handleVoteApproval = async (approval, approve) => {
   clearMessages();
   try {
     await voteSharedStorageApproval(selectedStorageIdx.value, approval.approvalIdx, approve);
-    await Promise.all([
-      loadSharedStorages(true),
-      loadCapacityOverview(),
-      fileStore.refreshAll().catch(() => {}),
-    ]);
-    noticeMessage.value = approve
-      ? "승인 투표가 반영되었습니다."
-      : "거절 투표가 반영되어 해당 요청이 취소되었습니다.";
+    await Promise.all([loadSharedStorages(true), loadCapacityOverview(), fileStore.refreshAll().catch(() => {})]);
+    noticeMessage.value = approve ? "승인 투표가 반영되었습니다." : "거절 투표가 반영되어 해당 요청이 취소되었습니다.";
   } catch (err) {
     errorMessage.value = err?.response?.data?.message || "투표 처리에 실패했습니다.";
   }
@@ -785,11 +721,7 @@ const handleRestoreStorage = async () => {
   clearMessages();
   try {
     selectedStorageDetail.value = await restoreSharedStorage(selectedStorageIdx.value);
-    await Promise.all([
-      loadSharedStorages(true),
-      loadCapacityOverview(),
-      fileStore.refreshAll().catch(() => {}),
-    ]);
+    await Promise.all([loadSharedStorages(true), loadCapacityOverview(), fileStore.refreshAll().catch(() => {})]);
     noticeMessage.value = "공유 폴더가 정상 상태로 복원되었습니다.";
   } catch (err) {
     errorMessage.value = err?.response?.data?.message || "공유 폴더 복원에 실패했습니다.";
@@ -806,7 +738,13 @@ const refreshAll = async () => {
 };
 
 watch(
-  () => [props.isOpen, props.initialPage, props.initialTargetParentId, props.initialStorageIdx, props.initialShowDetailSettings],
+  () => [
+    props.isOpen,
+    props.initialPage,
+    props.initialTargetParentId,
+    props.initialStorageIdx,
+    props.initialShowDetailSettings,
+  ],
   ([open, nextPage, nextTargetParentId, nextStorageIdx, nextShowDetail]) => {
     if (open) {
       activePage.value = nextPage || "spaces";
@@ -822,7 +760,7 @@ watch(
       refreshAll();
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 </script>
 
@@ -840,7 +778,9 @@ watch(
         aria-labelledby="storage-share-modal-title"
       >
         <!-- 모달 상단 헤더 -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-slate-50/70 px-4 py-3.5 sm:px-6 sm:py-4">
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-slate-50/70 px-4 py-3.5 sm:px-6 sm:py-4"
+        >
           <div class="flex items-center gap-3">
             <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-sm">
               <i class="fa-solid fa-folder-tree text-base"></i>
@@ -886,7 +826,9 @@ watch(
         </div>
 
         <!-- 역할별 모달 페이지 탭 네비게이션 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-white px-4 py-2.5 sm:px-6 sm:py-3">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-white px-4 py-2.5 sm:px-6 sm:py-3"
+        >
           <div class="flex flex-wrap items-center gap-1.5" role="tablist">
             <button
               type="button"
@@ -973,14 +915,9 @@ watch(
           <!-- ==================== 페이지 1: 공유 폴더 (논리적 공유 저장소) ==================== -->
           <template v-if="activePage === 'spaces'">
             <!-- 초대받은 공유 폴더 배너 -->
-            <section
-              v-if="invitedStorages.length"
-              class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4"
-            >
+            <section v-if="invitedStorages.length" class="rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
               <div class="flex items-center justify-between">
-                <h3 class="text-xs font-black text-blue-950">
-                  초대받은 공유 폴더 ({{ invitedStorages.length }})
-                </h3>
+                <h3 class="text-xs font-black text-blue-950">초대받은 공유 폴더 ({{ invitedStorages.length }})</h3>
                 <span class="text-[11px] text-blue-700">참여 시 기여할 용량(GB)을 지정할 수 있습니다</span>
               </div>
 
@@ -1049,7 +986,8 @@ watch(
                     </span>
                   </div>
                   <p class="text-[11px] text-gray-500">
-                    {{ formatBytes(space.usedBytes) }} / {{ formatBytes(space.totalCapacityBytes) }} · {{ space.activeMemberCount }}명
+                    {{ formatBytes(space.usedBytes) }} / {{ formatBytes(space.totalCapacityBytes) }} ·
+                    {{ space.activeMemberCount }}명
                   </p>
                 </div>
               </button>
@@ -1058,7 +996,9 @@ watch(
             <!-- 선택된 공유 폴더 본문 -->
             <div v-if="selectedStorageDetail?.summary" class="space-y-4">
               <!-- 상단 요약 바 + 세부 설정 전환 버튼 -->
-              <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-slate-50/70 px-5 py-3.5">
+              <div
+                class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-slate-50/70 px-5 py-3.5"
+              >
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <h3 class="text-base font-black text-gray-900">
@@ -1116,10 +1056,7 @@ watch(
               </div>
 
               <!-- [A] 기본 모드: 깔끔한 공유 폴더 탐색기 -->
-              <section
-                v-if="!showSpaceDetailSettings"
-                class="rounded-2xl border border-gray-200 bg-white p-5"
-              >
+              <section v-if="!showSpaceDetailSettings" class="rounded-2xl border border-gray-200 bg-white p-5">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3.5">
                   <!-- 경로 브레드크럼 -->
                   <div class="flex flex-wrap items-center gap-1 text-xs font-bold text-gray-600">
@@ -1164,13 +1101,7 @@ watch(
                       </button>
                     </div>
 
-                    <input
-                      ref="fileInputRef"
-                      type="file"
-                      multiple
-                      class="hidden"
-                      @change="handleFilesSelected"
-                    />
+                    <input ref="fileInputRef" type="file" multiple class="hidden" @change="handleFilesSelected" />
                     <input
                       ref="folderInputRef"
                       type="file"
@@ -1318,9 +1249,7 @@ watch(
                         class="flex items-center justify-between gap-2 rounded-xl border border-gray-200 bg-slate-50 p-3"
                       >
                         <div class="min-w-0">
-                          <p class="truncate text-xs font-black text-gray-900">
-                            {{ m.userName }} ({{ m.userEmail }})
-                          </p>
+                          <p class="truncate text-xs font-black text-gray-900">{{ m.userName }} ({{ m.userEmail }})</p>
                           <p class="text-[11px] text-gray-500">
                             {{
                               m.status === "ACTIVE"
@@ -1341,10 +1270,7 @@ watch(
                     </div>
                   </div>
 
-                  <div
-                    v-if="selectedStorageDetail.summary.status === 'ACTIVE'"
-                    class="border-t border-gray-100 pt-4"
-                  >
+                  <div v-if="selectedStorageDetail.summary.status === 'ACTIVE'" class="border-t border-gray-100 pt-4">
                     <p class="text-xs font-black text-gray-900">참여자 추가 초대</p>
                     <div class="mt-2.5 grid gap-3 sm:grid-cols-3">
                       <div>
@@ -1469,7 +1395,9 @@ watch(
                 </section>
 
                 <!-- 4. 공유 폴더 전체 삭제 요청 / 복원 -->
-                <section class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/50 p-4">
+                <section
+                  class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/50 p-4"
+                >
                   <div>
                     <p class="text-xs font-black text-rose-900">공유 폴더 삭제 / 상태 관리</p>
                     <p class="text-[11px] text-rose-700">
@@ -1497,10 +1425,7 @@ watch(
             </div>
 
             <!-- 활성 공유 폴더가 없을 때 -->
-            <div
-              v-else
-              class="rounded-2xl border border-dashed border-gray-200 bg-slate-50 px-6 py-12 text-center"
-            >
+            <div v-else class="rounded-2xl border border-dashed border-gray-200 bg-slate-50 px-6 py-12 text-center">
               <p class="text-sm font-black text-gray-800">참여 중인 공유 폴더가 없습니다</p>
               <button
                 type="button"
@@ -1526,7 +1451,8 @@ watch(
               <div class="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <label class="text-xs font-black text-blue-950">
-                    <i class="fa-solid fa-folder-tree mr-1.5 text-blue-600"></i>어디에 공유 폴더를 생성할까요? (생성 위치)
+                    <i class="fa-solid fa-folder-tree mr-1.5 text-blue-600"></i>어디에 공유 폴더를 생성할까요? (생성
+                    위치)
                   </label>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button
@@ -1561,11 +1487,7 @@ watch(
                   v-model="createStorageForm.parentFolderId"
                   class="w-full rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs font-bold text-gray-900"
                 >
-                  <option
-                    v-for="opt in driveFolderOptions"
-                    :key="String(opt.id ?? 'root')"
-                    :value="opt.id"
-                  >
+                  <option v-for="opt in driveFolderOptions" :key="String(opt.id ?? 'root')" :value="opt.id">
                     {{ opt.label }}
                   </option>
                 </select>
@@ -1600,7 +1522,11 @@ watch(
                 <label class="block text-xs font-bold text-gray-700">
                   내 초기 기여 용량:
                   <strong class="text-blue-600">
-                    {{ createStorageForm.ownerAmount > 0 ? `${createStorageForm.ownerAmount}${createStorageForm.ownerUnit}` : '기본 드라이브 용량 사용 (0GB)' }}
+                    {{
+                      createStorageForm.ownerAmount > 0
+                        ? `${createStorageForm.ownerAmount}${createStorageForm.ownerUnit}`
+                        : "기본 드라이브 용량 사용 (0GB)"
+                    }}
                   </strong>
                 </label>
                 <div class="mt-2 flex flex-wrap gap-2">
@@ -1632,7 +1558,9 @@ watch(
                   @click="showCreateSpaceDetail = !showCreateSpaceDetail"
                 >
                   <i class="fa-solid" :class="showCreateSpaceDetail ? 'fa-chevron-up' : 'fa-sliders'"></i>
-                  <span>{{ showCreateSpaceDetail ? "세부 설정 접기" : "세부 설정 열기 (폴더 설명 · 그룹/친구 선택 · 제안 용량)" }}</span>
+                  <span>{{
+                    showCreateSpaceDetail ? "세부 설정 접기" : "세부 설정 열기 (폴더 설명 · 그룹/친구 선택 · 제안 용량)"
+                  }}</span>
                 </button>
 
                 <div
@@ -1878,7 +1806,9 @@ watch(
                   @click="showGrantDetail = !showGrantDetail"
                 >
                   <i class="fa-solid" :class="showGrantDetail ? 'fa-chevron-up' : 'fa-sliders'"></i>
-                  <span>{{ showGrantDetail ? "세부 설정 접기" : "세부 설정 열기 (그룹/친구 선택 · 날짜/용량 직접 지정)" }}</span>
+                  <span>{{
+                    showGrantDetail ? "세부 설정 접기" : "세부 설정 열기 (그룹/친구 선택 · 날짜/용량 직접 지정)"
+                  }}</span>
                 </button>
 
                 <div
@@ -2096,7 +2026,8 @@ watch(
               <!-- [탭 B] 내가 공유받은 내역 -->
               <div v-else>
                 <p class="mb-3 text-xs text-gray-500">
-                  취소 유예 기간(1개월) 또는 대여 기간 만료 시 초과 용량은 휴지통 → 오래된 파일 버전 → 오래된 파일 순으로 자동 정리됩니다.
+                  취소 유예 기간(1개월) 또는 대여 기간 만료 시 초과 용량은 휴지통 → 오래된 파일 버전 → 오래된 파일
+                  순으로 자동 정리됩니다.
                 </p>
 
                 <div v-if="capacityOverview?.incomingGrants?.length" class="space-y-2.5">
@@ -2111,9 +2042,7 @@ watch(
                           <span class="text-sm font-black text-gray-900">
                             제공자: {{ item.granterName }} ({{ item.granterEmail }})
                           </span>
-                          <span class="text-xs font-black text-emerald-600">
-                            +{{ formatBytes(item.bytes) }}
-                          </span>
+                          <span class="text-xs font-black text-emerald-600"> +{{ formatBytes(item.bytes) }} </span>
                           <span
                             class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                             :class="

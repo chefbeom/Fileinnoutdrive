@@ -36,13 +36,7 @@ defineProps({
   },
 });
 
-const emit = defineEmits([
-  "toggle",
-  "create-folder",
-  "file-change",
-  "folder-change",
-  "update-upload-concurrency",
-]);
+const emit = defineEmits(["toggle", "create-folder", "file-change", "folder-change", "update-upload-concurrency"]);
 
 function updateUploadConcurrency(event) {
   emit("update-upload-concurrency", Number(event?.target?.value || 0));
@@ -109,13 +103,7 @@ function updateUploadConcurrency(event) {
           class="block px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer rounded-t-xl text-gray-800 dark:text-gray-200"
         >
           파일 업로드
-          <input
-            type="file"
-            multiple
-            hidden
-            :disabled="isUploading"
-            @change="emit('file-change', $event)"
-          />
+          <input type="file" multiple hidden :disabled="isUploading" @change="emit('file-change', $event)" />
         </label>
         <label
           class="block px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer rounded-b-xl text-gray-800 dark:text-gray-200"
@@ -135,20 +123,14 @@ function updateUploadConcurrency(event) {
     </div>
 
     <div class="px-4 py-3 border-t border-gray-100 dark:border-gray-700 rounded-b-2xl">
-      <label class="block text-xs font-semibold text-gray-500 dark:text-gray-300 mb-2">
-        동시 업로드 수
-      </label>
+      <label class="block text-xs font-semibold text-gray-500 dark:text-gray-300 mb-2"> 동시 업로드 수 </label>
       <select
         :value="uploadConcurrency"
         :disabled="isUploading"
         class="w-full rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-800 dark:text-gray-100 outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
         @change="updateUploadConcurrency"
       >
-        <option
-          v-for="count in uploadConcurrencyOptions"
-          :key="count"
-          :value="count"
-        >
+        <option v-for="count in uploadConcurrencyOptions" :key="count" :value="count">
           {{ count }}
         </option>
       </select>

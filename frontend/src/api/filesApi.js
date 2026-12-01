@@ -1,8 +1,5 @@
 import { api } from "@/plugins/axiosinterceptor.js";
-import {
-  normalizeApiAssetUrl,
-  resolveFilePlaybackUrl,
-} from "@/utils/fileMediaUrl.js";
+import { normalizeApiAssetUrl, resolveFilePlaybackUrl } from "@/utils/fileMediaUrl.js";
 
 const normalizeFileFormat = (file) => {
   if (typeof file?.name !== "string") return "bin";
@@ -104,8 +101,11 @@ const extractDownloadLink = (responseData) => {
 
 export async function downloadFolderZip(folderOrId, fallbackFolderName = "folder") {
   const folderId = typeof folderOrId === "object" ? (folderOrId?.idx ?? folderOrId?.id) : folderOrId;
-  const rawName = typeof folderOrId === "object" ? (folderOrId?.name || folderOrId?.fileOriginName || fallbackFolderName) : fallbackFolderName;
-  const folderName = (typeof rawName === "string" && rawName.trim()) ? rawName.trim() : fallbackFolderName;
+  const rawName =
+    typeof folderOrId === "object"
+      ? folderOrId?.name || folderOrId?.fileOriginName || fallbackFolderName
+      : fallbackFolderName;
+  const folderName = typeof rawName === "string" && rawName.trim() ? rawName.trim() : fallbackFolderName;
   const zipFileName = folderName.endsWith(".zip") ? folderName : `${folderName}.zip`;
 
   try {
@@ -146,7 +146,9 @@ export async function downloadFileAsset(fileOrUrl, fallbackFileName = "file", op
   const sharePassword = typeof options?.sharePassword === "string" ? options.sharePassword : "";
 
   if (!downloadUrl && !downloadLinkPath) {
-    throw new Error("\uB2E4\uC6B4\uB85C\uB4DC\uD560 \uD30C\uC77C \uC8FC\uC18C\uB97C \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.");
+    throw new Error(
+      "\uB2E4\uC6B4\uB85C\uB4DC\uD560 \uD30C\uC77C \uC8FC\uC18C\uB97C \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+    );
   }
 
   if (!downloadLinkPath) {
@@ -324,7 +326,7 @@ export async function moveFileToVault(fileId, targetParentId = null, options = {
   const response = await api.patch(
     `/file/${fileId}/move-to-vault`,
     { targetParentId },
-    { timeout: options?.timeout ?? 300000 },
+    { timeout: options?.timeout ?? 300000 }
   );
   return extractObjectResult(response?.data);
 }
@@ -336,14 +338,14 @@ export async function moveFilesToVault(fileIdList, targetParentId = null, option
       fileIdxList: fileIdList,
       targetParentId,
     },
-    { timeout: options?.timeout ?? 300000 },
+    { timeout: options?.timeout ?? 300000 }
   );
   return extractObjectResult(response?.data);
 }
 
 export async function moveFileFromVault(
   fileId,
-  { targetParentId = null, restoreOriginalParent = false, timeout = 300000 } = {},
+  { targetParentId = null, restoreOriginalParent = false, timeout = 300000 } = {}
 ) {
   const response = await api.patch(
     `/file/${fileId}/move-from-vault`,
@@ -351,14 +353,14 @@ export async function moveFileFromVault(
       targetParentId,
       restoreOriginalParent: Boolean(restoreOriginalParent),
     },
-    { timeout },
+    { timeout }
   );
   return extractObjectResult(response?.data);
 }
 
 export async function moveFilesFromVault(
   fileIdList,
-  { targetParentId = null, restoreOriginalParent = false, timeout = 300000 } = {},
+  { targetParentId = null, restoreOriginalParent = false, timeout = 300000 } = {}
 ) {
   const response = await api.patch(
     "/file/move-from-vault",
@@ -367,7 +369,7 @@ export async function moveFilesFromVault(
       targetParentId,
       restoreOriginalParent: Boolean(restoreOriginalParent),
     },
-    { timeout },
+    { timeout }
   );
   return extractObjectResult(response?.data);
 }
@@ -403,7 +405,8 @@ export async function shareFilesWithUser(fileIdList, recipientEmail, permission 
     permission,
     expiresAt: options?.expiresAt || null,
     downloadLimit: Number.isFinite(downloadLimit) && downloadLimit > 0 ? downloadLimit : null,
-    sharePassword: typeof options?.sharePassword === "string" && options.sharePassword.trim() ? options.sharePassword.trim() : null,
+    sharePassword:
+      typeof options?.sharePassword === "string" && options.sharePassword.trim() ? options.sharePassword.trim() : null,
   });
   return extractObjectResult(response?.data);
 }
@@ -487,9 +490,7 @@ export async function fetchFileThumbnailBlob(fileId, version = "", options = {})
     return null;
   }
 
-  return response?.data instanceof Blob && response.data.size > 0
-    ? response.data
-    : null;
+  return response?.data instanceof Blob && response.data.size > 0 ? response.data : null;
 }
 
 export async function fetchSharedFileThumbnailBlob(fileId, version = "", options = {}) {
@@ -508,9 +509,7 @@ export async function fetchSharedFileThumbnailBlob(fileId, version = "", options
     return null;
   }
 
-  return response?.data instanceof Blob && response.data.size > 0
-    ? response.data
-    : null;
+  return response?.data instanceof Blob && response.data.size > 0 ? response.data : null;
 }
 
 export async function fetchVaultStatus() {

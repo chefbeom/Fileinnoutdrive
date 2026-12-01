@@ -63,7 +63,7 @@ export function useRockPaperScissorsSocket(authStore) {
           connectionState.value = "error";
           socketError.value = "가위바위보 서버에 연결하지 못했습니다.";
           reject(error);
-        },
+        }
       );
     });
   };
@@ -97,11 +97,7 @@ export function useRockPaperScissorsSocket(authStore) {
       return;
     }
 
-    stompClient.send(
-      "/pub/game/rps/choice",
-      getHeaders(),
-      JSON.stringify({ roomId: currentRoomId.value, choice }),
-    );
+    stompClient.send("/pub/game/rps/choice", getHeaders(), JSON.stringify({ roomId: currentRoomId.value, choice }));
   };
 
   const sendChat = (message) => {
@@ -109,11 +105,7 @@ export function useRockPaperScissorsSocket(authStore) {
       return;
     }
 
-    stompClient.send(
-      "/pub/game/rps/chat",
-      getHeaders(),
-      JSON.stringify({ roomId: currentRoomId.value, message }),
-    );
+    stompClient.send("/pub/game/rps/chat", getHeaders(), JSON.stringify({ roomId: currentRoomId.value, message }));
   };
 
   const sendTyping = (typing) => {
@@ -124,7 +116,7 @@ export function useRockPaperScissorsSocket(authStore) {
     stompClient.send(
       "/pub/game/rps/typing",
       getHeaders(),
-      JSON.stringify({ roomId: currentRoomId.value, typing: Boolean(typing) }),
+      JSON.stringify({ roomId: currentRoomId.value, typing: Boolean(typing) })
     );
   };
 
@@ -133,21 +125,13 @@ export function useRockPaperScissorsSocket(authStore) {
       return;
     }
 
-    stompClient.send(
-      "/pub/game/rps/reset",
-      getHeaders(),
-      JSON.stringify({ roomId: currentRoomId.value }),
-    );
+    stompClient.send("/pub/game/rps/reset", getHeaders(), JSON.stringify({ roomId: currentRoomId.value }));
   };
 
   const leaveRoom = () => {
     if (stompClient?.connected && currentRoomId.value) {
       try {
-        stompClient.send(
-          "/pub/game/rps/leave",
-          getHeaders(),
-          JSON.stringify({ roomId: currentRoomId.value }),
-        );
+        stompClient.send("/pub/game/rps/leave", getHeaders(), JSON.stringify({ roomId: currentRoomId.value }));
       } catch (error) {
         console.error("가위바위보 퇴장 알림 실패:", error);
       }

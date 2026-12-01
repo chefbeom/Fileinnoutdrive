@@ -1,8 +1,7 @@
 import axios from "axios";
 import { api } from "@/plugins/axiosinterceptor.js";
 
-const unwrapResult = (response) =>
-  response?.data?.result?.body ?? response?.data?.result ?? response?.data;
+const unwrapResult = (response) => response?.data?.result?.body ?? response?.data?.result ?? response?.data;
 
 export const fetchCapacityShareOverview = async () => {
   const response = await api.get("/storage-share/grants/overview");
@@ -74,9 +73,7 @@ export const completeSharedStorageUpload = async (storageIdx, payload) => {
 };
 
 export const fetchSharedStorageDownloadUrl = async (storageIdx, nodeIdx) => {
-  const response = await api.get(
-    `/storage-share/spaces/${storageIdx}/nodes/${nodeIdx}/download-url`,
-  );
+  const response = await api.get(`/storage-share/spaces/${storageIdx}/nodes/${nodeIdx}/download-url`);
   return unwrapResult(response);
 };
 
@@ -86,10 +83,9 @@ export const requestSharedStorageApproval = async (storageIdx, payload) => {
 };
 
 export const voteSharedStorageApproval = async (storageIdx, approvalIdx, approve) => {
-  const response = await api.post(
-    `/storage-share/spaces/${storageIdx}/approvals/${approvalIdx}/vote`,
-    { approve: Boolean(approve) },
-  );
+  const response = await api.post(`/storage-share/spaces/${storageIdx}/approvals/${approvalIdx}/vote`, {
+    approve: Boolean(approve),
+  });
   return unwrapResult(response);
 };
 
@@ -106,12 +102,7 @@ const extractFormat = (fileName = "") => {
   return fileName.slice(idx + 1).toLowerCase();
 };
 
-export const uploadFilesToSharedStorage = async (
-  storageIdx,
-  files,
-  parentIdx = null,
-  onProgress = null,
-) => {
+export const uploadFilesToSharedStorage = async (storageIdx, files, parentIdx = null, onProgress = null) => {
   const fileList = Array.from(files || []).filter((f) => f && f.size > 0);
   if (!fileList.length) {
     return [];
@@ -162,8 +153,7 @@ export const uploadFilesToSharedStorage = async (
           if (typeof onProgress === "function") {
             const loaded = Math.min(chunkSize, Number(event?.loaded || 0));
             const currentTotal = baseUploaded + loaded;
-            const percent =
-              totalBytes > 0 ? Math.min(100, Math.round((currentTotal * 100) / totalBytes)) : 100;
+            const percent = totalBytes > 0 ? Math.min(100, Math.round((currentTotal * 100) / totalBytes)) : 100;
             onProgress({
               fileName: file.name,
               loadedBytes: currentTotal,

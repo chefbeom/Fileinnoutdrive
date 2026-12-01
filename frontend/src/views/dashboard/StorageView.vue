@@ -14,10 +14,7 @@ const formatBytes = (bytes) => {
   }
 
   const units = ["B", "KB", "MB", "GB", "TB"];
-  const unitIndex = Math.min(
-    Math.floor(Math.log(size) / Math.log(1024)),
-    units.length - 1,
-  );
+  const unitIndex = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
   const value = size / 1024 ** unitIndex;
   const fractionDigits = unitIndex === 0 ? 0 : value >= 100 ? 0 : value >= 10 ? 1 : 2;
 
@@ -37,18 +34,14 @@ const usageWidth = computed(() => {
 const capacityOverview = ref(null);
 const sharedStorages = ref([]);
 
-const activeStoragesCount = computed(
-  () => sharedStorages.value.filter((item) => item?.myStatus === "ACTIVE").length,
-);
-const invitedStoragesCount = computed(
-  () => sharedStorages.value.filter((item) => item?.myStatus === "INVITED").length,
-);
+const activeStoragesCount = computed(() => sharedStorages.value.filter((item) => item?.myStatus === "ACTIVE").length);
+const invitedStoragesCount = computed(() => sharedStorages.value.filter((item) => item?.myStatus === "INVITED").length);
 
 const openShareModal = (page = "spaces") => {
   window.dispatchEvent(
     new CustomEvent("open-storage-share-modal", {
       detail: { page },
-    }),
+    })
   );
 };
 
@@ -69,7 +62,7 @@ watch(
       openShareModal("spaces");
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 onMounted(() => {
@@ -193,7 +186,12 @@ onMounted(() => {
         >
           <p class="text-xs font-semibold text-indigo-700">공유 폴더 기여 용량 (-)</p>
           <p class="mt-1.5 text-lg font-black text-indigo-700">
-            - {{ formatBytes(capacityOverview?.sharedStorageContributionBytes ?? summary.sharedStorageContributionBytes ?? 0) }}
+            -
+            {{
+              formatBytes(
+                capacityOverview?.sharedStorageContributionBytes ?? summary.sharedStorageContributionBytes ?? 0
+              )
+            }}
           </p>
         </button>
 

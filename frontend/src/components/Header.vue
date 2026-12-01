@@ -19,11 +19,7 @@ import {
 import { useFileStore } from "@/stores/useFileStore.js";
 import { useSecretFolderStore } from "@/stores/useSecretFolderStore.js";
 import { useUiLayoutStore } from "@/stores/useUiLayoutStore.js";
-import {
-  SEARCH_SCOPE_OPTIONS,
-  normalizeSearchScope,
-  parseExtensionTokens,
-} from "@/utils/fileSearch.js";
+import { SEARCH_SCOPE_OPTIONS, normalizeSearchScope, parseExtensionTokens } from "@/utils/fileSearch.js";
 import { registerPushNotification } from "@/utils/pushNotification.js";
 import {
   buildCustomSizeRangeLabel,
@@ -121,15 +117,15 @@ const rootFolderOptions = computed(() => {
   return Array.isArray(fileStore.driveRootFolders) ? fileStore.driveRootFolders : [];
 });
 const normalizedDirectoryScope = computed(() => normalizeSearchScope(searchState.value.searchScope));
-const rootFallbackOptionLabel = computed(() => (
-  isVaultSearchActive.value ? "비밀 폴더 (전체)" : "홈 (드라이브 전체)"
-));
-const filterButtonLabel = computed(() => formatFilterScopeButtonLabel(
-  searchState.value,
-  supportsDirectoryScope.value,
-  isVaultSearchActive.value,
-  rootFolderOptions.value,
-));
+const rootFallbackOptionLabel = computed(() => (isVaultSearchActive.value ? "비밀 폴더 (전체)" : "홈 (드라이브 전체)"));
+const filterButtonLabel = computed(() =>
+  formatFilterScopeButtonLabel(
+    searchState.value,
+    supportsDirectoryScope.value,
+    isVaultSearchActive.value,
+    rootFolderOptions.value
+  )
+);
 const extensionInputModel = computed({
   get: () => (searchState.value.extensionFilter === "all" ? "" : String(searchState.value.extensionFilter || "")),
   set: (value) => {
@@ -150,11 +146,7 @@ const extensionSelectModel = computed({
   },
 });
 const rootFolderSelectModel = computed({
-  get: () => (
-    searchState.value.searchRootFolderId != null
-      ? String(searchState.value.searchRootFolderId)
-      : ""
-  ),
+  get: () => (searchState.value.searchRootFolderId != null ? String(searchState.value.searchRootFolderId) : ""),
   set: (value) => {
     searchState.value.searchScope = "root";
     if (value == null || String(value).trim() === "") {
@@ -225,9 +217,7 @@ const fetchNotifications = async () => {
         grouped.push(notif);
       }
     }
-    const serverChatKeys = new Set(
-      grouped.map(chatNotificationDedupeKey).filter((key) => key != null)
-    );
+    const serverChatKeys = new Set(grouped.map(chatNotificationDedupeKey).filter((key) => key != null));
     const clientOnlyChats = notifications.value.filter((notification) => {
       const key = chatNotificationDedupeKey(notification);
       return notification.type === "chat" && key != null && !serverChatKeys.has(key);
@@ -264,7 +254,7 @@ const pushNewNotification = (data) => {
         ...incoming,
         id: previous.id,
         serverRowId: previous.serverRowId ?? incoming.serverRowId,
-        unreadCount: data.unreadCount ?? (prevUnread + 1),
+        unreadCount: data.unreadCount ?? prevUnread + 1,
       });
     } else {
       notifications.value[existingIndex] = {
@@ -345,7 +335,10 @@ const handleGroupInviteAction = async (notification, type) => {
   } catch (error) {
     console.error(type === "accept" ? "그룹 초대 수락 실패:" : "그룹 초대 거절 실패:", error);
     await fetchNotifications();
-    alert(getErrorMessage(error) || (type === "accept" ? "그룹 초대 수락에 실패했습니다." : "그룹 초대 거절에 실패했습니다."));
+    alert(
+      getErrorMessage(error) ||
+        (type === "accept" ? "그룹 초대 수락에 실패했습니다." : "그룹 초대 거절에 실패했습니다.")
+    );
   }
 };
 
@@ -365,7 +358,10 @@ const handleRelationshipInviteAction = async (notification, type) => {
   } catch (error) {
     console.error(type === "accept" ? "연결 초대 수락 실패:" : "연결 초대 거절 실패:", error);
     await fetchNotifications();
-    alert(getErrorMessage(error) || (type === "accept" ? "연결 초대 수락에 실패했습니다." : "연결 초대 거절에 실패했습니다."));
+    alert(
+      getErrorMessage(error) ||
+        (type === "accept" ? "연결 초대 수락에 실패했습니다." : "연결 초대 거절에 실패했습니다.")
+    );
   }
 };
 
@@ -392,9 +388,11 @@ const handleNotificationClick = async (notification) => {
 
   showNotifDropdown.value = false;
 
-  window.dispatchEvent(new CustomEvent("open-chat-room", {
-    detail: { roomIdx: notification.roomIdx, roomTitle: notification.title }
-  }));
+  window.dispatchEvent(
+    new CustomEvent("open-chat-room", {
+      detail: { roomIdx: notification.roomIdx, roomTitle: notification.title },
+    })
+  );
 };
 
 const handleDeleteNotification = async (notification) => {
@@ -415,10 +413,11 @@ const handleDeleteNotification = async (notification) => {
       });
     }
 
-    notifications.value = notifications.value.filter((item) => (
-      !(notification.id != null && item.id === notification.id) &&
-      !(notification.uuid && item.uuid === notification.uuid)
-    ));
+    notifications.value = notifications.value.filter(
+      (item) =>
+        !(notification.id != null && item.id === notification.id) &&
+        !(notification.uuid && item.uuid === notification.uuid)
+    );
     updateNotifBadge();
   } catch (error) {
     console.error("알림 삭제 실패:", error);
@@ -582,9 +581,12 @@ const handleClickOutside = (event) => {
   if (!event.target.closest("#header-search-container")) showSearchDropdown.value = false;
 };
 
-watch(() => route.fullPath, () => {
-  showSearchDropdown.value = false;
-});
+watch(
+  () => route.fullPath,
+  () => {
+    showSearchDropdown.value = false;
+  }
+);
 
 watch(
   () => authStore.user?.idx,
@@ -608,7 +610,7 @@ watch(
       console.error("알림 구독 실패:", error);
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 let lastLayoutVisibilitySyncAt = 0;
@@ -680,11 +682,7 @@ watch(
       @close="handleCloseProfileModal"
       @saved="handleSavedProfile"
     />
-    <GamesHubModal
-      :is-open="isGamesModalOpen"
-      :can-access="canUseGames"
-      @close="handleCloseGamesModal"
-    />
+    <GamesHubModal :is-open="isGamesModalOpen" :can-access="canUseGames" @close="handleCloseGamesModal" />
 
     <header class="header-container">
       <div class="header-main-row">
@@ -703,119 +701,156 @@ watch(
           :class="{ 'is-compact': layout.headerSearchCompact }"
           id="header-search-container"
         >
-        <span class="search-icon"><i class="fa-solid fa-search"></i></span>
-        <input v-model="searchState.searchQuery" type="search" :disabled="!canUseFileSearch" :placeholder="searchPlaceholder" class="search-input search-input--with-scope" />
-        <button type="button" class="search-filter-button" :class="{ 'is-active': showSearchDropdown, 'has-filters': activeSearchFilterCount > 0 }" :disabled="!canUseFileSearch" @click="toggleSearchMenu">
-          <i class="fa-solid fa-sliders"></i>
-          <span class="hidden sm:inline search-filter-scope-label" :title="filterButtonLabel">{{ filterButtonLabel }}</span>
-          <span v-if="activeSearchFilterCount > 0" class="search-filter-count">{{ activeSearchFilterCount }}</span>
-        </button>
+          <span class="search-icon"><i class="fa-solid fa-search"></i></span>
+          <input
+            v-model="searchState.searchQuery"
+            type="search"
+            :disabled="!canUseFileSearch"
+            :placeholder="searchPlaceholder"
+            class="search-input search-input--with-scope"
+          />
+          <button
+            type="button"
+            class="search-filter-button"
+            :class="{ 'is-active': showSearchDropdown, 'has-filters': activeSearchFilterCount > 0 }"
+            :disabled="!canUseFileSearch"
+            @click="toggleSearchMenu"
+          >
+            <i class="fa-solid fa-sliders"></i>
+            <span class="hidden sm:inline search-filter-scope-label" :title="filterButtonLabel">{{
+              filterButtonLabel
+            }}</span>
+            <span v-if="activeSearchFilterCount > 0" class="search-filter-count">{{ activeSearchFilterCount }}</span>
+          </button>
 
-        <div v-if="canUseFileSearch && showSearchDropdown" class="search-dropdown">
-          <div class="search-dropdown__header">
-            <div>
-              <p class="search-dropdown__eyebrow">상세 검색</p>
-              <p class="search-dropdown__description">디렉터리 범위, 확장자, 상태, 크기 조건을 조합해 바로 검색합니다.</p>
-            </div>
-            <button v-if="activeSearchFilterCount > 0" type="button" class="search-dropdown__reset" @click="resetSearchFilters">조건 초기화</button>
-          </div>
-
-          <div v-if="supportsDirectoryScope" class="search-dropdown__scope">
-            <div class="search-scope-header">
-              <span class="search-field__label">검색 디렉터리 범위</span>
-              <span class="search-scope-caption">현재 위치 또는 원하는 루트 폴더 기준</span>
-            </div>
-            <div class="search-scope-pills" role="group" aria-label="검색 디렉터리 범위">
+          <div v-if="canUseFileSearch && showSearchDropdown" class="search-dropdown">
+            <div class="search-dropdown__header">
+              <div>
+                <p class="search-dropdown__eyebrow">상세 검색</p>
+                <p class="search-dropdown__description">
+                  디렉터리 범위, 확장자, 상태, 크기 조건을 조합해 바로 검색합니다.
+                </p>
+              </div>
               <button
-                v-for="option in SEARCH_SCOPE_OPTIONS"
-                :key="option.value"
+                v-if="activeSearchFilterCount > 0"
                 type="button"
-                class="search-scope-pill"
-                :class="{ 'is-active': normalizedDirectoryScope === option.value }"
-                @click="setDirectorySearchScope(option.value)"
+                class="search-dropdown__reset"
+                @click="resetSearchFilters"
               >
-                {{ option.label }}
+                조건 초기화
               </button>
             </div>
 
-            <label class="search-field">
-              <span class="search-field__label">루트 디렉터리 선택 (어디 루트)</span>
-              <select
-                v-model="rootFolderSelectModel"
-                data-testid="search-root-folder-select"
-                class="search-field__control"
-              >
-                <option value="">{{ rootFallbackOptionLabel }}</option>
-                <option
-                  v-for="folder in rootFolderOptions"
-                  :key="folder.id"
-                  :value="String(folder.id)"
-                >
-                  {{ folder.name }}
-                </option>
-              </select>
-            </label>
-          </div>
-
-          <div class="search-dropdown__grid">
-            <div class="search-field search-field--extension">
-              <span class="search-field__label">확장자 검색 (직접 입력 · 쉼표 구분)</span>
-              <div class="search-ext-input-wrap">
-                <input
-                  v-model="extensionInputModel"
-                  type="text"
-                  data-testid="search-extension-input"
-                  class="search-field__control search-ext-input"
-                  placeholder="예: pdf, .png, docx"
-                />
+            <div v-if="supportsDirectoryScope" class="search-dropdown__scope">
+              <div class="search-scope-header">
+                <span class="search-field__label">검색 디렉터리 범위</span>
+                <span class="search-scope-caption">현재 위치 또는 원하는 루트 폴더 기준</span>
+              </div>
+              <div class="search-scope-pills" role="group" aria-label="검색 디렉터리 범위">
                 <button
-                  v-if="extensionInputModel"
+                  v-for="option in SEARCH_SCOPE_OPTIONS"
+                  :key="option.value"
                   type="button"
-                  class="search-ext-clear"
-                  aria-label="확장자 조건 지우기"
-                  @click="clearExtensionFilter"
+                  class="search-scope-pill"
+                  :class="{ 'is-active': normalizedDirectoryScope === option.value }"
+                  @click="setDirectorySearchScope(option.value)"
                 >
-                  <i class="fa-solid fa-xmark"></i>
+                  {{ option.label }}
                 </button>
               </div>
-              <select
-                v-model="extensionSelectModel"
-                data-testid="search-extension-select"
-                class="search-field__control search-field__control--compact"
-              >
-                <option value="all">감지된 확장자 선택 (전체)</option>
-                <option v-for="extension in extensionOptions" :key="extension" :value="extension">.{{ extension.toUpperCase() }}</option>
-              </select>
-            </div>
-            <label class="search-field">
-              <span class="search-field__label">상태</span>
-              <select v-model="searchState.statusFilter" class="search-field__control">
-                <option v-for="option in FILE_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
-              </select>
-            </label>
-            <label class="search-field">
-              <span class="search-field__label">크기</span>
-              <select v-model="searchState.sizeFilter" class="search-field__control">
-                <option v-for="option in FILE_SIZE_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
-              </select>
-            </label>
-          </div>
 
-          <div v-if="searchState.sizeFilter === 'custom'" class="search-dropdown__grid search-dropdown__grid--custom">
-            <label class="search-field">
-              <span class="search-field__label">최소 크기 (MB)</span>
-              <input v-model="searchState.customMinSize" type="number" min="0" class="search-field__control" placeholder="예: 50" />
-            </label>
-            <label class="search-field">
-              <span class="search-field__label">최대 크기 (MB)</span>
-              <input v-model="searchState.customMaxSize" type="number" min="0" class="search-field__control" placeholder="예: 500" />
-            </label>
-            <div class="search-field search-field--hint">
-              <span class="search-field__label">적용 범위</span>
-              <p class="search-field__hint">{{ customSizeRangeLabel }}</p>
+              <label class="search-field">
+                <span class="search-field__label">루트 디렉터리 선택 (어디 루트)</span>
+                <select
+                  v-model="rootFolderSelectModel"
+                  data-testid="search-root-folder-select"
+                  class="search-field__control"
+                >
+                  <option value="">{{ rootFallbackOptionLabel }}</option>
+                  <option v-for="folder in rootFolderOptions" :key="folder.id" :value="String(folder.id)">
+                    {{ folder.name }}
+                  </option>
+                </select>
+              </label>
+            </div>
+
+            <div class="search-dropdown__grid">
+              <div class="search-field search-field--extension">
+                <span class="search-field__label">확장자 검색 (직접 입력 · 쉼표 구분)</span>
+                <div class="search-ext-input-wrap">
+                  <input
+                    v-model="extensionInputModel"
+                    type="text"
+                    data-testid="search-extension-input"
+                    class="search-field__control search-ext-input"
+                    placeholder="예: pdf, .png, docx"
+                  />
+                  <button
+                    v-if="extensionInputModel"
+                    type="button"
+                    class="search-ext-clear"
+                    aria-label="확장자 조건 지우기"
+                    @click="clearExtensionFilter"
+                  >
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+                <select
+                  v-model="extensionSelectModel"
+                  data-testid="search-extension-select"
+                  class="search-field__control search-field__control--compact"
+                >
+                  <option value="all">감지된 확장자 선택 (전체)</option>
+                  <option v-for="extension in extensionOptions" :key="extension" :value="extension">
+                    .{{ extension.toUpperCase() }}
+                  </option>
+                </select>
+              </div>
+              <label class="search-field">
+                <span class="search-field__label">상태</span>
+                <select v-model="searchState.statusFilter" class="search-field__control">
+                  <option v-for="option in FILE_STATUS_OPTIONS" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+              </label>
+              <label class="search-field">
+                <span class="search-field__label">크기</span>
+                <select v-model="searchState.sizeFilter" class="search-field__control">
+                  <option v-for="option in FILE_SIZE_OPTIONS" :key="option.value" :value="option.value">
+                    {{ option.label }}
+                  </option>
+                </select>
+              </label>
+            </div>
+
+            <div v-if="searchState.sizeFilter === 'custom'" class="search-dropdown__grid search-dropdown__grid--custom">
+              <label class="search-field">
+                <span class="search-field__label">최소 크기 (MB)</span>
+                <input
+                  v-model="searchState.customMinSize"
+                  type="number"
+                  min="0"
+                  class="search-field__control"
+                  placeholder="예: 50"
+                />
+              </label>
+              <label class="search-field">
+                <span class="search-field__label">최대 크기 (MB)</span>
+                <input
+                  v-model="searchState.customMaxSize"
+                  type="number"
+                  min="0"
+                  class="search-field__control"
+                  placeholder="예: 500"
+                />
+              </label>
+              <div class="search-field search-field--hint">
+                <span class="search-field__label">적용 범위</span>
+                <p class="search-field__hint">{{ customSizeRangeLabel }}</p>
+              </div>
             </div>
           </div>
-        </div>
         </div>
 
         <HeaderCustomNavGroup
@@ -826,178 +861,223 @@ watch(
           :align="layout.headerNavAlign"
         />
 
-      <div class="header-actions">
-        <HeaderCustomNavGroup
-          v-if="layout.headerNavPosition === 'right-actions' && headerNavItems.length > 0"
-          position="right-actions"
-          :items="headerNavItems"
-          :nav-style="layout.headerNavStyle"
-          align="right"
-          :style="{ order: 0 }"
-        />
+        <div class="header-actions">
+          <HeaderCustomNavGroup
+            v-if="layout.headerNavPosition === 'right-actions' && headerNavItems.length > 0"
+            position="right-actions"
+            :items="headerNavItems"
+            :nav-style="layout.headerNavStyle"
+            align="right"
+            :style="{ order: 0 }"
+          />
 
-        <div
-          v-if="isHeaderActionVisible('uploadQuick')"
-          class="relative"
-          id="quick-upload-container"
-          :style="{ order: getHeaderActionOrder('uploadQuick') }"
-        >
-          <button
-            type="button"
-            class="icon-button upload-quick-button"
-            title="빠른 업로드"
-            aria-label="빠른 업로드"
-            @click="toggleQuickUploadMenu"
+          <div
+            v-if="isHeaderActionVisible('uploadQuick')"
+            class="relative"
+            id="quick-upload-container"
+            :style="{ order: getHeaderActionOrder('uploadQuick') }"
           >
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-          </button>
+            <button
+              type="button"
+              class="icon-button upload-quick-button"
+              title="빠른 업로드"
+              aria-label="빠른 업로드"
+              @click="toggleQuickUploadMenu"
+            >
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </button>
 
-          <div v-if="showQuickUploadDropdown" class="dropdown-container active quick-upload-dropdown">
-            <div class="dropdown-header">
-              <p class="dropdown-header__label">빠른 업로드</p>
-            </div>
-            <div class="py-1.5">
-              <button type="button" class="dropdown-item" @click="triggerQuickUpload('file')">
-                <i class="fa-solid fa-file-arrow-up"></i>
-                <span>파일 업로드</span>
-              </button>
-              <button type="button" class="dropdown-item" @click="triggerQuickUpload('folder')">
-                <i class="fa-solid fa-folder-plus"></i>
-                <span>폴더 업로드</span>
-              </button>
-              <button type="button" class="dropdown-item" @click="triggerQuickUpload('new-folder')">
-                <i class="fa-regular fa-folder-open"></i>
-                <span>새 폴더 만들기</span>
-              </button>
+            <div v-if="showQuickUploadDropdown" class="dropdown-container active quick-upload-dropdown">
+              <div class="dropdown-header">
+                <p class="dropdown-header__label">빠른 업로드</p>
+              </div>
+              <div class="py-1.5">
+                <button type="button" class="dropdown-item" @click="triggerQuickUpload('file')">
+                  <i class="fa-solid fa-file-arrow-up"></i>
+                  <span>파일 업로드</span>
+                </button>
+                <button type="button" class="dropdown-item" @click="triggerQuickUpload('folder')">
+                  <i class="fa-solid fa-folder-plus"></i>
+                  <span>폴더 업로드</span>
+                </button>
+                <button type="button" class="dropdown-item" @click="triggerQuickUpload('new-folder')">
+                  <i class="fa-regular fa-folder-open"></i>
+                  <span>새 폴더 만들기</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div
-          v-if="isHeaderActionVisible('notifications')"
-          class="relative"
-          id="notif-container"
-          :style="{ order: getHeaderActionOrder('notifications') }"
-        >
-          <button @click="toggleNotifMenu" class="icon-button bell-button">
-            <i class="fa-solid fa-bell"></i>
-            <span v-if="hasNewNotif" class="notif-badge"></span>
+          <div
+            v-if="isHeaderActionVisible('notifications')"
+            class="relative"
+            id="notif-container"
+            :style="{ order: getHeaderActionOrder('notifications') }"
+          >
+            <button @click="toggleNotifMenu" class="icon-button bell-button">
+              <i class="fa-solid fa-bell"></i>
+              <span v-if="hasNewNotif" class="notif-badge"></span>
+            </button>
+
+            <div v-if="showNotifDropdown" class="dropdown-container active">
+              <div class="dropdown-header">
+                <p class="dropdown-header__label">알림</p>
+              </div>
+              <div class="py-2 max-h-64 overflow-y-auto">
+                <template v-if="notifications.length > 0">
+                  <div
+                    v-for="n in notifications"
+                    :key="n.id"
+                    class="notification-item"
+                    :class="{
+                      'notif-processed': n.processed,
+                      'notif-read': n.read && !n.processed,
+                      'notif-unread': !n.read && !n.processed,
+                      'cursor-pointer': n.type === 'chat',
+                    }"
+                    @click="handleNotificationClick(n)"
+                  >
+                    <div class="notification-item__top">
+                      <div class="flex flex-col gap-1">
+                        <div class="notif-title-row">
+                          <p class="notif-title">{{ n.title }}</p>
+                          <span v-if="n.type === 'chat' && !n.read && n.unreadCount > 0" class="notif-unread-count">{{
+                            n.unreadCount > 99 ? "99+" : n.unreadCount
+                          }}</span>
+                          <span v-else-if="n.read && !n.processed" class="notif-read-badge">읽음</span>
+                        </div>
+                        <p class="notif-message">{{ n.message }}</p>
+                        <span class="notif-time">{{ n.time }}</span>
+                      </div>
+                      <button
+                        type="button"
+                        class="notif-delete-button"
+                        @click.stop="handleDeleteNotification(n)"
+                        aria-label="알림 삭제"
+                      >
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    </div>
+                    <div v-if="['group_invite', 'relationship_invite'].includes(n.type)" class="notif-actions">
+                      <template v-if="!n.processed">
+                        <button
+                          type="button"
+                          class="notif-btn notif-btn--accept"
+                          @click.stop="handleNotificationAction(n, 'accept')"
+                        >
+                          수락
+                        </button>
+                        <button
+                          type="button"
+                          class="notif-btn notif-btn--reject"
+                          @click.stop="handleNotificationAction(n, 'reject')"
+                        >
+                          거절
+                        </button>
+                      </template>
+                      <span v-else class="notif-processed-label">{{ n.processedLabel }}</span>
+                    </div>
+                  </div>
+                </template>
+                <div v-else class="dropdown-item">
+                  <span class="dropdown-muted">새로운 알림이 없습니다</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            v-if="isHeaderActionVisible('theme')"
+            @click="handleToggleTheme"
+            class="icon-button theme-button"
+            :style="{ order: getHeaderActionOrder('theme') }"
+            :title="isDarkMode ? '라이트 모드로 변경' : '다크 모드로 변경'"
+          >
+            <i :class="themeIcon" class="theme-icon"></i>
+          </button>
+          <button
+            v-if="isHeaderActionVisible('chat')"
+            @click="handleToggleChat"
+            class="icon-button chat-button"
+            :style="{ order: getHeaderActionOrder('chat') }"
+            title="작업 채팅"
+          >
+            <i class="fa-solid fa-comments"></i>
+          </button>
+          <button
+            v-if="isHeaderActionVisible('layoutSettings')"
+            type="button"
+            class="icon-button layout-settings-button"
+            :style="{ order: getHeaderActionOrder('layoutSettings') }"
+            title="화면 · 버튼 배치 설정"
+            aria-label="화면 · 버튼 배치 설정"
+            @click="openSettings('layout')"
+          >
+            <i class="fa-solid fa-sliders"></i>
           </button>
 
-          <div v-if="showNotifDropdown" class="dropdown-container active">
-            <div class="dropdown-header">
-              <p class="dropdown-header__label">알림</p>
-            </div>
-            <div class="py-2 max-h-64 overflow-y-auto">
-              <template v-if="notifications.length > 0">
-                <div
-                  v-for="n in notifications"
-                  :key="n.id"
-                  class="notification-item"
-                  :class="{
-                    'notif-processed': n.processed,
-                    'notif-read':      n.read && !n.processed,
-                    'notif-unread':    !n.read && !n.processed,
-                    'cursor-pointer':  n.type === 'chat',
-                  }"
-                  @click="handleNotificationClick(n)"
+          <div class="relative" id="profile-container" :style="{ order: 99 }">
+            <button @click="toggleProfileMenu" class="profile-trigger">
+              <div class="profile-trigger__copy">
+                <p class="profile-trigger__name">{{ userName }}</p>
+                <p class="profile-trigger__plan">{{ membershipLabel }}</p>
+              </div>
+              <div class="profile-trigger__avatar">
+                <img
+                  v-if="userProfileImage"
+                  :src="userProfileImage"
+                  :alt="userName"
+                  class="profile-trigger__avatar-image"
+                />
+                <span v-else>{{ avatarInitials }}</span>
+              </div>
+            </button>
+
+            <div v-if="showProfileDropdown" class="dropdown-container active profile-dropdown">
+              <div class="dropdown-header">
+                <p class="dropdown-header__label">로그인 계정</p>
+                <p class="dropdown-header__email">{{ userEmail }}</p>
+              </div>
+              <div class="py-2">
+                <button type="button" class="dropdown-item" @click="openSettings('profile')">
+                  <i class="fa-solid fa-user-gear"></i><span>개인 프로필 설정</span>
+                </button>
+                <button type="button" class="dropdown-item" @click="openSettings('group')">
+                  <i class="fa-solid fa-user-group"></i><span>그룹 관리</span>
+                </button>
+                <button type="button" class="dropdown-item" @click="openSettings('layout')">
+                  <i class="fa-solid fa-table-columns"></i><span>화면 · 버튼 배치</span>
+                </button>
+                <button v-if="canUseGames" type="button" class="dropdown-item" @click="openGamesHub">
+                  <i class="fa-solid fa-gamepad"></i><span>게임</span>
+                </button>
+                <button
+                  type="button"
+                  class="dropdown-item dropdown-item--disabled"
+                  disabled
+                  title="데스크톱 앱 설치 파일은 아직 준비 중입니다."
                 >
-                  <div class="notification-item__top">
-                    <div class="flex flex-col gap-1">
-                      <div class="notif-title-row">
-                        <p class="notif-title">{{ n.title }}</p>
-                        <span v-if="n.type === 'chat' && !n.read && n.unreadCount > 0" class="notif-unread-count">{{ n.unreadCount > 99 ? '99+' : n.unreadCount }}</span>
-                        <span v-else-if="n.read && !n.processed" class="notif-read-badge">읽음</span>
-                      </div>
-                      <p class="notif-message">{{ n.message }}</p>
-                      <span class="notif-time">{{ n.time }}</span>
-                    </div>
-                    <button type="button" class="notif-delete-button" @click.stop="handleDeleteNotification(n)" aria-label="알림 삭제">
-                      <i class="fa-solid fa-xmark"></i>
-                    </button>
-                  </div>
-                  <div v-if="['group_invite', 'relationship_invite'].includes(n.type)" class="notif-actions">
-                    <template v-if="!n.processed">
-                      <button type="button" class="notif-btn notif-btn--accept" @click.stop="handleNotificationAction(n, 'accept')">수락</button>
-                      <button type="button" class="notif-btn notif-btn--reject" @click.stop="handleNotificationAction(n, 'reject')">거절</button>
-                    </template>
-                    <span v-else class="notif-processed-label">{{ n.processedLabel }}</span>
-                  </div>
-                </div>
-              </template>
-              <div v-else class="dropdown-item">
-                <span class="dropdown-muted">새로운 알림이 없습니다</span>
+                  <i class="fa-solid fa-desktop"></i><span>데스크톱 ZIP</span
+                  ><span class="dropdown-item__status">준비 중</span>
+                </button>
+                <button type="button" class="dropdown-item" @click="openSettings('security')">
+                  <i class="fa-solid fa-shield-halved"></i><span>보안 및 비밀번호</span>
+                </button>
+                <button type="button" class="dropdown-item" @click="openSettings('language')">
+                  <i class="fa-solid fa-language"></i><span>언어 설정 ({{ userLocaleLabel }})</span>
+                </button>
+              </div>
+              <div class="dropdown-footer">
+                <button type="button" class="dropdown-item logout-item" @click="handleLogout">
+                  <i class="fa-solid fa-right-from-bracket"></i><span>로그아웃</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
-
-        <button
-          v-if="isHeaderActionVisible('theme')"
-          @click="handleToggleTheme"
-          class="icon-button theme-button"
-          :style="{ order: getHeaderActionOrder('theme') }"
-          :title="isDarkMode ? '라이트 모드로 변경' : '다크 모드로 변경'"
-        >
-          <i :class="themeIcon" class="theme-icon"></i>
-        </button>
-        <button
-          v-if="isHeaderActionVisible('chat')"
-          @click="handleToggleChat"
-          class="icon-button chat-button"
-          :style="{ order: getHeaderActionOrder('chat') }"
-          title="작업 채팅"
-        >
-          <i class="fa-solid fa-comments"></i>
-        </button>
-        <button
-          v-if="isHeaderActionVisible('layoutSettings')"
-          type="button"
-          class="icon-button layout-settings-button"
-          :style="{ order: getHeaderActionOrder('layoutSettings') }"
-          title="화면 · 버튼 배치 설정"
-          aria-label="화면 · 버튼 배치 설정"
-          @click="openSettings('layout')"
-        >
-          <i class="fa-solid fa-sliders"></i>
-        </button>
-
-        <div class="relative" id="profile-container" :style="{ order: 99 }">
-          <button @click="toggleProfileMenu" class="profile-trigger">
-            <div class="profile-trigger__copy">
-              <p class="profile-trigger__name">{{ userName }}</p>
-              <p class="profile-trigger__plan">{{ membershipLabel }}</p>
-            </div>
-            <div class="profile-trigger__avatar">
-              <img v-if="userProfileImage" :src="userProfileImage" :alt="userName" class="profile-trigger__avatar-image" />
-              <span v-else>{{ avatarInitials }}</span>
-            </div>
-          </button>
-
-          <div v-if="showProfileDropdown" class="dropdown-container active profile-dropdown">
-            <div class="dropdown-header">
-              <p class="dropdown-header__label">로그인 계정</p>
-              <p class="dropdown-header__email">{{ userEmail }}</p>
-            </div>
-            <div class="py-2">
-              <button type="button" class="dropdown-item" @click="openSettings('profile')"><i class="fa-solid fa-user-gear"></i><span>개인 프로필 설정</span></button>
-              <button type="button" class="dropdown-item" @click="openSettings('group')"><i class="fa-solid fa-user-group"></i><span>그룹 관리</span></button>
-              <button type="button" class="dropdown-item" @click="openSettings('layout')"><i class="fa-solid fa-table-columns"></i><span>화면 · 버튼 배치</span></button>
-              <button v-if="canUseGames" type="button" class="dropdown-item" @click="openGamesHub"><i class="fa-solid fa-gamepad"></i><span>게임</span></button>
-              <button type="button" class="dropdown-item dropdown-item--disabled" disabled title="데스크톱 앱 설치 파일은 아직 준비 중입니다."><i class="fa-solid fa-desktop"></i><span>데스크톱 ZIP</span><span class="dropdown-item__status">준비 중</span></button>
-              <button type="button" class="dropdown-item" @click="openSettings('security')"><i class="fa-solid fa-shield-halved"></i><span>보안 및 비밀번호</span></button>
-              <button type="button" class="dropdown-item" @click="openSettings('language')"><i class="fa-solid fa-language"></i><span>언어 설정 ({{ userLocaleLabel }})</span></button>
-            </div>
-            <div class="dropdown-footer">
-              <button type="button" class="dropdown-item logout-item" @click="handleLogout"><i class="fa-solid fa-right-from-bracket"></i><span>로그아웃</span></button>
-            </div>
-          </div>
-        </div>
-      </div>
       </div>
     </header>
   </div>
 </template>
-
 
 <style scoped src="./Header.css"></style>

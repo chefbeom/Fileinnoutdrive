@@ -106,7 +106,7 @@ public class ChatRoomService {
                     .filter(e -> !foundEmails.contains(e))
                     .collect(Collectors.joining(", "));
 
-            throw new RuntimeException("존재하지 않는 유저가 포함되어 있습니다: " + missingEmails);
+            throw new IllegalArgumentException("존재하지 않는 유저가 포함되어 있습니다: " + missingEmails);
         }
 
         // 3. 공통 메서드로 전달 (이미 Set<User> 형태이므로 중복 자동 제거)

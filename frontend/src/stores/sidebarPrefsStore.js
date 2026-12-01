@@ -84,15 +84,13 @@ function persistCurrentPreferences() {
 }
 
 export function useSidebarPrefsStore() {
-  const hasAnyRecentSectionVisible = computed(
-    () => Boolean(showRecentUploaded.value || showRecentAccessed.value),
-  );
+  const hasAnyRecentSectionVisible = computed(() => Boolean(showRecentUploaded.value || showRecentAccessed.value));
 
   const isDefaultPreferences = computed(
     () =>
       showRecentUploaded.value === DEFAULT_SIDEBAR_PREFERENCES.showRecentUploaded &&
       showRecentAccessed.value === DEFAULT_SIDEBAR_PREFERENCES.showRecentAccessed &&
-      maxItemsCount.value === DEFAULT_SIDEBAR_PREFERENCES.maxItemsCount,
+      maxItemsCount.value === DEFAULT_SIDEBAR_PREFERENCES.maxItemsCount
   );
 
   const setShowRecentUploaded = (value) => {

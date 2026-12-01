@@ -2,10 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BrandLogoIcon from "@/components/BrandLogoIcon.vue";
-import {
-  fetchPublicShareLinkMeta,
-  issuePublicSharePresignedUrl,
-} from "@/api/publicShareLinkApi.js";
+import { fetchPublicShareLinkMeta, issuePublicSharePresignedUrl } from "@/api/publicShareLinkApi.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -110,8 +107,7 @@ const handleDownload = async () => {
       triggerBrowserDownload(issued.presignedUrl, issued.fileName || meta.value?.fileName);
     }
   } catch (error) {
-    downloadError.value =
-      error?.response?.data?.message || error?.message || "다운로드 URL 발급에 실패했습니다.";
+    downloadError.value = error?.response?.data?.message || error?.message || "다운로드 URL 발급에 실패했습니다.";
     const code = error?.response?.data?.code;
     if ([7402, 7403, 7404, 7407].includes(code)) {
       await loadMetadata();
@@ -160,7 +156,9 @@ onBeforeUnmount(stopTimer);
 
 <template>
   <main class="flex min-h-screen items-center justify-center bg-[var(--bg-main)] px-4 py-10 text-[var(--text-main)]">
-    <div class="w-full max-w-lg rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl sm:p-8">
+    <div
+      class="w-full max-w-lg rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl sm:p-8"
+    >
       <div class="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-4">
         <div class="flex items-center gap-2.5">
           <BrandLogoIcon class="h-10 w-10 shrink-0 rounded-[10px] shadow-md shadow-sky-500/20" />
@@ -178,7 +176,10 @@ onBeforeUnmount(stopTimer);
         </button>
       </div>
 
-      <div v-if="isLoading" class="flex flex-col items-center gap-3 py-14 text-sm font-semibold text-[var(--text-muted)]">
+      <div
+        v-if="isLoading"
+        class="flex flex-col items-center gap-3 py-14 text-sm font-semibold text-[var(--text-muted)]"
+      >
         <i class="fa-solid fa-spinner fa-spin text-2xl text-sky-500"></i>
         <span>다운로드 링크 정보를 확인하고 있습니다...</span>
       </div>
@@ -277,11 +278,7 @@ onBeforeUnmount(stopTimer);
           class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-center text-xs font-semibold text-emerald-600 dark:text-emerald-300"
         >
           <p>Presigned URL이 발급되어 다운로드를 시작했습니다.</p>
-          <a
-            :href="lastPresignedUrl"
-            rel="noopener noreferrer"
-            class="mt-1 inline-block font-extrabold underline"
-          >
+          <a :href="lastPresignedUrl" rel="noopener noreferrer" class="mt-1 inline-block font-extrabold underline">
             다운로드가 자동으로 시작되지 않으면 여기를 클릭하세요
           </a>
         </div>

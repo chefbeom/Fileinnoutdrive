@@ -69,7 +69,7 @@ class FileThumbnailServiceTest {
     @BeforeEach
     void setUp() {
         MinioProperties minioProperties = new MinioProperties();
-        minioProperties.setBucket_cloud("fileinnout-test");
+        minioProperties.setBucketCloud("fileinnout-test");
         fileThumbnailService = new FileThumbnailService(
                 minioClient,
                 minioPresignedUrlService,

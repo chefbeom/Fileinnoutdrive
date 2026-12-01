@@ -45,7 +45,7 @@ class ChatAttachmentStorageServiceTest {
                 "text/plain",
                 "hello".getBytes(StandardCharsets.UTF_8)
         );
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("http://download.example/chat/hello.txt");
 
@@ -80,7 +80,7 @@ class ChatAttachmentStorageServiceTest {
                 "text/html",
                 "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8)
         );
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("http://download.example/chat/evil.html");
 
@@ -110,7 +110,7 @@ class ChatAttachmentStorageServiceTest {
                 "image/png",
                 "<svg onload=alert(1)></svg>".getBytes(StandardCharsets.UTF_8)
         );
-        when(minioProperties.getBucket_cloud()).thenReturn("fileinnout-test");
+        when(minioProperties.getBucketCloud()).thenReturn("fileinnout-test");
         when(minioPresignedUrlService.getPresignedObjectUrl(any(GetPresignedObjectUrlArgs.class)))
                 .thenReturn("http://download.example/chat/evil.svg");
 

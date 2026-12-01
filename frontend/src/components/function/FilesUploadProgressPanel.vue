@@ -41,20 +41,12 @@ function getProgressCircleStyle(item) {
 
 <template>
   <Teleport to="body">
-    <button
-      v-if="items.length && !visible"
-      type="button"
-      class="upload-panel-chip"
-      @click="emit('show')"
-    >
+    <button v-if="items.length && !visible" type="button" class="upload-panel-chip" @click="emit('show')">
       <span class="upload-panel-chip__dot"></span>
       <span>{{ title }}</span>
     </button>
 
-    <div
-      v-if="items.length && visible"
-      class="upload-panel"
-    >
+    <div v-if="items.length && visible" class="upload-panel">
       <div class="upload-panel__header">
         <div class="upload-panel__header-copy">
           <strong class="upload-panel__title">{{ title }}</strong>
@@ -84,12 +76,7 @@ function getProgressCircleStyle(item) {
             </svg>
           </button>
 
-          <button
-            type="button"
-            class="upload-panel__icon-button"
-            title="닫기"
-            @click="emit('dismiss')"
-          >
+          <button type="button" class="upload-panel__icon-button" title="닫기" @click="emit('dismiss')">
             <svg
               width="18"
               height="18"
@@ -107,28 +94,14 @@ function getProgressCircleStyle(item) {
         </div>
       </div>
 
-      <div
-        v-if="!collapsed"
-        class="upload-panel__body"
-      >
+      <div v-if="!collapsed" class="upload-panel__body">
         <div class="upload-panel__summary-bar">
           <span>{{ etaText }}</span>
-          <button
-            v-if="canCancel"
-            type="button"
-            class="upload-panel__cancel"
-            @click="emit('cancel')"
-          >
-            취소
-          </button>
+          <button v-if="canCancel" type="button" class="upload-panel__cancel" @click="emit('cancel')">취소</button>
         </div>
 
         <div class="upload-panel__list">
-          <div
-            v-for="item in items"
-            :key="item.id"
-            class="upload-item"
-          >
+          <div v-for="item in items" :key="item.id" class="upload-item">
             <div class="upload-item__file-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path
@@ -260,7 +233,9 @@ function getProgressCircleStyle(item) {
   height: 34px;
   border-radius: 999px;
   color: var(--text-secondary);
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .upload-panel__icon-button:hover {

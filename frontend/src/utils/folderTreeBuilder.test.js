@@ -1,25 +1,15 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildFolderUploadTree,
-  getFileExtension,
-  getFileIconMeta,
-  hasFolderHierarchy,
-} from "./folderTreeBuilder.js";
+import { buildFolderUploadTree, getFileExtension, getFileIconMeta, hasFolderHierarchy } from "./folderTreeBuilder.js";
 
 describe("folderTreeBuilder", () => {
   describe("hasFolderHierarchy", () => {
     it("returns false for flat file list without empty dirs", () => {
-      const files = [
-        { name: "test.png", webkitRelativePath: "" },
-        { name: "readme.txt" },
-      ];
+      const files = [{ name: "test.png", webkitRelativePath: "" }, { name: "readme.txt" }];
       expect(hasFolderHierarchy(files)).toBe(false);
     });
 
     it("returns true if any file has relative path with slashes", () => {
-      const files = [
-        { name: "file.txt", webkitRelativePath: "my-folder/sub/file.txt" },
-      ];
+      const files = [{ name: "file.txt", webkitRelativePath: "my-folder/sub/file.txt" }];
       expect(hasFolderHierarchy(files)).toBe(true);
     });
 

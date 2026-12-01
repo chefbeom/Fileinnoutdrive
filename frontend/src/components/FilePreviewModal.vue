@@ -3,16 +3,8 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useFileStore } from "@/stores/useFileStore.js";
 import { useMediaPhotoStore } from "@/stores/useMediaPhotoStore.js";
 import { downloadFileAsset, fetchFileVersions, restoreFileVersion } from "@/api/filesApi.js";
-import {
-  isEncryptedVaultFile,
-  refreshEncryptedStreamUrl,
-  resolveFilePlaybackUrl,
-} from "@/utils/fileMediaUrl.js";
-import {
-  ModalBackHistoryManager,
-  safeExitFullscreen,
-  safePauseMedia,
-} from "@/utils/modalBackHistory.js";
+import { isEncryptedVaultFile, refreshEncryptedStreamUrl, resolveFilePlaybackUrl } from "@/utils/fileMediaUrl.js";
+import { ModalBackHistoryManager, safeExitFullscreen, safePauseMedia } from "@/utils/modalBackHistory.js";
 import { resumeThumbnailQueue, suspendThumbnailQueue } from "@/utils/fileThumbnailCache.js";
 
 const props = defineProps({
@@ -121,7 +113,7 @@ const handleClose = () => {
 
 const navigableFiles = computed(() => {
   const list = (props.files || []).filter(
-    (item) => item && item.id != null && item.type !== "folder" && item.nodeType !== "FOLDER" && !item.lockedFile,
+    (item) => item && item.id != null && item.type !== "folder" && item.nodeType !== "FOLDER" && !item.lockedFile
   );
   if (!props.file || props.file.id == null) {
     return list;
@@ -206,11 +198,45 @@ const fileVersionsError = ref("");
 const isFileVersionsLoading = ref(false);
 const restoringVersionId = ref(null);
 
-const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "gif", "svg", "webp", "bmp", "heic", "avif", "apng", "jfif", "tif", "tiff"]);
+const IMAGE_EXTENSIONS = new Set([
+  "jpg",
+  "jpeg",
+  "png",
+  "gif",
+  "svg",
+  "webp",
+  "bmp",
+  "heic",
+  "avif",
+  "apng",
+  "jfif",
+  "tif",
+  "tiff",
+]);
 const VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "mkv", "avi", "wmv", "m4v", "mpeg", "mpg", "ogv", "3gp"]);
 const AUDIO_EXTENSIONS = new Set(["mp3", "wav", "aac", "flac", "ogg", "m4a"]);
 const PDF_EXTENSIONS = new Set(["pdf"]);
-const TEXT_EXTENSIONS = new Set(["txt", "md", "csv", "log", "json", "xml", "html", "htm", "css", "js", "ts", "java", "py", "sql", "yml", "yaml", "properties", "sh", "bat"]);
+const TEXT_EXTENSIONS = new Set([
+  "txt",
+  "md",
+  "csv",
+  "log",
+  "json",
+  "xml",
+  "html",
+  "htm",
+  "css",
+  "js",
+  "ts",
+  "java",
+  "py",
+  "sql",
+  "yml",
+  "yaml",
+  "properties",
+  "sh",
+  "bat",
+]);
 
 const extension = computed(() => String(props.file?.extension || props.file?.fileFormat || "").toLowerCase());
 const contentType = computed(() => String(props.file?.contentType || props.file?.raw?.contentType || "").toLowerCase());
@@ -231,17 +257,23 @@ const isMediaLoading = ref(false);
 const mediaLoadError = ref("");
 const mediaRetryCount = ref(0);
 const isEncryptedFile = computed(() => isEncryptedVaultFile(props.file));
-const previewUrl = computed(() => refreshedPreviewUrl.value || lockedPreviewUrl.value || resolveFilePlaybackUrl(props.file));
+const previewUrl = computed(
+  () => refreshedPreviewUrl.value || lockedPreviewUrl.value || resolveFilePlaybackUrl(props.file)
+);
 const previewMediaKey = computed(() => `${props.file?.id ?? ""}:${mediaRetryCount.value}:${refreshedPreviewUrl.value}`);
 const isLockedFile = computed(() => Boolean(props.file?.lockedFile));
-const canDownload = computed(() => Boolean(!isLockedFile.value && (previewUrl.value || (props.file?.sharedWithMe && props.file?.downloadable))));
-const canManageVersions = computed(() => Boolean(
-  props.file?.id &&
-  props.file?.type !== "folder" &&
-  !props.file?.sharedWithMe &&
-  !isLockedFile.value &&
-  !isEncryptedFile.value,
-));
+const canDownload = computed(() =>
+  Boolean(!isLockedFile.value && (previewUrl.value || (props.file?.sharedWithMe && props.file?.downloadable)))
+);
+const canManageVersions = computed(() =>
+  Boolean(
+    props.file?.id &&
+    props.file?.type !== "folder" &&
+    !props.file?.sharedWithMe &&
+    !isLockedFile.value &&
+    !isEncryptedFile.value
+  )
+);
 
 const onMediaReady = () => {
   isMediaLoading.value = false;
@@ -333,7 +365,13 @@ const onVideoLoadedMetadata = (event) => {
 const onVideoTimeUpdate = (event) => {
   const el = event?.target || videoPreviewRef.value;
   if (!el) return;
-  if (isVideoFullscreen.value && !isIosNativeVideoFullscreen.value && !el.paused && !el.ended && !isVideoPlaying.value) {
+  if (
+    isVideoFullscreen.value &&
+    !isIosNativeVideoFullscreen.value &&
+    !el.paused &&
+    !el.ended &&
+    !isVideoPlaying.value
+  ) {
     isVideoPlaying.value = true;
     schedulePreviewFullscreenHide();
   }
@@ -362,7 +400,7 @@ const onVideoProgress = (event) => {
   }
 };
 
-const canAutoHidePreviewControls = () => (
+const canAutoHidePreviewControls = () =>
   isVideoFullscreen.value &&
   !isIosNativeVideoFullscreen.value &&
   isVideoPlaying.value &&
@@ -370,8 +408,7 @@ const canAutoHidePreviewControls = () => (
   !isPreviewVolumeDragging.value &&
   !isControlsTouchActive.value &&
   !isControlsHovered.value &&
-  !isControlsSelectFocused.value
-);
+  !isControlsSelectFocused.value;
 
 const clearPreviewFullscreenHideTimer = () => {
   if (previewFullscreenHideTimer) {
@@ -486,7 +523,7 @@ const commitPreviewScrub = (rawValue) => {
   const maxTime = Number(videoPreviewRef.value?.duration || videoDuration.value || 0);
   const nextTime = Math.max(
     0,
-    Math.min(maxTime > 0 ? maxTime : Infinity, Number(rawValue ?? videoScrubTime.value ?? 0)),
+    Math.min(maxTime > 0 ? maxTime : Infinity, Number(rawValue ?? videoScrubTime.value ?? 0))
   );
   isVideoScrubbing.value = false;
   hasVideoScrubChanged = false;
@@ -608,7 +645,7 @@ const seekPreviewBy = (deltaSeconds) => {
 };
 
 const onPreviewVolumeEnter = (event) => {
-  if (event?.pointerType === "touch" || (Date.now() - lastPreviewTouchTs < 500)) return;
+  if (event?.pointerType === "touch" || Date.now() - lastPreviewTouchTs < 500) return;
   isPreviewVolumeOpen.value = true;
   clearPreviewFullscreenHideTimer();
 };
@@ -705,11 +742,7 @@ const syncPreviewFullscreen = () => {
   }
   const iosNative = Boolean(videoPreviewRef.value?.webkitDisplayingFullscreen);
   isIosNativeVideoFullscreen.value = iosNative;
-  isVideoFullscreen.value = Boolean(
-    document.fullscreenElement ||
-    document.webkitFullscreenElement ||
-    iosNative,
-  );
+  isVideoFullscreen.value = Boolean(document.fullscreenElement || document.webkitFullscreenElement || iosNative);
   if (isVideoFullscreen.value && !iosNative) {
     revealPreviewFullscreenControls();
   } else {
@@ -729,7 +762,10 @@ const togglePreviewFullscreen = () => {
   if (!shellEl && !videoEl) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     if (document.exitFullscreen) {
-      document.exitFullscreen().then(() => syncPreviewFullscreen()).catch(() => {});
+      document
+        .exitFullscreen()
+        .then(() => syncPreviewFullscreen())
+        .catch(() => {});
     } else if (document.webkitExitFullscreen) {
       document.webkitExitFullscreen();
       syncPreviewFullscreen();
@@ -738,7 +774,10 @@ const togglePreviewFullscreen = () => {
   }
   const fullscreenTarget = shellEl || videoEl;
   if (fullscreenTarget?.requestFullscreen) {
-    fullscreenTarget.requestFullscreen().then(() => syncPreviewFullscreen()).catch(() => {});
+    fullscreenTarget
+      .requestFullscreen()
+      .then(() => syncPreviewFullscreen())
+      .catch(() => {});
   } else if (fullscreenTarget?.webkitRequestFullscreen) {
     fullscreenTarget.webkitRequestFullscreen();
     syncPreviewFullscreen();
@@ -769,7 +808,9 @@ const resolveProtectedShareOptions = () => {
   if (!props.file?.sharedWithMe || !props.file?.passwordProtected) {
     return {};
   }
-  const sharePassword = window.prompt("\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uB97C \uC785\uB825\uD574 \uC8FC\uC138\uC694.");
+  const sharePassword = window.prompt(
+    "\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uB97C \uC785\uB825\uD574 \uC8FC\uC138\uC694."
+  );
   if (sharePassword === null) {
     throw new Error("\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4.");
   }
@@ -782,7 +823,9 @@ const handleDownload = async () => {
     isDownloading.value = true;
     await downloadFileAsset(props.file, "file", resolveProtectedShareOptions());
   } catch (error) {
-    window.alert(error?.message || "\uD30C\uC77C\uC744 \uB2E4\uC6B4\uB85C\uB4DC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.");
+    window.alert(
+      error?.message || "\uD30C\uC77C\uC744 \uB2E4\uC6B4\uB85C\uB4DC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4."
+    );
   } finally {
     isDownloading.value = false;
   }
@@ -853,9 +896,8 @@ const locationLabel = computed(() => {
     return "공유 문서함";
   }
 
-  const parentPath = props.file.parentId != null
-    ? fileStore.getFolderPath(props.file.parentId).map((folder) => folder.name)
-    : [];
+  const parentPath =
+    props.file.parentId != null ? fileStore.getFolderPath(props.file.parentId).map((folder) => folder.name) : [];
 
   return ["홈", ...parentPath].join(" / ");
 });
@@ -937,7 +979,10 @@ const loadFileVersions = async () => {
   try {
     fileVersions.value = await fetchFileVersions(props.file.id);
   } catch (error) {
-    fileVersionsError.value = error?.response?.data?.message || error?.message || "\uD30C\uC77C \uBC84\uC804\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.";
+    fileVersionsError.value =
+      error?.response?.data?.message ||
+      error?.message ||
+      "\uD30C\uC77C \uBC84\uC804\uC744 \uBD88\uB7EC\uC624\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.";
   } finally {
     isFileVersionsLoading.value = false;
   }
@@ -947,7 +992,11 @@ const handleRestoreVersion = async (version) => {
   if (!canManageVersions.value || !version?.idx || restoringVersionId.value) {
     return;
   }
-  if (!window.confirm("\uC774 \uBC84\uC804\uC73C\uB85C \uD30C\uC77C\uC744 \uBCF5\uC6D0\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?")) {
+  if (
+    !window.confirm(
+      "\uC774 \uBC84\uC804\uC73C\uB85C \uD30C\uC77C\uC744 \uBCF5\uC6D0\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?"
+    )
+  ) {
     return;
   }
 
@@ -957,7 +1006,11 @@ const handleRestoreVersion = async (version) => {
     await fileStore.refreshAll();
     await loadFileVersions();
   } catch (error) {
-    window.alert(error?.response?.data?.message || error?.message || "\uD30C\uC77C \uBC84\uC804\uC744 \uBCF5\uC6D0\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.");
+    window.alert(
+      error?.response?.data?.message ||
+        error?.message ||
+        "\uD30C\uC77C \uBC84\uC804\uC744 \uBCF5\uC6D0\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4."
+    );
   } finally {
     restoringVersionId.value = null;
   }
@@ -983,7 +1036,8 @@ const loadTextPreview = async () => {
   try {
     textPreview.value = await fileStore.fetchTextPreviewFor(props.file, resolveProtectedShareOptions());
   } catch (error) {
-    textPreviewError.value = error?.response?.data?.message || error?.message || "텍스트 미리보기를 불러오지 못했습니다.";
+    textPreviewError.value =
+      error?.response?.data?.message || error?.message || "텍스트 미리보기를 불러오지 못했습니다.";
   } finally {
     isTextPreviewLoading.value = false;
   }
@@ -1033,7 +1087,10 @@ watch(
     if (file) {
       lockBodyScroll();
       if (isDifferentFile) {
-        isMediaLoading.value = (previewKind.value === "video" || previewKind.value === "image") && !isLockedFile.value && Boolean(previewUrl.value);
+        isMediaLoading.value =
+          (previewKind.value === "video" || previewKind.value === "image") &&
+          !isLockedFile.value &&
+          Boolean(previewUrl.value);
         if (previewKind.value === "video" && !isLockedFile.value) {
           holdVideoThumbnailPriority();
         } else {
@@ -1079,7 +1136,7 @@ watch(
       loadFileVersions();
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 if (typeof document !== "undefined") {
@@ -1108,9 +1165,13 @@ onBeforeUnmount(() => {
       class="fixed inset-0 z-[270] flex items-center justify-center bg-slate-900/75 p-0 sm:px-4 sm:py-3 isolate"
       @click.self="handleClose"
     >
-      <div class="flex h-full w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl dark:bg-slate-900 sm:h-[min(92dvh,780px)] sm:rounded-3xl lg:flex-row">
+      <div
+        class="flex h-full w-full max-w-6xl flex-col overflow-hidden bg-white shadow-2xl dark:bg-slate-900 sm:h-[min(92dvh,780px)] sm:rounded-3xl lg:flex-row"
+      >
         <!-- Mobile Top Bar (non-overlapping with media stage) -->
-        <header class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3 py-2 text-white [transform:translateZ(0)] isolate lg:hidden">
+        <header
+          class="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3 py-2 text-white [transform:translateZ(0)] isolate lg:hidden"
+        >
           <div class="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
@@ -1205,10 +1266,18 @@ onBeforeUnmount(() => {
               <i class="fa-solid fa-chevron-right text-sm"></i>
             </button>
 
-            <div v-if="isLockedFile" class="flex h-full w-full flex-col items-center justify-center gap-3 rounded-3xl border border-amber-400/30 bg-amber-100/5 px-6 text-center text-amber-100">
+            <div
+              v-if="isLockedFile"
+              class="flex h-full w-full flex-col items-center justify-center gap-3 rounded-3xl border border-amber-400/30 bg-amber-100/5 px-6 text-center text-amber-100"
+            >
               <div class="flex h-16 w-16 items-center justify-center rounded-full bg-amber-400/20">
                 <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c1.657 0 3-1.343 3-3S13.657 5 12 5s-3 1.343-3 3 1.343 3 3 3Zm-6 9v-3a6 6 0 0 1 12 0v3" />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 11c1.657 0 3-1.343 3-3S13.657 5 12 5s-3 1.343-3 3 1.343 3 3 3Zm-6 9v-3a6 6 0 0 1 12 0v3"
+                  />
                 </svg>
               </div>
               <p class="text-lg font-semibold">이 파일은 잠겨있습니다.</p>
@@ -1259,13 +1328,21 @@ onBeforeUnmount(() => {
               ref="previewPlayerShellRef"
               data-testid="preview-player-shell"
               class="player-fullscreen-shell flex flex-col items-center gap-2"
-              :class="isVideoFullscreen ? 'relative h-full w-full justify-center overflow-hidden bg-black gap-0' : 'w-full lg:h-full lg:min-h-0'"
+              :class="
+                isVideoFullscreen
+                  ? 'relative h-full w-full justify-center overflow-hidden bg-black gap-0'
+                  : 'w-full lg:h-full lg:min-h-0'
+              "
               @pointermove="handlePreviewShellPointerMove"
             >
               <div
                 data-testid="preview-video-stage"
                 class="relative flex w-full items-center justify-center overflow-hidden rounded-2xl bg-black isolate [transform:translateZ(0)]"
-                :class="isVideoFullscreen ? 'h-full min-h-0 flex-1 rounded-none' : 'h-[36vh] sm:h-[44vh] lg:h-full lg:min-h-0 lg:flex-1'"
+                :class="
+                  isVideoFullscreen
+                    ? 'h-full min-h-0 flex-1 rounded-none'
+                    : 'h-[36vh] sm:h-[44vh] lg:h-full lg:min-h-0 lg:flex-1'
+                "
               >
                 <video
                   ref="videoPreviewRef"
@@ -1283,13 +1360,42 @@ onBeforeUnmount(() => {
                   @loadeddata="onMediaReady"
                   @canplay="onMediaReady"
                   @progress="onVideoProgress"
-                  @playing="isVideoPlaying = true; onMediaReady(); hidePreviewStageOverlay(); schedulePreviewFullscreenHide()"
-                  @play="isVideoPlaying = true; onMediaReady(); hidePreviewStageOverlay(); schedulePreviewFullscreenHide()"
-                  @pause="isVideoPlaying = false; hidePreviewStageOverlay(); clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
-                  @ended="isVideoPlaying = false; hidePreviewStageOverlay(); clearPreviewFullscreenHideTimer(); isFullscreenControlsVisible = true"
+                  @playing="
+                    isVideoPlaying = true;
+                    onMediaReady();
+                    hidePreviewStageOverlay();
+                    schedulePreviewFullscreenHide();
+                  "
+                  @play="
+                    isVideoPlaying = true;
+                    onMediaReady();
+                    hidePreviewStageOverlay();
+                    schedulePreviewFullscreenHide();
+                  "
+                  @pause="
+                    isVideoPlaying = false;
+                    hidePreviewStageOverlay();
+                    clearPreviewFullscreenHideTimer();
+                    isFullscreenControlsVisible = true;
+                  "
+                  @ended="
+                    isVideoPlaying = false;
+                    hidePreviewStageOverlay();
+                    clearPreviewFullscreenHideTimer();
+                    isFullscreenControlsVisible = true;
+                  "
                   @timeupdate="onVideoTimeUpdate"
-                  @webkitbeginfullscreen="isIosNativeVideoFullscreen = true; isVideoFullscreen = true; clearPreviewFullscreenHideTimer(); hidePreviewStageOverlay(); isFullscreenControlsVisible = true"
-                  @webkitendfullscreen="isIosNativeVideoFullscreen = false; syncPreviewFullscreen()"
+                  @webkitbeginfullscreen="
+                    isIosNativeVideoFullscreen = true;
+                    isVideoFullscreen = true;
+                    clearPreviewFullscreenHideTimer();
+                    hidePreviewStageOverlay();
+                    isFullscreenControlsVisible = true;
+                  "
+                  @webkitendfullscreen="
+                    isIosNativeVideoFullscreen = false;
+                    syncPreviewFullscreen();
+                  "
                   @error="handlePreviewAssetError"
                 ></video>
 
@@ -1312,7 +1418,9 @@ onBeforeUnmount(() => {
               <!-- Persistent Always-Visible Touch Video Controls Dock (auto-hides in fullscreen after 3s) -->
               <div
                 data-testid="preview-video-controls"
-                :data-controls-hidden="isVideoFullscreen && !isIosNativeVideoFullscreen && !isFullscreenControlsVisible ? 'true' : 'false'"
+                :data-controls-hidden="
+                  isVideoFullscreen && !isIosNativeVideoFullscreen && !isFullscreenControlsVisible ? 'true' : 'false'
+                "
                 class="flex shrink-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-2.5 sm:px-3 py-2 text-xs text-slate-100 isolate"
                 :class="
                   isVideoFullscreen && !isIosNativeVideoFullscreen
@@ -1407,9 +1515,13 @@ onBeforeUnmount(() => {
                         data-testid="preview-volume-slider-wrap"
                         :data-open="isPreviewVolumeOpen ? 'true' : 'false'"
                         class="flex items-center overflow-hidden transition-all duration-200"
-                        :class="isPreviewVolumeOpen ? 'mr-1.5 w-20 opacity-100 sm:w-24' : 'w-0 opacity-0 pointer-events-none'"
+                        :class="
+                          isPreviewVolumeOpen ? 'mr-1.5 w-20 opacity-100 sm:w-24' : 'w-0 opacity-0 pointer-events-none'
+                        "
                       >
-                        <div class="flex h-[38px] w-full items-center rounded-xl border border-slate-700 bg-slate-800 px-2">
+                        <div
+                          class="flex h-[38px] w-full items-center rounded-xl border border-slate-700 bg-slate-800 px-2"
+                        >
                           <input
                             type="range"
                             data-testid="preview-volume-slider"
@@ -1423,7 +1535,10 @@ onBeforeUnmount(() => {
                             @pointerup="onPreviewVolumeDragEnd"
                             @pointercancel="onPreviewVolumeDragEnd"
                             @input="setPreviewVolume($event.target.value)"
-                            @change="setPreviewVolume($event.target.value); onPreviewVolumeDragEnd()"
+                            @change="
+                              setPreviewVolume($event.target.value);
+                              onPreviewVolumeDragEnd();
+                            "
                           />
                         </div>
                       </div>
@@ -1432,9 +1547,11 @@ onBeforeUnmount(() => {
                         type="button"
                         data-testid="preview-mute-btn"
                         class="inline-flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
-                        :class="isVideoMuted || previewDisplayedVolume <= 0
-                          ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
-                          : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'"
+                        :class="
+                          isVideoMuted || previewDisplayedVolume <= 0
+                            ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                            : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                        "
                         aria-label="음소거"
                         @click="togglePreviewMute"
                       >
@@ -1442,7 +1559,9 @@ onBeforeUnmount(() => {
                       </button>
                     </div>
 
-                    <div class="flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1">
+                    <div
+                      class="flex min-h-[38px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2 py-1"
+                    >
                       <select
                         :value="videoPlaybackRate"
                         class="bg-transparent text-xs font-extrabold text-white focus:outline-none"
@@ -1484,18 +1603,43 @@ onBeforeUnmount(() => {
               class="w-full max-w-xl px-2"
               @error="handlePreviewAssetError"
             ></audio>
-            <iframe v-else-if="previewKind === 'pdf' && previewUrl" :src="previewUrl" class="h-[46vh] sm:h-[55vh] w-full rounded-2xl bg-white lg:h-full" title="PDF 미리보기"></iframe>
+            <iframe
+              v-else-if="previewKind === 'pdf' && previewUrl"
+              :src="previewUrl"
+              class="h-[46vh] sm:h-[55vh] w-full rounded-2xl bg-white lg:h-full"
+              title="PDF 미리보기"
+            ></iframe>
 
-            <div v-else-if="previewKind === 'text'" class="flex h-[44vh] sm:h-[52vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 lg:h-full">
-              <div v-if="isTextPreviewLoading" class="flex h-full items-center justify-center text-sm text-slate-300">텍스트 미리보기를 불러오는 중입니다.</div>
-              <div v-else-if="textPreviewError" class="flex h-full items-center justify-center px-6 text-center text-sm text-rose-300">{{ textPreviewError }}</div>
+            <div
+              v-else-if="previewKind === 'text'"
+              class="flex h-[44vh] sm:h-[52vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 lg:h-full"
+            >
+              <div v-if="isTextPreviewLoading" class="flex h-full items-center justify-center text-sm text-slate-300">
+                텍스트 미리보기를 불러오는 중입니다.
+              </div>
+              <div
+                v-else-if="textPreviewError"
+                class="flex h-full items-center justify-center px-6 text-center text-sm text-rose-300"
+              >
+                {{ textPreviewError }}
+              </div>
               <div v-else class="flex h-full min-h-0 flex-col">
-                <div class="border-b border-slate-800 px-4 py-2.5 text-xs text-slate-400">{{ textPreview?.truncated ? '미리보기용으로 일부만 표시합니다.' : '전체 텍스트를 표시합니다.' }}</div>
-                <pre class="min-h-0 flex-1 overflow-auto px-4 py-3.5 text-xs sm:text-sm font-mono leading-5 sm:leading-6 text-slate-100 overscroll-contain">{{ textPreview?.content || '' }}</pre>
+                <div class="border-b border-slate-800 px-4 py-2.5 text-xs text-slate-400">
+                  {{ textPreview?.truncated ? "미리보기용으로 일부만 표시합니다." : "전체 텍스트를 표시합니다." }}
+                </div>
+                <pre
+                  class="min-h-0 flex-1 overflow-auto px-4 py-3.5 text-xs sm:text-sm font-mono leading-5 sm:leading-6 text-slate-100 overscroll-contain"
+                  >{{ textPreview?.content || "" }}</pre
+                >
               </div>
             </div>
 
-            <div v-else class="rounded-3xl border border-dashed border-slate-700 px-8 py-14 text-center text-sm text-slate-300">현재 형식은 바로 미리보기를 지원하지 않습니다.</div>
+            <div
+              v-else
+              class="rounded-3xl border border-dashed border-slate-700 px-8 py-14 text-center text-sm text-slate-300"
+            >
+              현재 형식은 바로 미리보기를 지원하지 않습니다.
+            </div>
 
             <!-- Subtle Loading Indicator -->
             <div
@@ -1507,7 +1651,10 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Mobile Quick Bridge Bar -->
-            <div v-if="!isLockedFile && (previewKind === 'video' || previewKind === 'image')" class="mt-2.5 flex w-full justify-center lg:hidden">
+            <div
+              v-if="!isLockedFile && (previewKind === 'video' || previewKind === 'image')"
+              class="mt-2.5 flex w-full justify-center lg:hidden"
+            >
               <button
                 v-if="previewKind === 'video'"
                 type="button"
@@ -1529,11 +1676,19 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <aside class="flex w-full flex-col border-t border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:w-[360px] lg:border-l lg:border-t-0">
-            <div class="flex items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-slate-800 sm:px-6 sm:py-5">
+          <aside
+            class="flex w-full flex-col border-t border-gray-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:w-[360px] lg:border-l lg:border-t-0"
+          >
+            <div
+              class="flex items-start justify-between gap-3 border-b border-gray-200 px-5 py-4 dark:border-slate-800 sm:px-6 sm:py-5"
+            >
               <div class="min-w-0">
-                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400 dark:text-slate-400">파일 정보</p>
-                <h3 class="mt-2 truncate text-lg font-bold text-gray-900 dark:text-white sm:text-xl">{{ file.name }}</h3>
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-gray-400 dark:text-slate-400">
+                  파일 정보
+                </p>
+                <h3 class="mt-2 truncate text-lg font-bold text-gray-900 dark:text-white sm:text-xl">
+                  {{ file.name }}
+                </h3>
                 <p class="mt-2 text-sm text-gray-500 dark:text-slate-400">{{ locationLabel }}</p>
                 <div class="mt-3 flex flex-wrap gap-2">
                   <span
@@ -1548,106 +1703,182 @@ onBeforeUnmount(() => {
                 </div>
               </div>
 
-              <button type="button" class="hidden rounded-full p-2 text-gray-400 transition hover:bg-slate-100 hover:text-gray-600 active:scale-95 lg:inline-flex" title="닫기" aria-label="닫기" @click="handleClose">
+              <button
+                type="button"
+                class="hidden rounded-full p-2 text-gray-400 transition hover:bg-slate-100 hover:text-gray-600 active:scale-95 lg:inline-flex"
+                title="닫기"
+                aria-label="닫기"
+                @click="handleClose"
+              >
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
 
-        <div class="flex-1 space-y-5 px-5 py-4 sm:px-6 sm:py-5 lg:overflow-y-auto">
-          <div class="grid grid-cols-2 gap-3 lg:grid-cols-1">
-            <div class="rounded-2xl bg-slate-50 px-4 py-3.5"><p class="text-xs font-semibold uppercase tracking-wide text-gray-400">형식</p><p class="mt-1.5 text-sm font-bold text-gray-900">{{ (extension || '-').toUpperCase() }}</p></div>
-            <div class="rounded-2xl bg-slate-50 px-4 py-3.5"><p class="text-xs font-semibold uppercase tracking-wide text-gray-400">크기</p><p class="mt-1.5 text-sm font-bold text-gray-900">{{ formatBytes(file.sizeBytes) }}</p></div>
-          </div>
+            <div class="flex-1 space-y-5 px-5 py-4 sm:px-6 sm:py-5 lg:overflow-y-auto">
+              <div class="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                <div class="rounded-2xl bg-slate-50 px-4 py-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">형식</p>
+                  <p class="mt-1.5 text-sm font-bold text-gray-900">{{ (extension || "-").toUpperCase() }}</p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 px-4 py-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">크기</p>
+                  <p class="mt-1.5 text-sm font-bold text-gray-900">{{ formatBytes(file.sizeBytes) }}</p>
+                </div>
+              </div>
 
-          <div class="rounded-2xl border border-gray-200 px-4 py-4">
-            <dl class="space-y-3 text-sm text-gray-600">
-              <div class="flex items-center justify-between gap-4"><dt>업로드 시각</dt><dd class="text-right font-semibold text-gray-900">{{ formatDate(file.uploadDate) }}</dd></div>
-              <div class="flex items-center justify-between gap-4"><dt>수정 시각</dt><dd class="text-right font-semibold text-gray-900">{{ formatDate(file.updatedAt) }}</dd></div>
-              <div class="flex items-center justify-between gap-4"><dt>위치</dt><dd class="text-right font-semibold text-gray-900">{{ locationLabel }}</dd></div>
-              <div v-if="file.sharedWithMe" class="flex items-center justify-between gap-4"><dt>공유한 사람</dt><dd class="text-right font-semibold text-gray-900">{{ file.ownerName || file.ownerEmail || '-' }}</dd></div>
-              <div v-if="file.sharedWithMe" class="flex items-center justify-between gap-4"><dt>공유 시각</dt><dd class="text-right font-semibold text-gray-900">{{ formatDate(file.sharedAt) }}</dd></div>
-              <div class="flex items-start justify-between gap-4">
-                <dt>상태</dt>
-                <dd>
-                  <div class="flex flex-wrap justify-end gap-2">
-                    <span
-                      v-for="chip in statusChips"
-                      :key="`panel-${chip.key}`"
-                      class="status-pill"
-                      :class="`status-pill--${chip.tone}`"
-                    >
-                      <span class="status-pill__icon" :class="`status-pill__icon--${chip.icon}`"></span>
-                      {{ chip.label }}
-                    </span>
+              <div class="rounded-2xl border border-gray-200 px-4 py-4">
+                <dl class="space-y-3 text-sm text-gray-600">
+                  <div class="flex items-center justify-between gap-4">
+                    <dt>업로드 시각</dt>
+                    <dd class="text-right font-semibold text-gray-900">{{ formatDate(file.uploadDate) }}</dd>
                   </div>
-                </dd>
+                  <div class="flex items-center justify-between gap-4">
+                    <dt>수정 시각</dt>
+                    <dd class="text-right font-semibold text-gray-900">{{ formatDate(file.updatedAt) }}</dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-4">
+                    <dt>위치</dt>
+                    <dd class="text-right font-semibold text-gray-900">{{ locationLabel }}</dd>
+                  </div>
+                  <div v-if="file.sharedWithMe" class="flex items-center justify-between gap-4">
+                    <dt>공유한 사람</dt>
+                    <dd class="text-right font-semibold text-gray-900">
+                      {{ file.ownerName || file.ownerEmail || "-" }}
+                    </dd>
+                  </div>
+                  <div v-if="file.sharedWithMe" class="flex items-center justify-between gap-4">
+                    <dt>공유 시각</dt>
+                    <dd class="text-right font-semibold text-gray-900">{{ formatDate(file.sharedAt) }}</dd>
+                  </div>
+                  <div class="flex items-start justify-between gap-4">
+                    <dt>상태</dt>
+                    <dd>
+                      <div class="flex flex-wrap justify-end gap-2">
+                        <span
+                          v-for="chip in statusChips"
+                          :key="`panel-${chip.key}`"
+                          class="status-pill"
+                          :class="`status-pill--${chip.tone}`"
+                        >
+                          <span class="status-pill__icon" :class="`status-pill__icon--${chip.icon}`"></span>
+                          {{ chip.label }}
+                        </span>
+                      </div>
+                    </dd>
+                  </div>
+                </dl>
               </div>
-            </dl>
-          </div>
-          <div v-if="canManageVersions" class="file-version-panel rounded-2xl border border-gray-200 px-4 py-4">
-            <div class="flex items-center justify-between gap-3">
-              <div>
-                <p class="text-sm font-semibold text-gray-900">{{ "\uD30C\uC77C \uBC84\uC804" }}</p>
-                <p class="mt-1 text-xs text-gray-500">{{ "\uAD50\uCCB4 \uC804 \uD30C\uC77C\uC744 \uBCF5\uC6D0\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4." }}</p>
-              </div>
-              <button type="button" class="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition hover:bg-gray-50" :disabled="isFileVersionsLoading" @click="loadFileVersions">{{ "\uC0C8\uB85C\uACE0\uCE68" }}</button>
-            </div>
-            <div v-if="isFileVersionsLoading" class="mt-3 rounded-2xl bg-slate-50 px-4 py-5 text-center text-sm text-gray-500">{{ "\uBC84\uC804\uC744 \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4." }}</div>
-            <div v-else-if="fileVersionsError" class="mt-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600">{{ fileVersionsError }}</div>
-            <div v-else-if="fileVersions.length === 0" class="mt-3 rounded-2xl bg-slate-50 px-4 py-5 text-center text-sm text-gray-500">{{ "\uC800\uC7A5\uB41C \uC774\uC804 \uBC84\uC804\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }}</div>
-            <div v-else class="mt-3 space-y-2">
-              <div v-for="version in fileVersions" :key="version.idx" class="rounded-2xl bg-slate-50 px-3 py-3">
+              <div v-if="canManageVersions" class="file-version-panel rounded-2xl border border-gray-200 px-4 py-4">
                 <div class="flex items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <p class="truncate text-sm font-semibold text-gray-900">v{{ version.versionNumber }} · {{ version.fileOriginName }}</p>
-                    <p class="mt-1 text-xs text-gray-500">{{ formatDate(version.createdAt) }} · {{ formatBytes(version.fileSize) }}</p>
+                  <div>
+                    <p class="text-sm font-semibold text-gray-900">{{ "\uD30C\uC77C \uBC84\uC804" }}</p>
+                    <p class="mt-1 text-xs text-gray-500">
+                      {{ "\uAD50\uCCB4 \uC804 \uD30C\uC77C\uC744 \uBCF5\uC6D0\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4." }}
+                    </p>
                   </div>
-                  <button type="button" class="shrink-0 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300" :disabled="restoringVersionId === version.idx" @click="handleRestoreVersion(version)">{{ restoringVersionId === version.idx ? "\uBCF5\uC6D0 \uC911" : "\uBCF5\uC6D0" }}</button>
+                  <button
+                    type="button"
+                    class="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
+                    :disabled="isFileVersionsLoading"
+                    @click="loadFileVersions"
+                  >
+                    {{ "\uC0C8\uB85C\uACE0\uCE68" }}
+                  </button>
+                </div>
+                <div
+                  v-if="isFileVersionsLoading"
+                  class="mt-3 rounded-2xl bg-slate-50 px-4 py-5 text-center text-sm text-gray-500"
+                >
+                  {{ "\uBC84\uC804\uC744 \uBD88\uB7EC\uC624\uB294 \uC911\uC785\uB2C8\uB2E4." }}
+                </div>
+                <div v-else-if="fileVersionsError" class="mt-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-600">
+                  {{ fileVersionsError }}
+                </div>
+                <div
+                  v-else-if="fileVersions.length === 0"
+                  class="mt-3 rounded-2xl bg-slate-50 px-4 py-5 text-center text-sm text-gray-500"
+                >
+                  {{ "\uC800\uC7A5\uB41C \uC774\uC804 \uBC84\uC804\uC774 \uC5C6\uC2B5\uB2C8\uB2E4." }}
+                </div>
+                <div v-else class="mt-3 space-y-2">
+                  <div v-for="version in fileVersions" :key="version.idx" class="rounded-2xl bg-slate-50 px-3 py-3">
+                    <div class="flex items-center justify-between gap-3">
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-gray-900">
+                          v{{ version.versionNumber }} · {{ version.fileOriginName }}
+                        </p>
+                        <p class="mt-1 text-xs text-gray-500">
+                          {{ formatDate(version.createdAt) }} · {{ formatBytes(version.fileSize) }}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        class="shrink-0 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                        :disabled="restoringVersionId === version.idx"
+                        @click="handleRestoreVersion(version)"
+                      >
+                        {{ restoringVersionId === version.idx ? "\uBCF5\uC6D0 \uC911" : "\uBCF5\uC6D0" }}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        <div class="sticky bottom-0 space-y-2 border-t border-gray-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-6 sm:py-5">
-          <button
-            v-if="previewKind === 'video' && !isLockedFile"
-            type="button"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-purple-500/30 bg-purple-500/10 px-4 py-2.5 text-xs font-extrabold text-purple-600 transition hover:bg-purple-500/20 dark:text-purple-300"
-            @click="handleOpenInMediaTheater"
-          >
-            <i class="fa-solid fa-clapperboard"></i>
-            <span>미디어 시어터 플레이어로 열기 (이어보기·배속·자막)</span>
-          </button>
+            <div
+              class="sticky bottom-0 space-y-2 border-t border-gray-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-6 sm:py-5"
+            >
+              <button
+                v-if="previewKind === 'video' && !isLockedFile"
+                type="button"
+                class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-purple-500/30 bg-purple-500/10 px-4 py-2.5 text-xs font-extrabold text-purple-600 transition hover:bg-purple-500/20 dark:text-purple-300"
+                @click="handleOpenInMediaTheater"
+              >
+                <i class="fa-solid fa-clapperboard"></i>
+                <span>미디어 시어터 플레이어로 열기 (이어보기·배속·자막)</span>
+              </button>
 
-          <button
-            v-else-if="previewKind === 'image' && !isLockedFile"
-            type="button"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-600 transition hover:bg-emerald-500/20 dark:text-emerald-300"
-            @click="handleOpenInPhotoLightbox"
-          >
-            <i class="fa-solid fa-images"></i>
-            <span>사진첩 라이트박스로 열기 (확대·회전·슬라이드쇼)</span>
-          </button>
+              <button
+                v-else-if="previewKind === 'image' && !isLockedFile"
+                type="button"
+                class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-600 transition hover:bg-emerald-500/20 dark:text-emerald-300"
+                @click="handleOpenInPhotoLightbox"
+              >
+                <i class="fa-solid fa-images"></i>
+                <span>사진첩 라이트박스로 열기 (확대·회전·슬라이드쇼)</span>
+              </button>
 
-          <button
-            v-if="canShareDownloadLink"
-            type="button"
-            class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-sky-500/35 bg-sky-500/10 px-4 py-2.5 text-xs font-extrabold text-sky-600 transition hover:bg-sky-500/20 dark:text-sky-300"
-            @click="emit('share-download-link', file)"
-          >
-            <i class="fa-solid fa-link"></i>
-            <span>다운로드 링크 공유</span>
-          </button>
+              <button
+                v-if="canShareDownloadLink"
+                type="button"
+                class="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-sky-500/35 bg-sky-500/10 px-4 py-2.5 text-xs font-extrabold text-sky-600 transition hover:bg-sky-500/20 dark:text-sky-300"
+                @click="emit('share-download-link', file)"
+              >
+                <i class="fa-solid fa-link"></i>
+                <span>다운로드 링크 공유</span>
+              </button>
 
-          <button v-if="!canDownload" type="button" class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400" disabled>
-            {{ isLockedFile ? '잠긴 파일은 다운로드할 수 없습니다.' : '다운로드 불가' }}
-          </button>
-          <button v-else type="button" class="inline-flex w-full items-center justify-center rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300" :disabled="isDownloading" @click="handleDownload">{{ isDownloading ? "다운로드 중..." : "다운로드" }}</button>
-        </div>
-      </aside>
+              <button
+                v-if="!canDownload"
+                type="button"
+                class="inline-flex w-full items-center justify-center rounded-2xl bg-slate-200 px-4 py-3 text-sm font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                disabled
+              >
+                {{ isLockedFile ? "잠긴 파일은 다운로드할 수 없습니다." : "다운로드 불가" }}
+              </button>
+              <button
+                v-else
+                type="button"
+                class="inline-flex w-full items-center justify-center rounded-2xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-300"
+                :disabled="isDownloading"
+                @click="handleDownload"
+              >
+                {{ isDownloading ? "다운로드 중..." : "다운로드" }}
+              </button>
+            </div>
+          </aside>
         </div>
       </div>
     </div>

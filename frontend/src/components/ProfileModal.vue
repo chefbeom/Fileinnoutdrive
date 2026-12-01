@@ -1,11 +1,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import {
-  updateSettingsProfile,
-  uploadSettingsProfileImage,
-  withdrawSettingsAccount,
-} from "@/api/featerApi.js";
+import { updateSettingsProfile, uploadSettingsProfileImage, withdrawSettingsAccount } from "@/api/featerApi.js";
 import { STORAGE_ADDON_PRODUCTS, formatKrw } from "@/constants/billingProducts.js";
 import { useAuthStore } from "@/stores/useAuthStore.js";
 import { useFileStore } from "@/stores/useFileStore.js";
@@ -98,7 +94,7 @@ watch(
   (value) => {
     activeTab.value = value || "profile";
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 watch(
@@ -107,7 +103,7 @@ watch(
     if (!profile) return;
     syncForm(profile);
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 watch(
@@ -127,7 +123,7 @@ watch(
     if (!fileStore.storageSummary && !fileStore.storageLoading) {
       fileStore.fetchStorageSummary().catch(() => {});
     }
-  },
+  }
 );
 
 const profileInitials = computed(() => getProfileInitials(profileForm.value, authStore.user));
@@ -300,7 +296,7 @@ const handleConfirmWithdraw = async () => {
   }
 
   const confirmed = window.confirm(
-    "정말로 회원 탈퇴를 진행하시겠습니까?\n업로드한 모든 파일, 폴더, 개인 페이지 및 계정 정보가 즉시 영구 삭제되며 복구할 수 없습니다.",
+    "정말로 회원 탈퇴를 진행하시겠습니까?\n업로드한 모든 파일, 폴더, 개인 페이지 및 계정 정보가 즉시 영구 삭제되며 복구할 수 없습니다."
   );
   if (!confirmed) {
     return;
@@ -375,10 +371,21 @@ const handleConfirmWithdraw = async () => {
                   <h3>{{ profileForm.displayName }}</h3>
                   <p>{{ profileForm.email }}</p>
                   <div class="profile-hero__actions">
-                    <button type="button" class="settings-ghost-button" :disabled="isUploadingImage" @click="openProfileImagePicker">
+                    <button
+                      type="button"
+                      class="settings-ghost-button"
+                      :disabled="isUploadingImage"
+                      @click="openProfileImagePicker"
+                    >
                       {{ isUploadingImage ? "이미지 적용 중..." : "프로필 이미지 변경" }}
                     </button>
-                    <input ref="profileImageInput" type="file" accept="image/png,image/jpeg" hidden @change="handleProfileImageChange" />
+                    <input
+                      ref="profileImageInput"
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      hidden
+                      @change="handleProfileImageChange"
+                    />
                     <span class="settings-meta">가입일 : {{ formatDate(profileForm.joinedAt) }}</span>
                   </div>
                   <p v-if="imageFeedback" class="settings-feedback">{{ imageFeedback }}</p>
@@ -401,9 +408,13 @@ const handleConfirmWithdraw = async () => {
                   <span class="settings-danger-card__badge">계정 삭제</span>
                   <h3 class="settings-danger-card__title">회원 탈퇴</h3>
                   <p class="settings-help">
-                    탈퇴 시 업로드한 모든 파일·폴더, 개인 페이지, 그룹·공유 연결 및 설정 정보가 즉시 영구 삭제되며 복구할 수 없습니다.
+                    탈퇴 시 업로드한 모든 파일·폴더, 개인 페이지, 그룹·공유 연결 및 설정 정보가 즉시 영구 삭제되며
+                    복구할 수 없습니다.
                   </p>
-                  <p v-if="!profileForm.withdrawAllowed && profileForm.withdrawBlockedReason" class="settings-danger-card__notice">
+                  <p
+                    v-if="!profileForm.withdrawAllowed && profileForm.withdrawBlockedReason"
+                    class="settings-danger-card__notice"
+                  >
                     <i class="fa-solid fa-circle-info"></i>
                     <span>{{ profileForm.withdrawBlockedReason }}</span>
                   </p>
@@ -431,11 +442,9 @@ const handleConfirmWithdraw = async () => {
             <section v-else-if="activeTab === 'mediaPhotos'" class="settings-pane">
               <div class="settings-card">
                 <h3 class="settings-section__title">미디어 (동영상 스트리밍) 설정</h3>
-                <p class="settings-help">
-                  파일 저장소에 있는 동영상을 미디어 화면에 어떻게 표시할지 설정합니다.
-                </p>
+                <p class="settings-help">파일 저장소에 있는 동영상을 미디어 화면에 어떻게 표시할지 설정합니다.</p>
 
-                <div class="settings-grid settings-grid--two" style="margin-top: 12px;">
+                <div class="settings-grid settings-grid--two" style="margin-top: 12px">
                   <label class="settings-field">
                     <span class="settings-field__label">미디어 파일 표시 범위</span>
                     <select
@@ -464,7 +473,7 @@ const handleConfirmWithdraw = async () => {
                   </label>
                 </div>
 
-                <label class="settings-check" style="margin-top: 8px;">
+                <label class="settings-check" style="margin-top: 8px">
                   <input
                     type="checkbox"
                     :checked="mediaPhotoStore.preferences.enableContinueWatching"
@@ -494,11 +503,9 @@ const handleConfirmWithdraw = async () => {
 
               <div class="settings-card">
                 <h3 class="settings-section__title">사진첩 설정</h3>
-                <p class="settings-help">
-                  파일 저장소에 있는 사진을 사진첩 화면에 어떻게 표시할지 설정합니다.
-                </p>
+                <p class="settings-help">파일 저장소에 있는 사진을 사진첩 화면에 어떻게 표시할지 설정합니다.</p>
 
-                <div class="settings-grid settings-grid--two" style="margin-top: 12px;">
+                <div class="settings-grid settings-grid--two" style="margin-top: 12px">
                   <label class="settings-field">
                     <span class="settings-field__label">사진첩 파일 표시 범위</span>
                     <select
@@ -524,7 +531,7 @@ const handleConfirmWithdraw = async () => {
                   </label>
                 </div>
 
-                <label class="settings-check" style="margin-top: 8px;">
+                <label class="settings-check" style="margin-top: 8px">
                   <input
                     type="checkbox"
                     :checked="mediaPhotoStore.preferences.hideSensitiveExifOnShare"
@@ -549,8 +556,8 @@ const handleConfirmWithdraw = async () => {
                   </div>
                 </div>
                 <p class="settings-help">
-                  비밀번호 변경은 기존 로그인 화면에서 진행해 주세요. 여기에서는 프로필 공개 범위와
-                  보안 알림 수신 여부를 관리할 수 있습니다.
+                  비밀번호 변경은 기존 로그인 화면에서 진행해 주세요. 여기에서는 프로필 공개 범위와 보안 알림 수신
+                  여부를 관리할 수 있습니다.
                 </p>
               </div>
 
@@ -568,10 +575,13 @@ const handleConfirmWithdraw = async () => {
                   <span class="settings-danger-card__badge">위험 구역</span>
                   <h3 class="settings-danger-card__title">회원 탈퇴</h3>
                   <p class="settings-help">
-                    계정을 탈퇴하면 저장소에 업로드한 파일과 폴더, 워크스페이스 문서, 공유 및 그룹 정보가 모두 즉시 삭제됩니다.
-                    삭제된 이후에는 동일 이메일로 재가입하더라도 이전 데이터를 복구할 수 없습니다.
+                    계정을 탈퇴하면 저장소에 업로드한 파일과 폴더, 워크스페이스 문서, 공유 및 그룹 정보가 모두 즉시
+                    삭제됩니다. 삭제된 이후에는 동일 이메일로 재가입하더라도 이전 데이터를 복구할 수 없습니다.
                   </p>
-                  <p v-if="!profileForm.withdrawAllowed && profileForm.withdrawBlockedReason" class="settings-danger-card__notice">
+                  <p
+                    v-if="!profileForm.withdrawAllowed && profileForm.withdrawBlockedReason"
+                    class="settings-danger-card__notice"
+                  >
                     <i class="fa-solid fa-circle-info"></i>
                     <span>{{ profileForm.withdrawBlockedReason }}</span>
                   </p>
@@ -604,13 +614,17 @@ const handleConfirmWithdraw = async () => {
                 <label class="settings-field">
                   <span class="settings-field__label">언어</span>
                   <select v-model="profileForm.localeCode" class="settings-input">
-                    <option v-for="option in localeOptions" :key="option.code" :value="option.code">{{ option.label }}</option>
+                    <option v-for="option in localeOptions" :key="option.code" :value="option.code">
+                      {{ option.label }}
+                    </option>
                   </select>
                 </label>
                 <label class="settings-field">
                   <span class="settings-field__label">지역</span>
                   <select v-model="profileForm.regionCode" class="settings-input">
-                    <option v-for="option in regionOptions" :key="option.code" :value="option.code">{{ option.label }}</option>
+                    <option v-for="option in regionOptions" :key="option.code" :value="option.code">
+                      {{ option.label }}
+                    </option>
                   </select>
                 </label>
               </div>
@@ -648,7 +662,9 @@ const handleConfirmWithdraw = async () => {
                 <div class="storage-panel__bar">
                   <div :style="{ width: storageUsageWidth }"></div>
                 </div>
-                <p class="settings-help">{{ formatBytes(storageSummary.usedBytes) }} / {{ formatBytes(storageSummary.quotaBytes) }} 사용 중</p>
+                <p class="settings-help">
+                  {{ formatBytes(storageSummary.usedBytes) }} / {{ formatBytes(storageSummary.quotaBytes) }} 사용 중
+                </p>
 
                 <div class="settings-grid settings-grid--three">
                   <div class="settings-info-box">
@@ -657,7 +673,9 @@ const handleConfirmWithdraw = async () => {
                   </div>
                   <div class="settings-info-box">
                     <span class="settings-info-box__label">추가 용량</span>
-                    <strong>{{ formatBytes(storageSummary.baseQuotaBytes || profileForm.storageBaseQuotaBytes) }}</strong>
+                    <strong>{{
+                      formatBytes(storageSummary.baseQuotaBytes || profileForm.storageBaseQuotaBytes)
+                    }}</strong>
                   </div>
                   <div class="settings-info-box">
                     <span class="settings-info-box__label">활성 파일</span>
@@ -699,7 +717,12 @@ const handleConfirmWithdraw = async () => {
         <p v-if="saveError" class="settings-error">{{ saveError }}</p>
         <div class="settings-modal__actions">
           <button type="button" class="settings-secondary-button" @click="emit('close')">닫기</button>
-          <button type="button" class="settings-primary-button" :disabled="isSaving || isLoading || isUploadingImage" @click="handleSave">
+          <button
+            type="button"
+            class="settings-primary-button"
+            :disabled="isSaving || isLoading || isUploadingImage"
+            @click="handleSave"
+          >
             {{ isSaving ? "저장 중..." : "설정 저장" }}
           </button>
         </div>
@@ -720,7 +743,8 @@ const handleConfirmWithdraw = async () => {
           <div class="settings-withdraw-dialog__body">
             <div class="settings-withdraw-warning">
               <p class="settings-withdraw-warning__lead">
-                <strong>{{ profileForm.email }}</strong> 계정과 연결된 아래 데이터가 즉시 영구 삭제되며 복구할 수 없습니다.
+                <strong>{{ profileForm.email }}</strong> 계정과 연결된 아래 데이터가 즉시 영구 삭제되며 복구할 수
+                없습니다.
               </p>
               <ul class="settings-withdraw-warning__list">
                 <li>업로드한 모든 드라이브 파일, 폴더, 파일 버전 및 스토리지(MinIO) 객체</li>
@@ -730,9 +754,7 @@ const handleConfirmWithdraw = async () => {
             </div>
 
             <label v-if="profileForm.socialAccount" class="settings-field">
-              <span class="settings-field__label">
-                {{ socialProviderLabel }} 소셜 계정 확인 문구 입력
-              </span>
+              <span class="settings-field__label"> {{ socialProviderLabel }} 소셜 계정 확인 문구 입력 </span>
               <input
                 v-model="withdrawConfirmationText"
                 type="text"
@@ -742,7 +764,8 @@ const handleConfirmWithdraw = async () => {
                 @keyup.enter="handleConfirmWithdraw"
               />
               <span class="settings-meta">
-                본인 확인을 위해 <strong>{{ WITHDRAW_CONFIRMATION_PHRASE }}</strong> 또는 계정 이메일을 정확히 입력해 주세요.
+                본인 확인을 위해 <strong>{{ WITHDRAW_CONFIRMATION_PHRASE }}</strong> 또는 계정 이메일을 정확히 입력해
+                주세요.
               </span>
             </label>
 

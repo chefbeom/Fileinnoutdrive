@@ -122,7 +122,9 @@ export const commonSuffixLength = (a = "", b = "", maxPrefix = 0) => {
  * Normalizes a folder name and extracts season/special markers.
  */
 export const analyzeFolderTitle = (rawFolderName = "") => {
-  let working = String(rawFolderName || "").normalize("NFC").trim();
+  let working = String(rawFolderName || "")
+    .normalize("NFC")
+    .trim();
 
   for (const pattern of RELEASE_TAG_PATTERNS) {
     working = working.replace(pattern, " ");
@@ -162,10 +164,11 @@ export const analyzeFolderTitle = (rawFolderName = "") => {
     seasonKind = "special";
   }
 
-  const cleanBaseTitle = working
-    .replace(/^[\s._\-~:]+|[\s._\-~:]+$/g, "")
-    .replace(/\s{2,}/g, " ")
-    .trim() || String(rawFolderName || "").trim();
+  const cleanBaseTitle =
+    working
+      .replace(/^[\s._\-~:]+|[\s._\-~:]+$/g, "")
+      .replace(/\s{2,}/g, " ")
+      .trim() || String(rawFolderName || "").trim();
 
   const compactBase = toCompactKey(cleanBaseTitle);
   const compactOriginal = toCompactKey(rawFolderName);
@@ -177,7 +180,7 @@ export const analyzeFolderTitle = (rawFolderName = "") => {
     compactOriginal,
     seasonKind,
     seasonNumberHint,
-    extractedSeasonLabel: isSpecial ? (specialTypeLabel || "특별편") : extractedSeasonLabel,
+    extractedSeasonLabel: isSpecial ? specialTypeLabel || "특별편" : extractedSeasonLabel,
     isSpecial,
     specialTypeLabel,
   };
@@ -198,11 +201,7 @@ export const computeFolderPairSimilarity = (unitA, unitB) => {
   }
 
   const sameParentBonus =
-    unitA?.parentId != null &&
-    unitB?.parentId != null &&
-    String(unitA.parentId) === String(unitB.parentId)
-      ? 0.08
-      : 0;
+    unitA?.parentId != null && unitB?.parentId != null && String(unitA.parentId) === String(unitB.parentId) ? 0.08 : 0;
 
   // S1: Exact base title match after removing season/special markers
   if (A === B && A.length >= 2) {
@@ -268,7 +267,9 @@ export const computeFolderPairSimilarity = (unitA, unitB) => {
  * Parses episode number and title from a video filename.
  */
 export const parseEpisodeFromFilename = (fileName = "") => {
-  const raw = String(fileName || "").normalize("NFC").trim();
+  const raw = String(fileName || "")
+    .normalize("NFC")
+    .trim();
   const withoutExt = raw.replace(/\.[^.]+$/, "");
 
   for (const rule of SPECIAL_MARKER_RULES) {
@@ -310,7 +311,7 @@ export const parseEpisodeFromFilename = (fileName = "") => {
 
   // 3) " - 01 " or "[01]" or "_01_" avoiding resolution numbers (720, 1080, 2160, 264, 265, years)
   const dashMatch = /(?:[-_[\s])0*(\d{1,3})(?:v\d)?(?=$|[\s\]_.-])/i.exec(
-    withoutExt.replace(/\b(?:19\d{2}|20\d{2}|480|720|1080|1440|2160|264|265)\b/g, ""),
+    withoutExt.replace(/\b(?:19\d{2}|20\d{2}|480|720|1080|1440|2160|264|265)\b/g, "")
   );
   if (dashMatch) {
     const ep = Number(dashMatch[1]);
@@ -362,12 +363,14 @@ export const orderAndLabelSeasons = (
   seasonUnits = [],
   customSeasonLabels = {},
   customOrderIds = [],
-  { rootChildFolderId = null, rootChildTitle = "" } = {},
+  { rootChildFolderId = null, rootChildTitle = "" } = {}
 ) => {
   const customOrderMap = new Map();
   customOrderIds.forEach((id, idx) => customOrderMap.set(String(id), idx));
   const rootChildKey = rootChildFolderId != null ? String(rootChildFolderId) : null;
-  const compactRootTitle = rootChildTitle ? toCompactKey(analyzeFolderTitle(rootChildTitle).cleanBaseTitle || rootChildTitle) : "";
+  const compactRootTitle = rootChildTitle
+    ? toCompactKey(analyzeFolderTitle(rootChildTitle).cleanBaseTitle || rootChildTitle)
+    : "";
 
   const sorted = [...seasonUnits].sort((a, b) => {
     const idA = String(a.folderId);
@@ -469,10 +472,10 @@ export const orderAndLabelSeasons = (
 
 const sortResolvedSeries = (seriesList = []) => {
   return seriesList.sort((a, b) => {
-    if ((b.watchingCount > 0) !== (a.watchingCount > 0)) {
+    if (b.watchingCount > 0 !== a.watchingCount > 0) {
       return b.watchingCount > 0 ? 1 : -1;
     }
-    if ((b.seasonCount > 1) !== (a.seasonCount > 1)) {
+    if (b.seasonCount > 1 !== a.seasonCount > 1) {
       return b.seasonCount > 1 ? 1 : -1;
     }
     return (b.latestUploadMs || 0) - (a.latestUploadMs || 0);
@@ -525,11 +528,7 @@ const resolveAreaMembership = (unit, areaById, folderById) => {
     visited.add(unitId);
   }
 
-  let cursorId = folderById.has(unitId)
-    ? unitId
-    : unit.parentId != null
-      ? String(unit.parentId)
-      : "";
+  let cursorId = folderById.has(unitId) ? unitId : unit.parentId != null ? String(unit.parentId) : "";
 
   while (cursorId && !visited.has(cursorId)) {
     visited.add(cursorId);
@@ -569,13 +568,13 @@ export const classifyMediaSeries = ({
 } = {}) => {
   const manualSeriesList = Array.isArray(seriesOverrides?.manualSeries) ? seriesOverrides.manualSeries : [];
   const cannotLinkPairs = new Set(
-    (Array.isArray(seriesOverrides?.cannotLink) ? seriesOverrides.cannotLink : []).map(
-      (pair) => makePairKey(pair?.[0], pair?.[1]),
-    ),
+    (Array.isArray(seriesOverrides?.cannotLink) ? seriesOverrides.cannotLink : []).map((pair) =>
+      makePairKey(pair?.[0], pair?.[1])
+    )
   );
   const autoClassifyEnabled = seriesOverrides?.autoClassifyEnabled !== false;
   const validAreas = (Array.isArray(mediaAreas) ? mediaAreas : []).filter(
-    (area) => area && area.folderId != null && !String(area.folderId).startsWith("__"),
+    (area) => area && area.folderId != null && !String(area.folderId).startsWith("__")
   );
   const areaById = new Map(validAreas.map((area) => [String(area.folderId), area]));
 
@@ -590,11 +589,9 @@ export const classifyMediaSeries = ({
           isSpecialEpisode: parsedEp.isSpecialEpisode,
           episodeBadge: parsedEp.episodeBadge,
         };
-      }),
+      })
     );
-    const timestamps = episodes
-      .map((e) => e.uploadedAtMs || e.lastModifiedMs || 0)
-      .filter((v) => v > 0);
+    const timestamps = episodes.map((e) => e.uploadedAtMs || e.lastModifiedMs || 0).filter((v) => v > 0);
     const earliestUploadMs = timestamps.length > 0 ? Math.min(...timestamps) : 0;
 
     return {
@@ -613,9 +610,7 @@ export const classifyMediaSeries = ({
   // [Step 1] Apply user manualSeries first (highest priority)
   for (const manual of manualSeriesList) {
     if (!manual || !Array.isArray(manual.folderIds)) continue;
-    const validUnits = manual.folderIds
-      .map((id) => unitById.get(String(id)))
-      .filter(Boolean);
+    const validUnits = manual.folderIds.map((id) => unitById.get(String(id))).filter(Boolean);
     if (!validUnits.length) continue;
 
     validUnits.forEach((u) => assignedFolderIds.add(String(u.folderId)));
@@ -623,7 +618,7 @@ export const classifyMediaSeries = ({
     const orderedSeasons = orderAndLabelSeasons(
       validUnits,
       manual.seasonLabels || {},
-      manual.folderIds.map((id) => String(id)),
+      manual.folderIds.map((id) => String(id))
     );
 
     resolvedSeries.push(
@@ -638,9 +633,9 @@ export const classifyMediaSeries = ({
         coverFileId: manual.coverFileId || null,
         areaFolderId: firstAreaMembership ? String(firstAreaMembership.area.folderId) : null,
         areaName: firstAreaMembership
-          ? (firstAreaMembership.area.name || folderById.get(String(firstAreaMembership.area.folderId))?.name || "")
+          ? firstAreaMembership.area.name || folderById.get(String(firstAreaMembership.area.folderId))?.name || ""
           : "",
-      }),
+      })
     );
   }
 
@@ -705,12 +700,12 @@ export const classifyMediaSeries = ({
               const cA = areaChildClusters[i];
               const cB = areaChildClusters[j];
               const blocked = cA.units.some((uA) =>
-                cB.units.some((uB) => cannotLinkPairs.has(makePairKey(uA.folderId, uB.folderId))),
+                cB.units.some((uB) => cannotLinkPairs.has(makePairKey(uA.folderId, uB.folderId)))
               );
               if (blocked) continue;
               const sim = computeFolderPairSimilarity(
                 { name: cA.directChild.name, analyzed: cA.representativeAnalyzed, parentId: areaKey },
-                { name: cB.directChild.name, analyzed: cB.representativeAnalyzed, parentId: areaKey },
+                { name: cB.directChild.name, analyzed: cB.representativeAnalyzed, parentId: areaKey }
               );
               if (sim.score >= 0.8 && sim.score > bestScore) {
                 bestScore = sim.score;
@@ -731,13 +726,16 @@ export const classifyMediaSeries = ({
       for (const cluster of areaChildClusters) {
         const rootChildId = String(cluster.directChild.id);
         const rootChildTitle = cluster.mergedSiblings
-          ? (cluster.representativeAnalyzed?.cleanBaseTitle || cluster.directChild.name)
-          : (cluster.directChild.name || cluster.units[0]?.name);
+          ? cluster.representativeAnalyzed?.cleanBaseTitle || cluster.directChild.name
+          : cluster.directChild.name || cluster.units[0]?.name;
         const orderedSeasons = orderAndLabelSeasons(cluster.units, {}, [], {
           rootChildFolderId: cluster.mergedSiblings ? null : rootChildId,
           rootChildTitle,
         });
-        const stableKey = orderedSeasons.map((s) => s.folderId).sort().join("_");
+        const stableKey = orderedSeasons
+          .map((s) => s.folderId)
+          .sort()
+          .join("_");
         resolvedSeries.push(
           buildSeriesObject({
             id: `area_${areaKey}_${rootChildId}_${stableKey}`,
@@ -752,7 +750,7 @@ export const classifyMediaSeries = ({
             areaFolderId: areaKey,
             areaName: areaDisplayName,
             rootChildFolderId: rootChildId,
-          }),
+          })
         );
       }
 
@@ -771,7 +769,7 @@ export const classifyMediaSeries = ({
             seasons: orderedDirect,
             areaFolderId: areaKey,
             areaName: areaDisplayName,
-          }),
+          })
         );
       }
     }
@@ -791,7 +789,7 @@ export const classifyMediaSeries = ({
           confidence: 1.0,
           matchReason: "폴더 개별 표시",
           seasons: ordered,
-        }),
+        })
       );
     }
     sortResolvedSeries(resolvedSeries);
@@ -819,11 +817,7 @@ export const classifyMediaSeries = ({
     }
 
     // Check hierarchical structure: same non-root parent folder AND child names look like season folders
-    if (
-      uA.parentId != null &&
-      uB.parentId != null &&
-      String(uA.parentId) === String(uB.parentId)
-    ) {
+    if (uA.parentId != null && uB.parentId != null && String(uA.parentId) === String(uB.parentId)) {
       const parentFolder = folderById.get(String(uA.parentId));
       const bothHaveSeasonMarkers =
         (uA.analyzed.seasonKind !== "normal" || uA.analyzed.isSpecial) &&
@@ -996,18 +990,16 @@ function buildSeriesObject({
     }
   }
 
-  const totalDurationSeconds = allEpisodes.reduce(
-    (sum, ep) => sum + (Number(ep.durationSeconds) || 0),
-    0,
-  );
+  const totalDurationSeconds = allEpisodes.reduce((sum, ep) => sum + (Number(ep.durationSeconds) || 0), 0);
   const completedCount = allEpisodes.filter((ep) => ep.completed).length;
   const watchingEpisodes = allEpisodes.filter((ep) => ep.watchState === "watching");
-  const overallProgressPercent = allEpisodes.length > 0
-    ? Math.round(
-        allEpisodes.reduce((sum, ep) => sum + (ep.completed ? 100 : Number(ep.progressPercent) || 0), 0) /
-          allEpisodes.length,
-      )
-    : 0;
+  const overallProgressPercent =
+    allEpisodes.length > 0
+      ? Math.round(
+          allEpisodes.reduce((sum, ep) => sum + (ep.completed ? 100 : Number(ep.progressPercent) || 0), 0) /
+            allEpisodes.length
+        )
+      : 0;
 
   // Next episode to watch: either most recently watching episode, or first unwatched episode
   const nextEpisode =
@@ -1016,15 +1008,10 @@ function buildSeriesObject({
     allEpisodes[0] ||
     null;
 
-  const explicitCover = coverFileId
-    ? allEpisodes.find((ep) => String(ep.id) === String(coverFileId))
-    : null;
+  const explicitCover = coverFileId ? allEpisodes.find((ep) => String(ep.id) === String(coverFileId)) : null;
   const coverEpisode = explicitCover || nextEpisode || allEpisodes[0] || null;
 
-  const latestUploadMs = allEpisodes.reduce(
-    (max, ep) => Math.max(max, ep.uploadedAtMs || ep.lastModifiedMs || 0),
-    0,
-  );
+  const latestUploadMs = allEpisodes.reduce((max, ep) => Math.max(max, ep.uploadedAtMs || ep.lastModifiedMs || 0), 0);
 
   return {
     id,

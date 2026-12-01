@@ -15,7 +15,9 @@ const RECENT_TABS = [
 ];
 
 const normalizeTab = (rawTab) => {
-  const val = String(rawTab || "").trim().toLowerCase();
+  const val = String(rawTab || "")
+    .trim()
+    .toLowerCase();
   if (val === "uploaded" || val === "accessed") return val;
   return "all";
 };
@@ -26,7 +28,7 @@ watch(
   () => route.query.tab,
   (nextTab) => {
     activeTab.value = normalizeTab(nextTab);
-  },
+  }
 );
 
 const selectTab = (tabValue) => {
@@ -44,13 +46,13 @@ const thirtyDaysAgo = new Date();
 thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
 const recentFilesAll = computed(() =>
-  fileStore.recentFiles.filter((file) => new Date(file.lastModified) >= thirtyDaysAgo),
+  fileStore.recentFiles.filter((file) => new Date(file.lastModified) >= thirtyDaysAgo)
 );
 
 const recentFilesUploaded = computed(() =>
   (fileStore.recentUploadedFiles || []).filter(
-    (file) => new Date(file.uploadDate || file.lastModified) >= thirtyDaysAgo,
-  ),
+    (file) => new Date(file.uploadDate || file.lastModified) >= thirtyDaysAgo
+  )
 );
 
 const recentFilesAccessed = computed(() => fileStore.recentAccessedFiles || []);
@@ -79,13 +81,11 @@ const viewTitle = computed(() => {
 </script>
 
 <template>
-  <BaseFileView
-    :title="viewTitle"
-    :files="activeFiles"
-    @delete="fileStore.moveToTrash"
-  >
+  <BaseFileView :title="viewTitle" :files="activeFiles" @delete="fileStore.moveToTrash">
     <template #header-bottom>
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm">
+      <div
+        class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm"
+      >
         <div class="flex flex-wrap items-center gap-2">
           <button
             v-for="tab in RECENT_TABS"

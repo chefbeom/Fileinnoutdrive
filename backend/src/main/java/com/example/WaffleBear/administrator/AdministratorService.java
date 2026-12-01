@@ -3,7 +3,7 @@ package com.example.WaffleBear.administrator;
 import com.example.WaffleBear.administrator.model.AdministratorDto;
 import com.example.WaffleBear.common.exception.BaseException;
 import com.example.WaffleBear.common.model.BaseResponseStatus;
-import com.example.WaffleBear.config.Filter.JwtFilter;
+import com.example.WaffleBear.config.filter.JwtFilter;
 import com.example.WaffleBear.file.FileUpDownloadRepository;
 import com.example.WaffleBear.file.model.FileInfo;
 import com.example.WaffleBear.file.model.FileNodeType;

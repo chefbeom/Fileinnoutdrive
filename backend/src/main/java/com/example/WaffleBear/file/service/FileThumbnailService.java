@@ -468,7 +468,7 @@ public class FileThumbnailService {
     }
 
     public void warmThumbnailsForFiles(Collection<FileInfo> files) {
-        if (files == null || files.isEmpty() || minioProperties.getBucket_cloud() == null) {
+        if (files == null || files.isEmpty() || minioProperties.getBucketCloud() == null) {
             return;
         }
 
@@ -853,7 +853,7 @@ public class FileThumbnailService {
             tempVideoPath = java.nio.file.Files.createTempFile("wafflebear-thumbnail-", "." + extension);
             try (var objectStream = minioClient.getObject(
                     GetObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             )) {
@@ -874,7 +874,7 @@ public class FileThumbnailService {
     private byte[] ensureImageThumbnail(String objectKey, String thumbnailObjectKey) {
         try (var objectStream = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(objectKey)
                         .build()
         )) {
@@ -901,7 +901,7 @@ public class FileThumbnailService {
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(thumbnailBytes)) {
             minioClient.putObject(
                     PutObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(thumbnailObjectKey)
                             .stream(inputStream, thumbnailBytes.length, -1)
                             .contentType("image/jpeg")
@@ -922,7 +922,7 @@ public class FileThumbnailService {
 
         try (var objectStream = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(objectKey)
                         .build()
         );
@@ -986,7 +986,7 @@ public class FileThumbnailService {
         try {
             minioClient.statObject(
                     StatObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             );
@@ -1003,7 +1003,7 @@ public class FileThumbnailService {
         try {
             Iterable<Result<Item>> results = minioClient.listObjects(
                     ListObjectsArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .prefix(prefix)
                             .recursive(false)
                             .build()
@@ -1036,14 +1036,14 @@ public class FileThumbnailService {
     }
 
     private String generateInternalPresignedGetUrl(String objectKey) {
-        if (objectKey == null || objectKey.isBlank() || minioProperties.getBucket_cloud() == null) {
+        if (objectKey == null || objectKey.isBlank() || minioProperties.getBucketCloud() == null) {
             return null;
         }
 
         try {
             return minioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .expiry(300)
                     .build());
@@ -1060,7 +1060,7 @@ public class FileThumbnailService {
         try {
             return minioPresignedUrlService.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .expiry(minioProperties.getPresignedUrlExpirySeconds())
                     .build());

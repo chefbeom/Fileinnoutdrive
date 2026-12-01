@@ -251,15 +251,18 @@ describe("PhotosView.vue", () => {
     // 1. Clicking photo in favorites shelf does not crash and opens with favoritePhotos pool
     const shelfItem = wrapper.get("[data-testid='photos-favorites-shelf'] .aspect-square");
     await shelfItem.trigger("click");
-    expect(mockMediaPhotoStore.openPhotoLightbox).toHaveBeenCalledWith(301, expect.objectContaining({
-      poolIds: ["301"],
-    }));
+    expect(mockMediaPhotoStore.openPhotoLightbox).toHaveBeenCalledWith(
+      301,
+      expect.objectContaining({
+        poolIds: ["301"],
+      })
+    );
 
     // 2. When sorted by name ascending, visual timelineGroups buckets group day18 (alpha, gamma) before day20 (beta)
     mockMediaPhotoStore.openPhotoLightbox.mockClear();
-    const sortSelect = wrapper.findAll("select").find((sel) =>
-      sel.findAll("option").some((opt) => opt.element.value === "name-asc"),
-    );
+    const sortSelect = wrapper
+      .findAll("select")
+      .find((sel) => sel.findAll("option").some((opt) => opt.element.value === "name-asc"));
     await sortSelect.setValue("name-asc");
     await nextTick();
 
@@ -267,8 +270,11 @@ describe("PhotosView.vue", () => {
     const tiles = wrapper.findAll(".aspect-square.rounded-2xl");
     expect(tiles.length).toBe(3);
     await tiles[0].trigger("click");
-    expect(mockMediaPhotoStore.openPhotoLightbox).toHaveBeenCalledWith(301, expect.objectContaining({
-      poolIds: ["301", "303", "302"],
-    }));
+    expect(mockMediaPhotoStore.openPhotoLightbox).toHaveBeenCalledWith(
+      301,
+      expect.objectContaining({
+        poolIds: ["301", "303", "302"],
+      })
+    );
   });
 });

@@ -16,10 +16,5 @@ const handleDelete = async (fileId) => {
 </script>
 
 <template>
-  <BaseFileView
-    title="홈"
-    :files="fileStore.driveFiles"
-    :show-folder-navigation="true"
-    @delete="handleDelete"
-  />
+  <BaseFileView title="홈" :files="fileStore.driveFiles" :show-folder-navigation="true" @delete="handleDelete" />
 </template>

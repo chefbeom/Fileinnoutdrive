@@ -85,7 +85,7 @@ export function buildBaseActiveFilterChips(searchState = {}, sortOption = "updat
         searchRootFolderId: searchState.searchRootFolderId ?? null,
         rootFolders: options.rootFolders || [],
         rootFallbackLabel: options.rootFallbackLabel || "홈 (전체)",
-      })}`,
+      })}`
     );
   }
 
@@ -93,9 +93,12 @@ export function buildBaseActiveFilterChips(searchState = {}, sortOption = "updat
   if (keyword) chips.push(`검색: ${keyword}`);
   const extTokens = parseExtensionTokens(searchState.extensionFilter);
   if (extTokens.length > 0) chips.push(`확장자: ${extTokens.map((ext) => ext.toUpperCase()).join(", ")}`);
-  if ((searchState.sizeFilter || "all") !== "all") chips.push(`크기: ${sizeOptionLabelMap[searchState.sizeFilter] || "사용자 설정"}`);
-  if ((searchState.statusFilter || "all") !== "all") chips.push(`상태: ${statusOptionLabelMap[searchState.statusFilter] || "사용자 설정"}`);
-  if (sortOption !== "updatedAt-desc") chips.push(`정렬: ${sortOptions.find((option) => option.value === sortOption)?.label || "사용자 설정"}`);
+  if ((searchState.sizeFilter || "all") !== "all")
+    chips.push(`크기: ${sizeOptionLabelMap[searchState.sizeFilter] || "사용자 설정"}`);
+  if ((searchState.statusFilter || "all") !== "all")
+    chips.push(`상태: ${statusOptionLabelMap[searchState.statusFilter] || "사용자 설정"}`);
+  if (sortOption !== "updatedAt-desc")
+    chips.push(`정렬: ${sortOptions.find((option) => option.value === sortOption)?.label || "사용자 설정"}`);
 
   return chips;
 }
@@ -131,9 +134,7 @@ export function filterAndSortBaseFiles(files = [], searchState = {}, sortOption 
   const filtered = files.filter((file) => {
     const fileName = String(file?.name || file?.fileOriginName || "");
     const extension = String(file?.extension || file?.fileFormat || "");
-    const sharedPathSegments = Array.isArray(file?.sharedPathSegments)
-      ? file.sharedPathSegments.join(" ")
-      : "";
+    const sharedPathSegments = Array.isArray(file?.sharedPathSegments) ? file.sharedPathSegments.join(" ") : "";
     const matchesQueryAndExt = matchesSearchItem({
       name: fileName,
       extension,
@@ -147,7 +148,8 @@ export function filterAndSortBaseFiles(files = [], searchState = {}, sortOption 
         sharedPathSegments,
       ],
     });
-    const matchesStatus = statusFilter === "all" ||
+    const matchesStatus =
+      statusFilter === "all" ||
       (statusFilter === "shared" && (file?.sharedFile || file?.sharedWithMe)) ||
       (statusFilter === "shared-owned" && file?.sharedFile && !file?.sharedWithMe) ||
       (statusFilter === "shared-with-me" && file?.sharedWithMe) ||
@@ -182,7 +184,12 @@ export function filterAndSortBaseFiles(files = [], searchState = {}, sortOption 
 export const buildBaseTotalSizeLabel = (files = []) =>
   formatBytes(files.reduce((sum, file) => sum + Number(file?.sizeBytes || 0), 0));
 
-export function buildBaseToolbarMetaLabel({ useServerPaging = false, drivePageInfo = {}, filteredFiles = [], totalSizeLabel = "0 B" } = {}) {
+export function buildBaseToolbarMetaLabel({
+  useServerPaging = false,
+  drivePageInfo = {},
+  filteredFiles = [],
+  totalSizeLabel = "0 B",
+} = {}) {
   if (useServerPaging) {
     const totalCount = Number(drivePageInfo?.totalCount || 0);
     return `총 ${totalCount}개 항목 · 현재 페이지 ${filteredFiles.length}개 · 총 ${totalSizeLabel}`;
@@ -203,37 +210,63 @@ export function buildSelectedBaseFileGroups(selectedFiles = [], options = {}) {
   const canCreateShares = Boolean(options.canCreateShares);
   const vaultMode = Boolean(options.vaultMode);
   const deleteMode = options.deleteMode || "trash";
-  const selectedLockableFiles = selectedFiles.filter((file) => !file?.sharedWithMe && file?.type !== "folder" && !file?.isTrash);
-  const favoriteSelectableFiles = selectedFiles.filter((file) => getCollectionActionAvailability(file, {
-    sharedLibrary,
-    vaultMode,
-    deleteMode,
-  }).canToggleFavorite);
+  const selectedLockableFiles = selectedFiles.filter(
+    (file) => !file?.sharedWithMe && file?.type !== "folder" && !file?.isTrash
+  );
+  const favoriteSelectableFiles = selectedFiles.filter(
+    (file) =>
+      getCollectionActionAvailability(file, {
+        sharedLibrary,
+        vaultMode,
+        deleteMode,
+      }).canToggleFavorite
+  );
 
   return {
-    downloadableFiles: selectedFiles.filter((file) => !file?.lockedFile && !file?.isTrash && (file?.type === "folder" || file?.downloadUrl || file?.presignedDownloadUrl || (file?.sharedWithMe && file?.downloadable))),
+    downloadableFiles: selectedFiles.filter(
+      (file) =>
+        !file?.lockedFile &&
+        !file?.isTrash &&
+        (file?.type === "folder" ||
+          file?.downloadUrl ||
+          file?.presignedDownloadUrl ||
+          (file?.sharedWithMe && file?.downloadable))
+    ),
     sharedFiles: selectedFiles.filter((file) => file?.sharedWithMe && !file?.lockedFile),
-    ownedShareableFiles: selectedFiles.filter((file) => !file?.sharedWithMe && !file?.lockedFile && !file?.isTrash && (canCreateShares || file?.sharedFile)),
+    ownedShareableFiles: selectedFiles.filter(
+      (file) => !file?.sharedWithMe && !file?.lockedFile && !file?.isTrash && (canCreateShares || file?.sharedFile)
+    ),
     cancelableSentSharedFiles: selectedFiles.filter((file) => sharedLibrary && file?.sharedFile && !file?.sharedWithMe),
     lockableFiles: selectedLockableFiles,
     lockCandidates: selectedLockableFiles.filter((file) => !file?.lockedFile),
     lockedFiles: selectedLockableFiles.filter((file) => file?.lockedFile),
     favoriteCandidates: favoriteSelectableFiles.filter((file) => !file?.isFavorite),
     favoritedFiles: favoriteSelectableFiles.filter((file) => Boolean(file?.isFavorite)),
-    vaultMovableFiles: selectedFiles.filter((file) => getCollectionActionAvailability(file, {
-      sharedLibrary,
-      vaultMode,
-      deleteMode,
-    }).canMoveToVault),
-    vaultExportableFiles: selectedFiles.filter((file) => getCollectionActionAvailability(file, {
-      sharedLibrary,
-      vaultMode,
-      deleteMode,
-    }).canMoveFromVault),
+    vaultMovableFiles: selectedFiles.filter(
+      (file) =>
+        getCollectionActionAvailability(file, {
+          sharedLibrary,
+          vaultMode,
+          deleteMode,
+        }).canMoveToVault
+    ),
+    vaultExportableFiles: selectedFiles.filter(
+      (file) =>
+        getCollectionActionAvailability(file, {
+          sharedLibrary,
+          vaultMode,
+          deleteMode,
+        }).canMoveFromVault
+    ),
   };
 }
 
-export function buildBasePageCount({ useServerPaging = false, drivePageInfo = {}, filteredFiles = [], pageSize = 1 } = {}) {
+export function buildBasePageCount({
+  useServerPaging = false,
+  drivePageInfo = {},
+  filteredFiles = [],
+  pageSize = 1,
+} = {}) {
   return useServerPaging
     ? Math.max(1, Number(drivePageInfo?.totalPage || 0) || 1)
     : Math.max(1, Math.ceil(filteredFiles.length / pageSize));
@@ -455,7 +488,9 @@ export function aggregateBaseShareInfoEntries(items = []) {
       fileNames: [...item.fileNames],
       fileCount: item.fileNames.size,
     }))
-    .sort((left, right) => (new Date(right.createdAt || 0).getTime() || 0) - (new Date(left.createdAt || 0).getTime() || 0));
+    .sort(
+      (left, right) => (new Date(right.createdAt || 0).getTime() || 0) - (new Date(left.createdAt || 0).getTime() || 0)
+    );
 }
 
 export function resolveEmptyFolderNavigationState({
@@ -487,20 +522,11 @@ export function resolveEmptyFolderNavigationState({
     }
   }
 
-  const hasHistoryBack = (
-    folderNavEnabled &&
-    Boolean(backStackEntry) &&
-    String(backStackEntry.id ?? "") !== String(resolvedCurrentId ?? "")
-  );
+  const hasHistoryBack =
+    folderNavEnabled && Boolean(backStackEntry) && String(backStackEntry.id ?? "") !== String(resolvedCurrentId ?? "");
   const historyBackId = hasHistoryBack ? (backStackEntry.id ?? null) : null;
-  const historyBackLabel = hasHistoryBack
-    ? (backStackEntry.label || rootBreadcrumbLabel || "홈")
-    : "";
-  const isHistorySameAsParent = (
-    inSubfolder &&
-    hasHistoryBack &&
-    String(historyBackId ?? "") === String(parentId ?? "")
-  );
+  const historyBackLabel = hasHistoryBack ? backStackEntry.label || rootBreadcrumbLabel || "홈" : "";
+  const isHistorySameAsParent = inSubfolder && hasHistoryBack && String(historyBackId ?? "") === String(parentId ?? "");
 
   return {
     inSubfolder,

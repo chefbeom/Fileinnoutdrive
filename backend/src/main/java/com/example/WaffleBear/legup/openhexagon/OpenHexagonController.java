@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,7 +27,7 @@ public class OpenHexagonController {
     @Operation(summary = "Get Open Hexagon state", description = "Returns the current Open Hexagon game snapshot.")
     public BaseResponse<?> state(@AuthenticationPrincipal AuthUserDetails user) {
         if (user == null || user.getIdx() == null) {
-            throw new RuntimeException("Authentication is required.");
+            throw new AccessDeniedException("Authentication is required.");
         }
         legupGameAccessService.ensurePlayableForHttp(user);
 

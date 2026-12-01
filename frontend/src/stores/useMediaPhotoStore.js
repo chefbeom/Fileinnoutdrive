@@ -100,17 +100,17 @@ export const convertSrtToVtt = (srtText = "") => {
     .replace(/\r/g, "\n")
     .trim();
 
-  const body = normalized.replace(
-    /(\d{2}:\d{2}:\d{2}),(\d{3})/g,
-    "$1.$2",
-  );
+  const body = normalized.replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2");
 
   return `WEBVTT\n\n${body}\n`;
 };
 
 export const inferCaptureDateFromFilename = (fileName = "") => {
   const text = String(fileName || "");
-  const match = /(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[-_.\s]?([01]\d|2[0-3])[-_.:]?([0-5]\d)(?:[-_.:]?([0-5]\d))?)?/.exec(text);
+  const match =
+    /(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[-_.\s]?([01]\d|2[0-3])[-_.:]?([0-5]\d)(?:[-_.:]?([0-5]\d))?)?/.exec(
+      text
+    );
   if (!match) {
     return null;
   }
@@ -143,18 +143,13 @@ const createEmptySeriesOverrides = () => ({
   autoClassifyEnabled: true,
 });
 
-const MEDIA_AREA_GROUPING_MODES = new Set([
-  "children-as-series",
-  "children-plus-similarity",
-]);
+const MEDIA_AREA_GROUPING_MODES = new Set(["children-as-series", "children-plus-similarity"]);
 
 const normalizeMediaLibraryArea = (entry) => {
   if (!entry || typeof entry !== "object") return null;
   const folderId = String(entry.folderId ?? entry.id ?? "").trim();
   if (!folderId) return null;
-  const groupingMode = MEDIA_AREA_GROUPING_MODES.has(entry.groupingMode)
-    ? entry.groupingMode
-    : "children-as-series";
+  const groupingMode = MEDIA_AREA_GROUPING_MODES.has(entry.groupingMode) ? entry.groupingMode : "children-as-series";
   return {
     folderId,
     name: String(entry.name || "").trim(),
@@ -206,10 +201,9 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   const secretFolderStore = useSecretFolderStore();
 
   const libraryScope = ref("normal"); // 'normal' | 'vault'
-  const isVaultScope = computed(() => (
-    libraryScope.value === "vault" &&
-    Boolean(secretFolderStore.vaultMode && secretFolderStore.vaultUnlocked)
-  ));
+  const isVaultScope = computed(
+    () => libraryScope.value === "vault" && Boolean(secretFolderStore.vaultMode && secretFolderStore.vaultUnlocked)
+  );
 
   const watchHistoryById = ref({});
   const videoMetaById = ref({});
@@ -267,15 +261,10 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   });
 
   const applyParsedState = (parsed = {}, options = {}) => {
-    watchHistoryById.value = parsed.watchHistoryById && typeof parsed.watchHistoryById === "object"
-      ? parsed.watchHistoryById
-      : {};
-    videoMetaById.value = parsed.videoMetaById && typeof parsed.videoMetaById === "object"
-      ? parsed.videoMetaById
-      : {};
-    photoMetaById.value = parsed.photoMetaById && typeof parsed.photoMetaById === "object"
-      ? parsed.photoMetaById
-      : {};
+    watchHistoryById.value =
+      parsed.watchHistoryById && typeof parsed.watchHistoryById === "object" ? parsed.watchHistoryById : {};
+    videoMetaById.value = parsed.videoMetaById && typeof parsed.videoMetaById === "object" ? parsed.videoMetaById : {};
+    photoMetaById.value = parsed.photoMetaById && typeof parsed.photoMetaById === "object" ? parsed.photoMetaById : {};
     mediaIncludedFileIds.value = Array.isArray(parsed.mediaIncludedFileIds)
       ? parsed.mediaIncludedFileIds.map((id) => String(id))
       : [];
@@ -318,15 +307,10 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     photoFavoriteAlbumIds.value = Array.isArray(parsed.photoFavoriteAlbumIds)
       ? parsed.photoFavoriteAlbumIds.map((id) => String(id))
       : [];
-    mediaCollections.value = Array.isArray(parsed.mediaCollections)
-      ? parsed.mediaCollections
-      : [];
-    photoAlbums.value = Array.isArray(parsed.photoAlbums)
-      ? parsed.photoAlbums
-      : [];
-    const rawOverrides = parsed.seriesOverrides && typeof parsed.seriesOverrides === "object"
-      ? parsed.seriesOverrides
-      : {};
+    mediaCollections.value = Array.isArray(parsed.mediaCollections) ? parsed.mediaCollections : [];
+    photoAlbums.value = Array.isArray(parsed.photoAlbums) ? parsed.photoAlbums : [];
+    const rawOverrides =
+      parsed.seriesOverrides && typeof parsed.seriesOverrides === "object" ? parsed.seriesOverrides : {};
     seriesOverrides.value = {
       manualSeries: Array.isArray(rawOverrides.manualSeries) ? rawOverrides.manualSeries : [],
       cannotLink: Array.isArray(rawOverrides.cannotLink) ? rawOverrides.cannotLink : [],
@@ -589,24 +573,24 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     return true;
   };
 
-  watch(storageKey, () => {
-    hasLoadedRemoteLibrary.value = false;
-    cachedNormalPayload = null;
-    if (!isVaultScope.value) {
-      loadPersistedState();
-    }
-  }, { immediate: true });
+  watch(
+    storageKey,
+    () => {
+      hasLoadedRemoteLibrary.value = false;
+      cachedNormalPayload = null;
+      if (!isVaultScope.value) {
+        loadPersistedState();
+      }
+    },
+    { immediate: true }
+  );
 
   // Unified live file map from useFileStore (owned + shared, or Vault-only in vault scope)
   const unifiedLiveFileMap = computed(() => {
     const map = new Map();
     const sources = isVaultScope.value
       ? [...(fileStore.vaultAllFiles || [])]
-      : [
-          ...(fileStore.allFiles || []),
-          ...(fileStore.drivePageFiles || []),
-          ...(fileStore.sharedFiles || []),
-        ];
+      : [...(fileStore.allFiles || []), ...(fileStore.drivePageFiles || []), ...(fileStore.sharedFiles || [])];
 
     for (const file of sources) {
       if (!file || file.id == null || file.isTrash || file.type === "folder") {
@@ -623,20 +607,22 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       if (!existing) {
         map.set(key, file);
       } else {
-      const mergedEncrypted = Boolean(file.encrypted ?? existing.encrypted);
-      const mergedEncryptionMode = String(
-        file.encryptionMode || existing.encryptionMode || (mergedEncrypted ? "SERVER_ENVELOPE_V1" : "NONE"),
-      ).toUpperCase();
-      map.set(key, {
-        ...existing,
-        ...file,
-        encrypted: mergedEncrypted,
-        encryptionMode: mergedEncryptionMode,
-        downloadUrl: file.downloadUrl || existing.downloadUrl || "",
-        presignedDownloadUrl: file.presignedDownloadUrl || existing.presignedDownloadUrl || "",
-        thumbnailUrl: mergedEncrypted ? "" : (file.thumbnailUrl || existing.thumbnailUrl || ""),
-        thumbnailPresignedUrl: mergedEncrypted ? "" : (file.thumbnailPresignedUrl || existing.thumbnailPresignedUrl || ""),
-      });
+        const mergedEncrypted = Boolean(file.encrypted ?? existing.encrypted);
+        const mergedEncryptionMode = String(
+          file.encryptionMode || existing.encryptionMode || (mergedEncrypted ? "SERVER_ENVELOPE_V1" : "NONE")
+        ).toUpperCase();
+        map.set(key, {
+          ...existing,
+          ...file,
+          encrypted: mergedEncrypted,
+          encryptionMode: mergedEncryptionMode,
+          downloadUrl: file.downloadUrl || existing.downloadUrl || "",
+          presignedDownloadUrl: file.presignedDownloadUrl || existing.presignedDownloadUrl || "",
+          thumbnailUrl: mergedEncrypted ? "" : file.thumbnailUrl || existing.thumbnailUrl || "",
+          thumbnailPresignedUrl: mergedEncrypted
+            ? ""
+            : file.thumbnailPresignedUrl || existing.thumbnailPresignedUrl || "",
+        });
       }
     }
 
@@ -648,10 +634,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const map = new Map();
     const sources = isVaultScope.value
       ? [...(fileStore.vaultAllFiles || [])]
-      : [
-          ...(fileStore.allFiles || []),
-          ...(fileStore.drivePageFiles || []),
-        ];
+      : [...(fileStore.allFiles || []), ...(fileStore.drivePageFiles || [])];
     for (const item of sources) {
       if (!item || item.id == null || item.isTrash || item.type !== "folder") {
         continue;
@@ -785,9 +768,10 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const meta = videoMetaById.value[id] || {};
     const durationSeconds = Number(meta.durationSeconds || history?.durationSeconds || 0) || 0;
     const positionSeconds = Number(history?.positionSeconds || 0) || 0;
-    const progressPercent = durationSeconds > 0
-      ? Math.min(100, Math.round((positionSeconds / durationSeconds) * 100))
-      : Number(history?.progressPercent || 0);
+    const progressPercent =
+      durationSeconds > 0
+        ? Math.min(100, Math.round((positionSeconds / durationSeconds) * 100))
+        : Number(history?.progressPercent || 0);
     const completed = Boolean(history?.completed || progressPercent >= COMPLETION_THRESHOLD_PERCENT);
     const watchState = completed
       ? "completed"
@@ -805,7 +789,11 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       if (!isSubtitleFileRecord(candidate)) continue;
       const sameParent = String(candidate.parentId ?? "") === String(file.parentId ?? "");
       const candidateBase = extractBaseFileName(candidate.name || "");
-      if (sameParent && (candidateBase.toLowerCase() === baseTitle.toLowerCase() || candidateBase.toLowerCase().startsWith(baseTitle.toLowerCase()))) {
+      if (
+        sameParent &&
+        (candidateBase.toLowerCase() === baseTitle.toLowerCase() ||
+          candidateBase.toLowerCase().startsWith(baseTitle.toLowerCase()))
+      ) {
         matchingSubtitles.push(candidate);
       }
     }
@@ -830,9 +818,8 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       durationKoreanLabel: durationSeconds > 0 ? formatDurationKorean(durationSeconds) : "",
       positionSeconds,
       positionLabel: positionSeconds > 0 ? formatDurationClock(positionSeconds) : "00:00",
-      remainingLabel: durationSeconds > positionSeconds
-        ? `${formatDurationKorean(durationSeconds - positionSeconds)} 남음`
-        : "",
+      remainingLabel:
+        durationSeconds > positionSeconds ? `${formatDurationKorean(durationSeconds - positionSeconds)} 남음` : "",
       progressPercent,
       completed,
       watchState,
@@ -863,13 +850,15 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       file.uploadDate ||
       null;
     const captureDateObj = captureDate ? new Date(captureDate) : null;
-    const validCaptureMs = captureDateObj && !Number.isNaN(captureDateObj.getTime())
-      ? captureDateObj.getTime()
-      : (file.uploadedAtMs || file.lastModifiedMs || Date.now());
+    const validCaptureMs =
+      captureDateObj && !Number.isNaN(captureDateObj.getTime())
+        ? captureDateObj.getTime()
+        : file.uploadedAtMs || file.lastModifiedMs || Date.now();
 
-    const effectiveDateMs = preferences.value.photoDateBasis === "upload"
-      ? (file.uploadedAtMs || file.lastModifiedMs || validCaptureMs)
-      : validCaptureMs;
+    const effectiveDateMs =
+      preferences.value.photoDateBasis === "upload"
+        ? file.uploadedAtMs || file.lastModifiedMs || validCaptureMs
+        : validCaptureMs;
     const effectiveDateObj = new Date(effectiveDateMs);
     const year = effectiveDateObj.getFullYear();
     const month = effectiveDateObj.getMonth() + 1;
@@ -986,7 +975,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       const virtualIds = Array.isArray(entry?.virtualFileIds)
         ? entry.virtualFileIds
         : folderIds.length === 0
-          ? (entry?.fileIds || [])
+          ? entry?.fileIds || []
           : [];
       for (const id of virtualIds) {
         if (id != null) set.add(String(id));
@@ -999,15 +988,13 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     candidateVideos.value.filter((video) => {
       const idKey = String(video.id ?? "");
       return mediaExcludedFileSet.value.has(idKey) && !removedSeriesVirtualFileSet.value.has(idKey);
-    }),
+    })
   );
 
-  const excludedPhotos = computed(() =>
-    candidatePhotos.value.filter((photo) => isPhotoExcludedFromPhotos(photo)),
-  );
+  const excludedPhotos = computed(() => candidatePhotos.value.filter((photo) => isPhotoExcludedFromPhotos(photo)));
 
   const excludedPhotoFolders = computed(() =>
-    allDriveFolders.value.filter((folder) => photoExcludedFolderSet.value.has(String(folder.id))),
+    allDriveFolders.value.filter((folder) => photoExcludedFolderSet.value.has(String(folder.id)))
   );
 
   const adHocMediaItems = ref({});
@@ -1032,9 +1019,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const seen = new Set();
     const ordered = [];
     const hasExplicit = Array.isArray(explicitIds) && explicitIds.length > 0;
-    const sourceIds = hasExplicit
-      ? explicitIds.map((id) => String(id))
-      : fallbackItems.map((item) => String(item.id));
+    const sourceIds = hasExplicit ? explicitIds.map((id) => String(id)) : fallbackItems.map((item) => String(item.id));
     for (const rawId of sourceIds) {
       if (!rawId || seen.has(rawId)) continue;
       seen.add(rawId);
@@ -1081,12 +1066,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   // Lookup any video or photo by ID (even if opened directly from Drive)
   const getMediaItemById = (fileId) => {
     const key = String(fileId ?? "");
-    return (
-      candidateVideoById.value.get(key) ||
-      candidatePhotoById.value.get(key) ||
-      adHocMediaItems.value[key] ||
-      null
-    );
+    return candidateVideoById.value.get(key) || candidatePhotoById.value.get(key) || adHocMediaItems.value[key] || null;
   };
 
   const pruneRemovedSeriesEntries = ({ folderIds = [], fileIds = [] } = {}) => {
@@ -1103,7 +1083,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
           ? entry.virtualFileIds
           : entry.folderIds?.length
             ? []
-            : (entry.fileIds || []);
+            : entry.fileIds || [];
         const nextVirtual = baseVirtual.filter((id) => !fileSet.has(String(id)));
         const nextFiles = (entry.fileIds || []).filter((id) => !fileSet.has(String(id)));
         return {
@@ -1199,9 +1179,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   };
 
   const excludeMediaFiles = (fileIds = []) => {
-    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds])
-      .map((id) => String(id ?? "").trim())
-      .filter(Boolean);
+    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds]).map((id) => String(id ?? "").trim()).filter(Boolean);
     if (!keys.length) return [];
     const excludeSet = new Set(keys);
     mediaExcludedFileIds.value = [...new Set([...keys, ...mediaExcludedFileIds.value])];
@@ -1211,9 +1189,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   };
 
   const restoreExcludedMediaFiles = (fileIds = []) => {
-    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds])
-      .map((id) => String(id ?? "").trim())
-      .filter(Boolean);
+    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds]).map((id) => String(id ?? "").trim()).filter(Boolean);
     if (!keys.length) return 0;
     const keySet = new Set(keys);
     mediaExcludedFileIds.value = mediaExcludedFileIds.value.filter((id) => !keySet.has(String(id)));
@@ -1239,9 +1215,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   };
 
   const excludePhotoFiles = (fileIds = []) => {
-    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds])
-      .map((id) => String(id ?? "").trim())
-      .filter(Boolean);
+    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds]).map((id) => String(id ?? "").trim()).filter(Boolean);
     if (!keys.length) return [];
     const excludeSet = new Set(keys);
     photoExcludedFileIds.value = [...new Set([...keys, ...photoExcludedFileIds.value])];
@@ -1264,9 +1238,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   };
 
   const restoreExcludedPhotoFiles = (fileIds = []) => {
-    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds])
-      .map((id) => String(id ?? "").trim())
-      .filter(Boolean);
+    const keys = (Array.isArray(fileIds) ? fileIds : [fileIds]).map((id) => String(id ?? "").trim()).filter(Boolean);
     if (!keys.length) return 0;
     const keySet = new Set(keys);
     photoExcludedFileIds.value = photoExcludedFileIds.value.filter((id) => !keySet.has(String(id)));
@@ -1308,11 +1280,10 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       return [];
     }
     return allVideos.value
-      .filter((video) => (
-        !video.completed &&
-        !video.dismissedFromContinue &&
-        (video.positionSeconds >= 5 || video.progressPercent >= 2)
-      ))
+      .filter(
+        (video) =>
+          !video.completed && !video.dismissedFromContinue && (video.positionSeconds >= 5 || video.progressPercent >= 2)
+      )
       .sort((left, right) => (right.lastWatchedAtMs || 0) - (left.lastWatchedAtMs || 0));
   });
 
@@ -1353,12 +1324,9 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
         .filter((item) => item && !isVideoExcludedFromMedia(item));
       const videoCount = items.filter((item) => item.mediaKind === "video").length;
       const imageCount = items.filter((item) => item.mediaKind === "image").length;
-      const totalDurationSeconds = items.reduce(
-        (sum, item) => sum + (Number(item.durationSeconds) || 0),
-        0,
-      );
+      const totalDurationSeconds = items.reduce((sum, item) => sum + (Number(item.durationSeconds) || 0), 0);
       const explicitCover = collection.coverFileId ? getMediaItemById(collection.coverFileId) : null;
-      const coverItem = (explicitCover && !isVideoExcludedFromMedia(explicitCover)) ? explicitCover : (items[0] || null);
+      const coverItem = explicitCover && !isVideoExcludedFromMedia(explicitCover) ? explicitCover : items[0] || null;
 
       return {
         ...collection,
@@ -1380,7 +1348,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
         .map((id) => candidatePhotoById.value.get(String(id)))
         .filter((photo) => photo && !isPhotoExcludedFromPhotos(photo));
       const explicitCover = album.coverFileId ? candidatePhotoById.value.get(String(album.coverFileId)) : null;
-      const coverPhoto = (explicitCover && !isPhotoExcludedFromPhotos(explicitCover)) ? explicitCover : (photos[0] || null);
+      const coverPhoto = explicitCover && !isPhotoExcludedFromPhotos(explicitCover) ? explicitCover : photos[0] || null;
 
       let dateRangeLabel = "";
       if (photos.length > 0) {
@@ -1388,7 +1356,8 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
         if (timestamps.length > 0) {
           const minDate = new Date(Math.min(...timestamps));
           const maxDate = new Date(Math.max(...timestamps));
-          const fmt = (d) => `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+          const fmt = (d) =>
+            `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
           const minStr = fmt(minDate);
           const maxStr = fmt(maxDate);
           dateRangeLabel = minStr === maxStr ? minStr : `${minStr} ~ ${maxStr}`;
@@ -1406,13 +1375,9 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     });
   });
 
-  const favoritePhotoAlbums = computed(() =>
-    resolvedPhotoAlbums.value.filter((album) => album.isFavorite),
-  );
+  const favoritePhotoAlbums = computed(() => resolvedPhotoAlbums.value.filter((album) => album.isFavorite));
 
-  const totalPhotoFavoritesCount = computed(
-    () => favoritePhotos.value.length + favoritePhotoAlbums.value.length,
-  );
+  const totalPhotoFavoritesCount = computed(() => favoritePhotos.value.length + favoritePhotoAlbums.value.length);
 
   const folderByIdMap = computed(() => {
     const map = new Map();
@@ -1426,9 +1391,8 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   const activeMediaFolderUnits = computed(() => {
     const folderVideosMap = new Map();
     for (const video of allVideos.value) {
-      const folderKey = video.parentId != null
-        ? String(video.parentId)
-        : (video.sharedWithMe ? "__shared__" : "__root__");
+      const folderKey =
+        video.parentId != null ? String(video.parentId) : video.sharedWithMe ? "__shared__" : "__root__";
       if (!folderVideosMap.has(folderKey)) {
         folderVideosMap.set(folderKey, []);
       }
@@ -1445,7 +1409,9 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
         } else if (folderKey === "__shared__") {
           folderName = "공유받은 영상";
         } else {
-          const pathParts = String(videos[0]?.folderPathLabel || "").split(" / ").filter(Boolean);
+          const pathParts = String(videos[0]?.folderPathLabel || "")
+            .split(" / ")
+            .filter(Boolean);
           folderName = pathParts[pathParts.length - 1] || videos[0]?.displayTitle || `폴더 #${folderKey}`;
         }
       }
@@ -1475,14 +1441,10 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     (mediaSeriesClassification.value.series || []).map((series) => ({
       ...series,
       isFavorite: mediaFavoriteSeriesSet.value.has(String(series.id)),
-    })),
+    }))
   );
-  const favoriteMediaSeries = computed(() =>
-    resolvedMediaSeries.value.filter((series) => series.isFavorite),
-  );
-  const totalMediaFavoritesCount = computed(
-    () => favoriteMediaItems.value.length + favoriteMediaSeries.value.length,
-  );
+  const favoriteMediaSeries = computed(() => resolvedMediaSeries.value.filter((series) => series.isFavorite));
+  const totalMediaFavoritesCount = computed(() => favoriteMediaItems.value.length + favoriteMediaSeries.value.length);
   const autoGroupedMediaSeries = computed(() => mediaSeriesClassification.value.reviewCandidates || []);
 
   const getImmediateChildFolderUnderAncestor = (folderId, ancestorId) => {
@@ -1611,7 +1573,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     }
 
     const allChildFolders = Array.from(childBucketById.values()).sort((a, b) =>
-      String(a.name || "").localeCompare(String(b.name || ""), "ko-KR", { numeric: true }),
+      String(a.name || "").localeCompare(String(b.name || ""), "ko-KR", { numeric: true })
     );
     const childSeries = allChildFolders.filter((entry) => entry.videoCount > 0);
 
@@ -1708,9 +1670,10 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const seen = new Set();
     for (const item of items) {
       if (!item) continue;
-      const obj = typeof item === "object" && (Array.isArray(item.seasons) || Array.isArray(item.folderIds))
-        ? item
-        : resolvedMediaSeries.value.find((s) => String(s.id) === String(item)) || null;
+      const obj =
+        typeof item === "object" && (Array.isArray(item.seasons) || Array.isArray(item.folderIds))
+          ? item
+          : resolvedMediaSeries.value.find((s) => String(s.id) === String(item)) || null;
       if (!obj || seen.has(String(obj.id))) continue;
       seen.add(String(obj.id));
       resolved.push(obj);
@@ -1759,9 +1722,10 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     });
 
     const newEntry = {
-      id: seriesId && String(seriesId).startsWith("manual_")
-        ? String(seriesId)
-        : `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      id:
+        seriesId && String(seriesId).startsWith("manual_")
+          ? String(seriesId)
+          : `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       title: String(title || "").trim() || "새 시리즈",
       titleLocked: Boolean(titleLocked),
       folderIds: cleanFolderIds,
@@ -1820,9 +1784,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const seriesObj = resolveSeriesInputList(seriesOrId)[0];
     if (!seriesObj || !targetFolderId) return;
     const targetKey = String(targetFolderId);
-    const otherFolderIds = (seriesObj.folderIds || [])
-      .map((id) => String(id))
-      .filter((id) => id !== targetKey);
+    const otherFolderIds = (seriesObj.folderIds || []).map((id) => String(id)).filter((id) => id !== targetKey);
 
     if (!otherFolderIds.length) return;
 
@@ -1957,9 +1919,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
 
     if (foldersToExclude.size > 0) {
       mediaExcludedFolderIds.value = [...new Set([...foldersToExclude, ...mediaExcludedFolderIds.value])];
-      mediaIncludedFolderIds.value = mediaIncludedFolderIds.value.filter(
-        (id) => !foldersToExclude.has(String(id)),
-      );
+      mediaIncludedFolderIds.value = mediaIncludedFolderIds.value.filter((id) => !foldersToExclude.has(String(id)));
     }
 
     if (filesToExclude.size > 0) {
@@ -1968,7 +1928,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
 
     if (filesToRemoveFromIncluded.size > 0) {
       mediaIncludedFileIds.value = mediaIncludedFileIds.value.filter(
-        (id) => !filesToRemoveFromIncluded.has(String(id)),
+        (id) => !filesToRemoveFromIncluded.has(String(id))
       );
     }
 
@@ -2020,7 +1980,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
         if (!key || !mediaAreaFolderSet.value.size) return false;
         if (mediaAreaFolderSet.value.has(key)) return true;
         return mediaLibraryAreas.value.some((area) =>
-          Boolean(getImmediateChildFolderUnderAncestor(key, area.folderId)),
+          Boolean(getImmediateChildFolderUnderAncestor(key, area.folderId))
         );
       };
 
@@ -2028,11 +1988,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       if (uncoveredFolderIds.length > 0) {
         mediaIncludedFolderIds.value = [...new Set([...uncoveredFolderIds, ...mediaIncludedFolderIds.value])];
       }
-      const filesToRestore = virtualFileIds.length > 0
-        ? virtualFileIds
-        : folderIds.length === 0
-          ? allFileIds
-          : [];
+      const filesToRestore = virtualFileIds.length > 0 ? virtualFileIds : folderIds.length === 0 ? allFileIds : [];
       const uncoveredFileIds = filesToRestore.filter((id) => {
         const rec = candidateVideoById.value.get(String(id));
         return !(rec && isFileInsideFolderSet(rec, mediaAreaFolderSet.value));
@@ -2084,15 +2040,23 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
   };
 
   // Keep Header search available extensions synced
-  watch(allVideos, (videos) => {
-    const exts = [...new Set(videos.map((v) => v.extension).filter(Boolean))];
-    headerSearchStore.setAvailableExtensions(isVaultScope.value ? "secretMedia" : "media", exts);
-  }, { immediate: true });
+  watch(
+    allVideos,
+    (videos) => {
+      const exts = [...new Set(videos.map((v) => v.extension).filter(Boolean))];
+      headerSearchStore.setAvailableExtensions(isVaultScope.value ? "secretMedia" : "media", exts);
+    },
+    { immediate: true }
+  );
 
-  watch(allPhotos, (photos) => {
-    const exts = [...new Set(photos.map((p) => p.extension).filter(Boolean))];
-    headerSearchStore.setAvailableExtensions(isVaultScope.value ? "secretPhotos" : "photos", exts);
-  }, { immediate: true });
+  watch(
+    allPhotos,
+    (photos) => {
+      const exts = [...new Set(photos.map((p) => p.extension).filter(Boolean))];
+      headerSearchStore.setAvailableExtensions(isVaultScope.value ? "secretPhotos" : "photos", exts);
+    },
+    { immediate: true }
+  );
 
   const ensureCatalogLoaded = async (options = {}) => {
     const requestedScope = options.scope || "normal";
@@ -2128,11 +2092,13 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     if (!key) return;
 
     const existing = watchHistoryById.value[key] || {};
-    const resolvedDuration = Number(durationSeconds || existing.durationSeconds || videoMetaById.value[key]?.durationSeconds || 0) || 0;
+    const resolvedDuration =
+      Number(durationSeconds || existing.durationSeconds || videoMetaById.value[key]?.durationSeconds || 0) || 0;
     const clampedPosition = Math.max(0, Math.floor(Number(positionSeconds) || 0));
-    const progressPercent = resolvedDuration > 0
-      ? Math.min(100, Math.round((clampedPosition / resolvedDuration) * 100))
-      : Number(existing.progressPercent || 0);
+    const progressPercent =
+      resolvedDuration > 0
+        ? Math.min(100, Math.round((clampedPosition / resolvedDuration) * 100))
+        : Number(existing.progressPercent || 0);
     const completed = progressPercent >= COMPLETION_THRESHOLD_PERCENT;
 
     watchHistoryById.value = {
@@ -2234,11 +2200,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const nextHeight = Math.max(0, Math.floor(Number(height ?? existing.height) || 0));
     const resolutionLabel = classifyResolutionLabel(nextWidth, nextHeight);
 
-    if (
-      existing.durationSeconds === nextDuration &&
-      existing.width === nextWidth &&
-      existing.height === nextHeight
-    ) {
+    if (existing.durationSeconds === nextDuration && existing.width === nextWidth && existing.height === nextHeight) {
       return;
     }
 
@@ -2373,7 +2335,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       id: `mc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       name: trimmedName,
       description: String(description || "").trim(),
-      coverFileId: coverFileId ? String(coverFileId) : (normalizedIds[0] || null),
+      coverFileId: coverFileId ? String(coverFileId) : normalizedIds[0] || null,
       itemIds: normalizedIds,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -2398,7 +2360,8 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       ...current,
       name: patch.name !== undefined ? String(patch.name).trim() || current.name : current.name,
       description: patch.description !== undefined ? String(patch.description).trim() : current.description,
-      coverFileId: patch.coverFileId !== undefined ? (patch.coverFileId ? String(patch.coverFileId) : null) : current.coverFileId,
+      coverFileId:
+        patch.coverFileId !== undefined ? (patch.coverFileId ? String(patch.coverFileId) : null) : current.coverFileId,
       itemIds: nextItemIds,
       updatedAt: new Date().toISOString(),
     };
@@ -2433,9 +2396,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const current = mediaCollections.value[idx];
     const removeSet = new Set(fileIds.map((id) => String(id)));
     const nextIds = (current.itemIds || []).filter((id) => !removeSet.has(String(id)));
-    const nextCover = removeSet.has(String(current.coverFileId))
-      ? (nextIds[0] || null)
-      : current.coverFileId;
+    const nextCover = removeSet.has(String(current.coverFileId)) ? nextIds[0] || null : current.coverFileId;
     updateMediaCollection(collectionId, {
       itemIds: nextIds,
       coverFileId: nextCover,
@@ -2490,7 +2451,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       id: `pa_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       name: trimmedName,
       description: String(description || "").trim(),
-      coverFileId: coverFileId ? String(coverFileId) : (normalizedIds[0] || null),
+      coverFileId: coverFileId ? String(coverFileId) : normalizedIds[0] || null,
       photoIds: normalizedIds,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -2515,7 +2476,8 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
       ...current,
       name: patch.name !== undefined ? String(patch.name).trim() || current.name : current.name,
       description: patch.description !== undefined ? String(patch.description).trim() : current.description,
-      coverFileId: patch.coverFileId !== undefined ? (patch.coverFileId ? String(patch.coverFileId) : null) : current.coverFileId,
+      coverFileId:
+        patch.coverFileId !== undefined ? (patch.coverFileId ? String(patch.coverFileId) : null) : current.coverFileId,
       photoIds: nextPhotoIds,
       updatedAt: new Date().toISOString(),
     };
@@ -2550,9 +2512,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const current = photoAlbums.value[idx];
     const removeSet = new Set(fileIds.map((id) => String(id)));
     const nextIds = (current.photoIds || []).filter((id) => !removeSet.has(String(id)));
-    const nextCover = removeSet.has(String(current.coverFileId))
-      ? (nextIds[0] || null)
-      : current.coverFileId;
+    const nextCover = removeSet.has(String(current.coverFileId)) ? nextIds[0] || null : current.coverFileId;
     updatePhotoAlbum(albumId, {
       photoIds: nextIds,
       coverFileId: nextCover,
@@ -2616,12 +2576,19 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const key = String(fileId);
 
     const fileObj = (typeof fileOrId === "object" ? fileOrId : null) || options.file || null;
-    const catalogRecord = unifiedLiveFileMap.value.get(key) || candidateVideoById.value.get(key) || candidatePhotoById.value.get(key) || adHocMediaItems.value[key] || null;
+    const catalogRecord =
+      unifiedLiveFileMap.value.get(key) ||
+      candidateVideoById.value.get(key) ||
+      candidatePhotoById.value.get(key) ||
+      adHocMediaItems.value[key] ||
+      null;
     const effectiveFile = fileObj || catalogRecord;
 
     const isVaultRequest = Boolean(
       options.vaultScope ??
-      (isVaultScope.value || effectiveFile?.isVaultSpace || String(effectiveFile?.spaceType || "").toUpperCase() === "VAULT"),
+      (isVaultScope.value ||
+        effectiveFile?.isVaultSpace ||
+        String(effectiveFile?.spaceType || "").toUpperCase() === "VAULT")
     );
 
     if (isVaultRequest) {
@@ -2640,7 +2607,11 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     if (Array.isArray(options.files)) {
       for (const item of options.files) {
         const itemId = item?.id ?? item?.idx;
-        if (itemId != null && !candidateVideoById.value.get(String(itemId)) && !candidatePhotoById.value.get(String(itemId))) {
+        if (
+          itemId != null &&
+          !candidateVideoById.value.get(String(itemId)) &&
+          !candidatePhotoById.value.get(String(itemId))
+        ) {
           registerAdHocMediaItem(item);
         }
       }
@@ -2736,12 +2707,19 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     const key = String(fileId);
 
     const fileObj = (typeof fileOrId === "object" ? fileOrId : null) || options.file || null;
-    const catalogRecord = unifiedLiveFileMap.value.get(key) || candidatePhotoById.value.get(key) || candidateVideoById.value.get(key) || adHocMediaItems.value[key] || null;
+    const catalogRecord =
+      unifiedLiveFileMap.value.get(key) ||
+      candidatePhotoById.value.get(key) ||
+      candidateVideoById.value.get(key) ||
+      adHocMediaItems.value[key] ||
+      null;
     const effectiveFile = fileObj || catalogRecord;
 
     const isVaultRequest = Boolean(
       options.vaultScope ??
-      (isVaultScope.value || effectiveFile?.isVaultSpace || String(effectiveFile?.spaceType || "").toUpperCase() === "VAULT"),
+      (isVaultScope.value ||
+        effectiveFile?.isVaultSpace ||
+        String(effectiveFile?.spaceType || "").toUpperCase() === "VAULT")
     );
 
     if (isVaultRequest) {
@@ -2760,7 +2738,11 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
     if (Array.isArray(options.files)) {
       for (const item of options.files) {
         const itemId = item?.id ?? item?.idx;
-        if (itemId != null && !candidatePhotoById.value.get(String(itemId)) && !candidateVideoById.value.get(String(itemId))) {
+        if (
+          itemId != null &&
+          !candidatePhotoById.value.get(String(itemId)) &&
+          !candidateVideoById.value.get(String(itemId))
+        ) {
           registerAdHocMediaItem(item);
         }
       }
@@ -2844,7 +2826,7 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
         clearVaultMediaSession();
       }
     },
-    { flush: "sync" },
+    { flush: "sync" }
   );
 
   watch(
@@ -2854,23 +2836,21 @@ export const useMediaPhotoStore = defineStore("mediaPhoto", () => {
         leaveVaultModeWhileUnlocked();
       }
     },
-    { flush: "sync" },
+    { flush: "sync" }
   );
 
   watch(
     () => authStore.user?.idx ?? null,
     () => {
       clearVaultMediaSession();
-    },
+    }
   );
 
   // --- Navigate to Original Folder in Drive or Vault ---
   const navigateToOriginalFolder = async (file, router) => {
     if (!file || !router) return;
     const isVaultItem = Boolean(
-      isVaultScope.value ||
-      file.isVaultSpace ||
-      String(file.spaceType || "").toUpperCase() === "VAULT",
+      isVaultScope.value || file.isVaultSpace || String(file.spaceType || "").toUpperCase() === "VAULT"
     );
     closeTheater();
     closePhotoLightbox();

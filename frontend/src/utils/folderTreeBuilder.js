@@ -43,7 +43,28 @@ export function getFileIconMeta(fileName = "") {
   const imageExts = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "ico", "avif"];
   const videoExts = ["mp4", "webm", "mkv", "avi", "mov", "wmv"];
   const audioExts = ["mp3", "wav", "ogg", "flac", "m4a", "aac"];
-  const codeExts = ["js", "ts", "jsx", "tsx", "vue", "html", "css", "scss", "json", "py", "java", "c", "cpp", "go", "rs", "sql", "sh", "yaml", "yml", "xml"];
+  const codeExts = [
+    "js",
+    "ts",
+    "jsx",
+    "tsx",
+    "vue",
+    "html",
+    "css",
+    "scss",
+    "json",
+    "py",
+    "java",
+    "c",
+    "cpp",
+    "go",
+    "rs",
+    "sql",
+    "sh",
+    "yaml",
+    "yml",
+    "xml",
+  ];
   const docExts = ["txt", "md", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv"];
   const zipExts = ["zip", "tar", "gz", "7z", "rar", "bz2", "xz"];
 

@@ -12,9 +12,7 @@
         <div class="admin-panel__header">
           <div>
             <h2 class="admin-panel__title">플랜 비중</h2>
-            <p class="admin-panel__description">
-              무료와 유료 사용자 비중, 사용량 분포를 한눈에 확인할 수 있습니다.
-            </p>
+            <p class="admin-panel__description">무료와 유료 사용자 비중, 사용량 분포를 한눈에 확인할 수 있습니다.</p>
           </div>
         </div>
 
@@ -38,9 +36,7 @@
         <div class="admin-panel__header">
           <div>
             <h2 class="admin-panel__title">플랜별 사용 현황</h2>
-            <p class="admin-panel__description">
-              플랜별 사용자 수와 할당량 대비 사용률을 카드 형태로 확인합니다.
-            </p>
+            <p class="admin-panel__description">플랜별 사용자 수와 할당량 대비 사용률을 카드 형태로 확인합니다.</p>
           </div>
         </div>
 
@@ -55,7 +51,10 @@
             </div>
 
             <div class="admin-progress">
-              <div class="admin-progress__bar" :style="{ width: `${Math.min(100, Number(plan.usagePercent || 0))}%` }"></div>
+              <div
+                class="admin-progress__bar"
+                :style="{ width: `${Math.min(100, Number(plan.usagePercent || 0))}%` }"
+              ></div>
             </div>
 
             <div class="admin-plan-card__stats">
@@ -123,5 +122,5 @@ defineProps({
     type: Array,
     default: () => [],
   },
-})
+});
 </script>

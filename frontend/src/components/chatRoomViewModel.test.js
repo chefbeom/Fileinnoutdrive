@@ -30,11 +30,13 @@ describe("chatRoomViewModel", () => {
     const deletedPayload = { idx: 7, contents: DELETED_MESSAGE_TEXT };
 
     expect(isDeletedChatMessagePayload(deletedPayload)).toBe(true);
-    expect(toChatMessage(deletedPayload, {
-      fallbackSender: "관리자",
-      isMe: true,
-      now: () => "2026-07-05T09:00:00",
-    })).toMatchObject({
+    expect(
+      toChatMessage(deletedPayload, {
+        fallbackSender: "관리자",
+        isMe: true,
+        now: () => "2026-07-05T09:00:00",
+      })
+    ).toMatchObject({
       id: 7,
       sender: "관리자",
       text: DELETED_MESSAGE_TEXT,
@@ -119,14 +121,16 @@ describe("chatRoomViewModel", () => {
       meta: { messageType: "IMAGE" },
     });
 
-    expect(buildPendingChatFileMessage({
-      file: image,
-      fileUrl: "/chat/photo.png",
-      sender: "나",
-      profileImageUrl: "/profile.png",
-      now,
-      idFactory,
-    })).toMatchObject({
+    expect(
+      buildPendingChatFileMessage({
+        file: image,
+        fileUrl: "/chat/photo.png",
+        sender: "나",
+        profileImageUrl: "/profile.png",
+        now,
+        idFactory,
+      })
+    ).toMatchObject({
       id: "temp-fixed",
       fileUrl: "/chat/photo.png",
       fileName: "photo.png",
@@ -148,13 +152,15 @@ describe("chatRoomViewModel", () => {
     expect(sanitizeChatUrl("//evil.example/a.png")).toBeNull();
     expect(sanitizeChatUrl("https://cdn.example/photo.png")).toBe("https://cdn.example/photo.png");
     expect(sanitizeChatUrl("/chat/photo.png")).toBe("/chat/photo.png");
-    expect(toChatMessage({
-      idx: 8,
-      contents: "",
-      fileUrl: "javascript:alert(1)",
-      profileImageUrl: "data:text/html,xss",
-      messageType: "FILE",
-    })).toMatchObject({
+    expect(
+      toChatMessage({
+        idx: 8,
+        contents: "",
+        fileUrl: "javascript:alert(1)",
+        profileImageUrl: "data:text/html,xss",
+        messageType: "FILE",
+      })
+    ).toMatchObject({
       id: 8,
       fileUrl: null,
       profileImageUrl: null,

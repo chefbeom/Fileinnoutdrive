@@ -64,17 +64,23 @@ describe("fileTableViewModel", () => {
 
   it("detects inline preview sources", () => {
     expect(getFileTablePreviewUrl({ presignedDownloadUrl: "/preview" })).toBe("/preview");
-    expect(isInlineImagePreviewable({
-      name: "photo.webp",
-      presignedDownloadUrl: "/photo",
-    })).toBe(true);
-    expect(isInlineVideoPreviewable({
-      contentType: "video/mp4",
-    })).toBe(true);
-    expect(hasInlineVideoThumbnail({
-      fileOriginName: "clip.mov",
-      thumbnailUrl: "/thumb",
-    })).toBe(true);
+    expect(
+      isInlineImagePreviewable({
+        name: "photo.webp",
+        presignedDownloadUrl: "/photo",
+      })
+    ).toBe(true);
+    expect(
+      isInlineVideoPreviewable({
+        contentType: "video/mp4",
+      })
+    ).toBe(true);
+    expect(
+      hasInlineVideoThumbnail({
+        fileOriginName: "clip.mov",
+        thumbnailUrl: "/thumb",
+      })
+    ).toBe(true);
   });
 
   it("normalizes drag payloads and grid classes", () => {

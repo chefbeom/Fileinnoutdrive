@@ -1,4 +1,4 @@
-package com.example.WaffleBear.config.Filter;
+package com.example.WaffleBear.config.filter;
 
 import com.example.WaffleBear.config.CookieResponseWriter;
 import com.example.WaffleBear.user.model.AuthUserDetails;

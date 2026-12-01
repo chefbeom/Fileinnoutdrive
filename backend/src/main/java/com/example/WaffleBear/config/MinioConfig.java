@@ -84,7 +84,7 @@ public class MinioConfig {
     }
 
     private void initBucket(MinioClient minioClient) {
-        String[] buckets = { minioProperties.getBucket_cloud(), minioProperties.getBucket_work() };
+        String[] buckets = { minioProperties.getBucketCloud(), minioProperties.getBucketWork() };
 
         for (String bucketName : buckets) {
             if (bucketName == null || bucketName.isBlank()) {

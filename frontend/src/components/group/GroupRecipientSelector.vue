@@ -28,16 +28,12 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits([
-  "update:selectedUserIds",
-  "update:selectedGroupIds",
-]);
+const emit = defineEmits(["update:selectedUserIds", "update:selectedGroupIds"]);
 
 const users = computed(() => {
   const relationshipMap = new Map();
   const directRelationships = props.overview?.uncategorizedRelationships || [];
-  const groupedRelationships = (props.overview?.groupDetails || [])
-    .flatMap((group) => group.relationships || []);
+  const groupedRelationships = (props.overview?.groupDetails || []).flatMap((group) => group.relationships || []);
 
   [...directRelationships, ...groupedRelationships].forEach((relationship) => {
     const targetUserId = Number(relationship?.targetUser?.userId);
@@ -62,13 +58,13 @@ const groupDetailById = computed(() => {
   return entries;
 });
 
-const normalizedUserIds = computed(() => (
+const normalizedUserIds = computed(() =>
   (props.selectedUserIds || []).map((value) => Number(value)).filter(Number.isFinite)
-));
+);
 
-const normalizedGroupIds = computed(() => (
+const normalizedGroupIds = computed(() =>
   (props.selectedGroupIds || []).map((value) => Number(value)).filter(Number.isFinite)
-));
+);
 
 const toggleValue = (source, value) => {
   const next = new Set(source);
@@ -109,12 +105,7 @@ const isGroupSelected = (groupId) => normalizedGroupIds.value.includes(Number(gr
       </div>
     </div>
 
-    <div
-      v-if="loading"
-      class="recipient-selector__empty"
-    >
-      공유 가능한 사용자와 그룹을 불러오는 중입니다.
-    </div>
+    <div v-if="loading" class="recipient-selector__empty">공유 가능한 사용자와 그룹을 불러오는 중입니다.</div>
 
     <div v-else class="recipient-selector__grid">
       <section class="recipient-selector__card">
@@ -134,10 +125,7 @@ const isGroupSelected = (groupId) => normalizedGroupIds.value.includes(Number(gr
             @click="handleToggleUser(relationship.targetUser?.userId)"
           >
             <span class="recipient-selector__checkbox">
-              <i
-                v-if="isUserSelected(relationship.targetUser?.userId)"
-                class="fa-solid fa-check"
-              ></i>
+              <i v-if="isUserSelected(relationship.targetUser?.userId)" class="fa-solid fa-check"></i>
             </span>
             <span class="recipient-selector__copy">
               <strong>{{ relationship.targetUser?.name || "이름 없음" }}</strong>
@@ -157,11 +145,7 @@ const isGroupSelected = (groupId) => normalizedGroupIds.value.includes(Number(gr
         </header>
 
         <div v-if="groups.length" class="recipient-selector__list">
-          <article
-            v-for="group in groups"
-            :key="group.groupId"
-            class="recipient-selector__group-entry"
-          >
+          <article v-for="group in groups" :key="group.groupId" class="recipient-selector__group-entry">
             <button
               type="button"
               class="recipient-selector__item"
@@ -170,10 +154,7 @@ const isGroupSelected = (groupId) => normalizedGroupIds.value.includes(Number(gr
               @click="handleToggleGroup(group.groupId)"
             >
               <span class="recipient-selector__checkbox">
-                <i
-                  v-if="isGroupSelected(group.groupId)"
-                  class="fa-solid fa-check"
-                ></i>
+                <i v-if="isGroupSelected(group.groupId)" class="fa-solid fa-check"></i>
               </span>
               <span class="recipient-selector__copy">
                 <strong>{{ group.name }}</strong>
@@ -198,9 +179,7 @@ const isGroupSelected = (groupId) => normalizedGroupIds.value.includes(Number(gr
             </div>
           </article>
         </div>
-        <div v-else class="recipient-selector__empty recipient-selector__empty--compact">
-          생성된 그룹이 없습니다.
-        </div>
+        <div v-else class="recipient-selector__empty recipient-selector__empty--compact">생성된 그룹이 없습니다.</div>
       </section>
     </div>
   </div>
@@ -304,7 +283,10 @@ const isGroupSelected = (groupId) => normalizedGroupIds.value.includes(Number(gr
   background: var(--bg-elevated);
   padding: 0.8rem 0.85rem;
   text-align: left;
-  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .recipient-selector__item:hover:not(:disabled) {

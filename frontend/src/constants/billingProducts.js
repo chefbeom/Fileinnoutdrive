@@ -28,7 +28,9 @@ export const MEMBERSHIP_CAPABILITIES = {
 };
 
 export const normalizeMembershipCode = (membershipCode = "FREE") =>
-  String(membershipCode || "FREE").trim().toUpperCase();
+  String(membershipCode || "FREE")
+    .trim()
+    .toUpperCase();
 
 export const getMembershipRank = (membershipCode = "FREE") =>
   MEMBERSHIP_RANK[normalizeMembershipCode(membershipCode)] ?? MEMBERSHIP_RANK.FREE;
@@ -37,8 +39,7 @@ export const isMembershipDowngrade = (targetMembershipCode, currentMembershipCod
   getMembershipRank(targetMembershipCode) < getMembershipRank(currentMembershipCode);
 
 export const resolveMembershipCapabilities = (membershipCode = "FREE") =>
-  MEMBERSHIP_CAPABILITIES[normalizeMembershipCode(membershipCode)] ||
-  MEMBERSHIP_CAPABILITIES.FREE;
+  MEMBERSHIP_CAPABILITIES[normalizeMembershipCode(membershipCode)] || MEMBERSHIP_CAPABILITIES.FREE;
 
 export const MEMBERSHIP_PRODUCTS = [
   {
@@ -160,5 +161,4 @@ export const findMembershipProduct = (productCode) =>
   MEMBERSHIP_PRODUCTS.find((product) => product.code === normalizeMembershipCode(productCode)) ||
   MEMBERSHIP_PRODUCTS[0];
 
-export const formatKrw = (value) =>
-  new Intl.NumberFormat("ko-KR").format(Number(value || 0));
+export const formatKrw = (value) => new Intl.NumberFormat("ko-KR").format(Number(value || 0));

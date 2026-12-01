@@ -50,12 +50,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits([
-  "delete-file",
-  "rename-folder",
-  "show-folder-properties",
-  "preview-file",
-]);
+const emit = defineEmits(["delete-file", "rename-folder", "show-folder-properties", "preview-file"]);
 
 const fileStore = useFileStore();
 const { viewMode, gridSize } = useViewStore();
@@ -74,17 +69,17 @@ const selectedIdSet = computed(() => buildSelectedIdSet(selectedIds.value));
 const downloadingIdSet = computed(() => new Set(downloadingIds.value.map((id) => String(id))));
 const selectedCount = computed(() => selectedIds.value.length);
 const hasSelection = computed(() => selectedCount.value > 0);
-const allVisibleSelected = computed(() =>
-  visibleFileIds.value.length > 0 &&
-  visibleFileIds.value.every((id) => selectedIdSet.value.has(String(id))),
+const allVisibleSelected = computed(
+  () => visibleFileIds.value.length > 0 && visibleFileIds.value.every((id) => selectedIdSet.value.has(String(id)))
 );
-
 
 const resolveProtectedShareOptions = (file) => {
   if (!file?.sharedWithMe || !file?.passwordProtected) {
     return {};
   }
-  const sharePassword = window.prompt("\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uB97C \uC785\uB825\uD574 \uC8FC\uC138\uC694.");
+  const sharePassword = window.prompt(
+    "\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uB97C \uC785\uB825\uD574 \uC8FC\uC138\uC694."
+  );
   if (sharePassword === null) {
     throw new Error("\uACF5\uC720 \uBE44\uBC00\uBC88\uD638\uAC00 \uD544\uC694\uD569\uB2C8\uB2E4.");
   }
@@ -107,7 +102,9 @@ const handleDownload = async (file, event) => {
     }
     await downloadFileAsset(file, "file", resolveProtectedShareOptions(file));
   } catch (error) {
-    window.alert(error?.message || "\uD30C\uC77C\uC744 \uB2E4\uC6B4\uB85C\uB4DC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.");
+    window.alert(
+      error?.message || "\uD30C\uC77C\uC744 \uB2E4\uC6B4\uB85C\uB4DC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4."
+    );
   } finally {
     if (fileId) {
       downloadingIds.value = downloadingIds.value.filter((id) => id !== fileId);
@@ -134,7 +131,6 @@ const handlePrimaryAction = (file) => {
 
 const onClickDelete = (file, event) => {
   event.stopPropagation();
-
 
   if (window.confirm(getDeleteConfirmMessage(file))) {
     emit("delete-file", file?.id);
@@ -165,10 +161,8 @@ const clearSelection = () => {
 
 const getDragFileIds = (file) => getFileTableDragFileIds(file, selectedIds.value);
 
-const readDraggedFileIds = (event) => parseFileTableDraggedIds(
-  event?.dataTransfer?.getData("text/plain"),
-  draggingFileIds.value,
-);
+const readDraggedFileIds = (event) =>
+  parseFileTableDraggedIds(event?.dataTransfer?.getData("text/plain"), draggingFileIds.value);
 
 const onDragStart = (event, file) => {
   if (!isMovable(file)) {
@@ -240,11 +234,7 @@ const onDropToFolder = async (event, folder) => {
   try {
     await performMove(draggedFileIds, folder.id);
   } catch (error) {
-    window.alert(
-      error?.response?.data?.message ||
-      error?.message ||
-      "폴더로 이동하지 못했습니다.",
-    );
+    window.alert(error?.response?.data?.message || error?.message || "폴더로 이동하지 못했습니다.");
   }
 };
 
@@ -286,11 +276,7 @@ const onDropToParentNavigator = async (event) => {
   try {
     await performMove(draggedFileIds, props.parentFolderTargetId);
   } catch (error) {
-    window.alert(
-      error?.response?.data?.message ||
-      error?.message ||
-      "상위 폴더로 이동하지 못했습니다.",
-    );
+    window.alert(error?.response?.data?.message || error?.message || "상위 폴더로 이동하지 못했습니다.");
   }
 };
 
@@ -313,9 +299,7 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
           />
           현재 목록 전체 선택
         </label>
-        <span v-if="hasSelection" class="text-sm text-blue-600">
-          {{ selectedCount }}개 선택됨
-        </span>
+        <span v-if="hasSelection" class="text-sm text-blue-600"> {{ selectedCount }}개 선택됨 </span>
       </div>
 
       <button
@@ -328,10 +312,7 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
       </button>
     </div>
 
-    <div
-      v-if="viewMode === 'table'"
-      class="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm"
-    >
+    <div v-if="viewMode === 'table'" class="overflow-x-auto rounded-2xl border border-gray-200 bg-white shadow-sm">
       <table class="min-w-full divide-y divide-gray-200">
         <thead class="bg-slate-50">
           <tr>
@@ -404,21 +385,13 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
                   class="flex h-10 w-10 items-center justify-center rounded-2xl"
                   :class="file.type === 'folder' ? 'bg-amber-100 text-amber-600' : 'bg-blue-50 text-blue-600'"
                 >
-                  <svg
-                    v-if="file.type === 'folder'"
-                    class="h-5 w-5"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
+                  <svg v-if="file.type === 'folder'" class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
                     <path d="M2 6a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6Z" />
                   </svg>
-                  <svg
-                    v-else
-                    class="h-5 w-5"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4Z" />
+                  <svg v-else class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path
+                      d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4Z"
+                    />
                   </svg>
                 </div>
 
@@ -498,11 +471,7 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
       </table>
     </div>
 
-    <div
-      v-else
-      class="grid gap-4"
-      :class="gridClassName"
-    >
+    <div v-else class="grid gap-4" :class="gridClassName">
       <article
         v-if="showParentNavigator"
         class="group rounded-2xl border border-dashed border-gray-300 bg-slate-50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
@@ -551,11 +520,7 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
           </label>
           <span v-else class="h-6 w-6"></span>
 
-          <button
-            type="button"
-            class="action-icon text-rose-500 hover:bg-rose-50"
-            @click="onClickDelete(file, $event)"
-          >
+          <button type="button" class="action-icon text-rose-500 hover:bg-rose-50" @click="onClickDelete(file, $event)">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6l12 12" />
             </svg>
@@ -571,10 +536,7 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
           </svg>
         </div>
 
-        <div
-          v-else-if="isInlineImagePreviewable(file)"
-          class="h-36 overflow-hidden rounded-2xl bg-slate-100"
-        >
+        <div v-else-if="isInlineImagePreviewable(file)" class="h-36 overflow-hidden rounded-2xl bg-slate-100">
           <img
             :src="getPreviewUrl(file)"
             :alt="getFileName(file)"
@@ -583,10 +545,7 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
           />
         </div>
 
-        <div
-          v-else-if="hasInlineVideoThumbnail(file)"
-          class="relative h-36 overflow-hidden rounded-2xl bg-black"
-        >
+        <div v-else-if="hasInlineVideoThumbnail(file)" class="relative h-36 overflow-hidden rounded-2xl bg-black">
           <img
             :src="getVideoThumbnailUrl(file)"
             :alt="`${getFileName(file)} 미리보기`"
@@ -607,19 +566,20 @@ const gridClassName = computed(() => getFileTableGridClassName(gridSize.value));
           class="relative flex h-36 items-center justify-center overflow-hidden rounded-2xl bg-slate-900 text-white"
         >
           <div class="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(96,165,250,0.2),transparent_55%)]"></div>
-          <div class="relative flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-lg">
+          <div
+            class="relative flex h-14 w-14 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-lg"
+          >
             <svg class="ml-1 h-6 w-6" fill="currentColor" viewBox="0 0 20 20">
               <path d="M6 4.5v11l9-5.5-9-5.5Z" />
             </svg>
           </div>
         </div>
 
-        <div
-          v-else
-          class="flex h-36 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"
-        >
+        <div v-else class="flex h-36 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
           <svg class="h-10 w-10" fill="currentColor" viewBox="0 0 20 20">
-            <path d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4Z" />
+            <path
+              d="M4 4a2 2 0 0 1 2-2h4.586A2 2 0 0 1 12 2.586L15.414 6A2 2 0 0 1 16 7.414V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4Z"
+            />
           </svg>
         </div>
 

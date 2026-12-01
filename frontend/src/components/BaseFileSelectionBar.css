@@ -11,7 +11,9 @@
   padding: 0.55rem 0.9rem;
   font-size: 0.8rem;
   font-weight: 700;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .selection-bar--idle {

@@ -46,26 +46,18 @@ describe("FavoriteFileView.vue", () => {
     mockFileStore.fetchVaultFiles.mockClear();
     mockFileStore.vaultHasLoaded = true;
     mockFileStore.hasLoaded = true;
-    mockFileStore.favoriteFolders = [
-      { id: 10, name: "작업폴더", type: "folder", favorite: true },
-    ];
+    mockFileStore.favoriteFolders = [{ id: 10, name: "작업폴더", type: "folder", favorite: true }];
     mockFileStore.favoriteFilesOnly = [
       { id: 20, name: "summary.pdf", type: "file", favorite: true, downloadUrl: "/d" },
     ];
-    mockFileStore.favoriteItems = [
-      ...mockFileStore.favoriteFolders,
-      ...mockFileStore.favoriteFilesOnly,
-    ];
+    mockFileStore.favoriteItems = [...mockFileStore.favoriteFolders, ...mockFileStore.favoriteFilesOnly];
     mockFileStore.vaultFavoriteFolders = [
       { id: 110, name: "비밀프로젝트", type: "folder", favorite: true, spaceType: "VAULT", isVaultSpace: true },
     ];
     mockFileStore.vaultFavoriteFilesOnly = [
       { id: 120, name: "secret-clip.mp4", type: "file", favorite: true, spaceType: "VAULT", isVaultSpace: true },
     ];
-    mockFileStore.vaultFavoriteItems = [
-      ...mockFileStore.vaultFavoriteFolders,
-      ...mockFileStore.vaultFavoriteFilesOnly,
-    ];
+    mockFileStore.vaultFavoriteItems = [...mockFileStore.vaultFavoriteFolders, ...mockFileStore.vaultFavoriteFilesOnly];
   });
 
   it("switches tabs between all favorites, folders, and files and jumps directly to favorited folder", async () => {
@@ -74,7 +66,8 @@ describe("FavoriteFileView.vue", () => {
         stubs: {
           BaseFileView: {
             props: ["title", "files", "emptyMessage"],
-            template: "<div data-testid='base-file-view' :data-count='files.length'><span>{{ title }}</span><slot name='header-bottom' /></div>",
+            template:
+              "<div data-testid='base-file-view' :data-count='files.length'><span>{{ title }}</span><slot name='header-bottom' /></div>",
           },
         },
       },
@@ -105,7 +98,8 @@ describe("FavoriteFileView.vue", () => {
         stubs: {
           BaseFileView: {
             props: ["title", "files", "emptyMessage"],
-            template: "<div data-testid='base-file-view' :data-count='files.length'><span>{{ title }}</span><slot name='header-bottom' /></div>",
+            template:
+              "<div data-testid='base-file-view' :data-count='files.length'><span>{{ title }}</span><slot name='header-bottom' /></div>",
           },
         },
       },

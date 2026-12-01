@@ -17,12 +17,18 @@ const router = useRouter();
 
 const FAVORITE_TABS = computed(() => [
   { value: "all", label: props.vaultOnly ? "전체 비밀 즐겨찾기" : "전체 즐겨찾기", icon: "fa-solid fa-star" },
-  { value: "folders", label: props.vaultOnly ? "비밀 폴더 바로가기" : "폴더 바로가기", icon: "fa-solid fa-folder-open" },
+  {
+    value: "folders",
+    label: props.vaultOnly ? "비밀 폴더 바로가기" : "폴더 바로가기",
+    icon: "fa-solid fa-folder-open",
+  },
   { value: "files", label: props.vaultOnly ? "비밀 파일" : "파일", icon: "fa-solid fa-file" },
 ]);
 
 const normalizeTab = (rawTab) => {
-  const val = String(rawTab || "").trim().toLowerCase();
+  const val = String(rawTab || "")
+    .trim()
+    .toLowerCase();
   if (val === "folders" || val === "files") return val;
   return "all";
 };
@@ -33,7 +39,7 @@ watch(
   () => route.query.tab,
   (nextTab) => {
     activeTab.value = normalizeTab(nextTab);
-  },
+  }
 );
 
 const selectTab = (tabValue) => {
@@ -47,17 +53,17 @@ const selectTab = (tabValue) => {
   router.replace({ name: props.vaultOnly ? "secretFavorites" : "favoriteFile", query: nextQuery });
 };
 
-const favoriteAll = computed(() => (
-  props.vaultOnly ? (fileStore.vaultFavoriteItems || []) : (fileStore.favoriteItems || [])
-));
-const favoriteFolders = computed(() => (
-  props.vaultOnly ? (fileStore.vaultFavoriteFolders || []) : (fileStore.favoriteFolders || [])
-));
-const favoriteFilesOnly = computed(() => (
+const favoriteAll = computed(() =>
+  props.vaultOnly ? fileStore.vaultFavoriteItems || [] : fileStore.favoriteItems || []
+);
+const favoriteFolders = computed(() =>
+  props.vaultOnly ? fileStore.vaultFavoriteFolders || [] : fileStore.favoriteFolders || []
+);
+const favoriteFilesOnly = computed(() =>
   props.vaultOnly
-    ? (fileStore.vaultFavoriteFilesOnly || favoriteAll.value.filter((file) => file?.type !== "folder"))
-    : (fileStore.favoriteFilesOnly || [])
-));
+    ? fileStore.vaultFavoriteFilesOnly || favoriteAll.value.filter((file) => file?.type !== "folder")
+    : fileStore.favoriteFilesOnly || []
+);
 
 const tabCounts = computed(() => ({
   all: favoriteAll.value.length,
@@ -109,12 +115,16 @@ onMounted(() => {
   <BaseFileView
     :title="viewTitle"
     :files="activeItems"
-    :empty-message="props.vaultOnly ? '즐겨찾기한 비밀 폴더나 파일이 없습니다. 별(★) 아이콘을 눌러 등록해 보세요.' : undefined"
+    :empty-message="
+      props.vaultOnly ? '즐겨찾기한 비밀 폴더나 파일이 없습니다. 별(★) 아이콘을 눌러 등록해 보세요.' : undefined
+    "
     @delete="fileStore.moveToTrash"
   >
     <template #header-bottom>
       <div class="mb-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+        >
           <div class="flex flex-wrap items-center gap-2">
             <button
               v-for="tab in FAVORITE_TABS"
@@ -133,14 +143,22 @@ onMounted(() => {
               <span>{{ tab.label }}</span>
               <span
                 class="rounded-full px-1.5 py-0.5 text-[10px]"
-                :class="activeTab === tab.value ? 'bg-white/25 text-white' : 'bg-white text-gray-600 dark:bg-slate-700 dark:text-slate-200'"
+                :class="
+                  activeTab === tab.value
+                    ? 'bg-white/25 text-white'
+                    : 'bg-white text-gray-600 dark:bg-slate-700 dark:text-slate-200'
+                "
               >
                 {{ tabCounts[tab.value] }}
               </span>
             </button>
           </div>
           <span class="text-xs text-slate-400 dark:text-slate-400">
-            {{ props.vaultOnly ? "비밀 폴더를 클릭하면 비밀 공간의 해당 폴더로 바로 이동합니다." : "폴더를 클릭하면 홈 드라이브의 해당 위치로 바로 이동합니다." }}
+            {{
+              props.vaultOnly
+                ? "비밀 폴더를 클릭하면 비밀 공간의 해당 폴더로 바로 이동합니다."
+                : "폴더를 클릭하면 홈 드라이브의 해당 위치로 바로 이동합니다."
+            }}
           </span>
         </div>
 

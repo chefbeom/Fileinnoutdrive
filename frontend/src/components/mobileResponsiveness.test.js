@@ -55,14 +55,15 @@ vi.mock("@/utils/stompClient.js", () => ({
 }));
 
 vi.mock("@/stores/useFileStore.js", () => ({
-  useFileStore: () => reactive({
-    currentFolderId: null,
-    selectedStorageFilter: "all",
-    sharedFiles: [],
-    enterFolder: vi.fn(),
-    moveFileToFolder: vi.fn(),
-    moveFilesToFolder: vi.fn(),
-  }),
+  useFileStore: () =>
+    reactive({
+      currentFolderId: null,
+      selectedStorageFilter: "all",
+      sharedFiles: [],
+      enterFolder: vi.fn(),
+      moveFileToFolder: vi.fn(),
+      moveFilesToFolder: vi.fn(),
+    }),
 }));
 
 vi.mock("@/stores/viewStore.js", () => ({
@@ -77,8 +78,7 @@ import ChatRoom from "./ChatRoom.vue";
 import FileTable from "./FileTable.vue";
 import IntrodHeader from "./IntrodHeader.vue";
 
-const readFrontendFile = (relativePath) =>
-  readFileSync(resolve(process.cwd(), relativePath), "utf8");
+const readFrontendFile = (relativePath) => readFileSync(resolve(process.cwd(), relativePath), "utf8");
 
 describe("Mobile responsiveness improvements", () => {
   beforeEach(() => {
@@ -89,7 +89,7 @@ describe("Mobile responsiveness improvements", () => {
       class {
         observe() {}
         disconnect() {}
-      },
+      }
     );
     mockApiPost.mockResolvedValue({ data: { success: true } });
     mockApiDelete.mockResolvedValue({ data: { success: true } });
@@ -97,7 +97,15 @@ describe("Mobile responsiveness improvements", () => {
 
   it("Chatlist exposes a mobile room menu button that opens a clamped menu without selecting the room", async () => {
     const rooms = [
-      { id: 10, name: "모바일 테스트방", icon: "fa-comments", unreadCount: 3, time: "2026-11-13T10:00:00", userCount: 2, lastMsg: "안녕" },
+      {
+        id: 10,
+        name: "모바일 테스트방",
+        icon: "fa-comments",
+        unreadCount: 3,
+        time: "2026-11-13T10:00:00",
+        userCount: 2,
+        lastMsg: "안녕",
+      },
     ];
     const wrapper = mount(Chatlist, {
       props: { rooms },
@@ -128,8 +136,22 @@ describe("Mobile responsiveness improvements", () => {
             success: true,
             result: {
               messageList: [
-                { idx: 101, senderIdx: 1, senderName: "나", contents: "내 메시지", createdAt: "2026-11-13T10:00:00", messageType: "TEXT" },
-                { idx: 102, senderIdx: 2, senderName: "상대방", contents: "상대 메시지", createdAt: "2026-11-13T10:01:00", messageType: "TEXT" },
+                {
+                  idx: 101,
+                  senderIdx: 1,
+                  senderName: "나",
+                  contents: "내 메시지",
+                  createdAt: "2026-11-13T10:00:00",
+                  messageType: "TEXT",
+                },
+                {
+                  idx: 102,
+                  senderIdx: 2,
+                  senderName: "상대방",
+                  contents: "상대 메시지",
+                  createdAt: "2026-11-13T10:01:00",
+                  messageType: "TEXT",
+                },
               ],
             },
           },
@@ -180,9 +202,7 @@ describe("Mobile responsiveness improvements", () => {
   it("FileTable wraps the legacy table with overflow-x-auto instead of overflow-hidden", () => {
     const wrapper = mount(FileTable, {
       props: {
-        files: [
-          { id: 1, name: "sample.txt", type: "file", fileSize: 120, updatedAt: "2026-11-13T10:00:00" },
-        ],
+        files: [{ id: 1, name: "sample.txt", type: "file", fileSize: 120, updatedAt: "2026-11-13T10:00:00" }],
       },
     });
 

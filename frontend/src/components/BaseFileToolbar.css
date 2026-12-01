@@ -82,7 +82,9 @@
   background: var(--bg-input);
   padding: 0 0.55rem;
   color: var(--text-main);
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
 }
 
 .toolbar-sort-pill:focus-within {
@@ -126,7 +128,10 @@
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--text-main);
-  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
   white-space: nowrap;
 }
 
@@ -190,7 +195,9 @@
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-secondary);
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .toolbar-segmented__btn:hover {
@@ -260,7 +267,9 @@
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary);
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .breadcrumb-button:hover {
@@ -291,7 +300,10 @@
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-secondary);
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .toolbar-mini-btn:hover {

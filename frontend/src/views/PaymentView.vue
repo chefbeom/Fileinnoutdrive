@@ -27,25 +27,16 @@ const paymentStatus = ref({
 const isProcessing = ref(false);
 const selectedProductCode = ref("PLUS");
 
-const selectedCategory = computed(() =>
-  route.query.category === "storage" ? "storage" : "membership",
+const selectedCategory = computed(() => (route.query.category === "storage" ? "storage" : "membership"));
+const currentMembershipCode = computed(() => normalizeMembershipCode(fileStore.storageSummary?.planCode || "FREE"));
+const currentMembershipProduct = computed(
+  () => MEMBERSHIP_PRODUCTS.find((product) => product.code === currentMembershipCode.value) || MEMBERSHIP_PRODUCTS[0]
 );
-const currentMembershipCode = computed(() =>
-  normalizeMembershipCode(fileStore.storageSummary?.planCode || "FREE"),
-);
-const currentMembershipProduct = computed(() =>
-  MEMBERSHIP_PRODUCTS.find((product) => product.code === currentMembershipCode.value) ||
-  MEMBERSHIP_PRODUCTS[0],
-);
-const selectedProduct = computed(() =>
-  findBillingProduct(selectedProductCode.value) || MEMBERSHIP_PRODUCTS[1],
-);
+const selectedProduct = computed(() => findBillingProduct(selectedProductCode.value) || MEMBERSHIP_PRODUCTS[1]);
 
-const isMembershipPurchaseBlocked = (productCode) =>
-  isMembershipDowngrade(productCode, currentMembershipCode.value);
+const isMembershipPurchaseBlocked = (productCode) => isMembershipDowngrade(productCode, currentMembershipCode.value);
 
-const canSelectMembershipProduct = (productCode) =>
-  !isMembershipPurchaseBlocked(productCode);
+const canSelectMembershipProduct = (productCode) => !isMembershipPurchaseBlocked(productCode);
 
 const resolveSelectedProductCode = (requestedProductCode, category) => {
   const fallbackProductCode = category === "storage" ? "ADDON_20GB" : "PLUS";
@@ -67,10 +58,7 @@ const resolveSelectedProductCode = (requestedProductCode, category) => {
 };
 
 const syncSelectedProduct = () => {
-  const nextProductCode = resolveSelectedProductCode(
-    route.query.product,
-    selectedCategory.value,
-  );
+  const nextProductCode = resolveSelectedProductCode(route.query.product, selectedCategory.value);
 
   if (selectedProductCode.value === nextProductCode) {
     return;
@@ -84,10 +72,7 @@ const selectedFeatureList = computed(() => {
     return selectedProduct.value?.features || [];
   }
 
-  return [
-    "선택한 플랜은 평생 이용 추가됩니다.",
-    "멤버십 기능과 업로드 한도는 바뀌지 않습니다.",
-  ];
+  return ["선택한 플랜은 평생 이용 추가됩니다.", "멤버십 기능과 업로드 한도는 바뀌지 않습니다."];
 });
 
 const checkoutButtonLabel = computed(() => {
@@ -99,10 +84,7 @@ const checkoutButtonLabel = computed(() => {
     return "무료 플랜은 결제가 필요하지 않습니다";
   }
 
-  if (
-    selectedCategory.value === "membership" &&
-    selectedProduct.value.code === currentMembershipCode.value
-  ) {
+  if (selectedCategory.value === "membership" && selectedProduct.value.code === currentMembershipCode.value) {
     return `${selectedProduct.value.label} 갱신하기`;
   }
 
@@ -114,7 +96,7 @@ watch(
   () => {
     syncSelectedProduct();
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 onMounted(() => {
@@ -257,7 +239,8 @@ const startCheckout = async () => {
               멤버십 플랜과 추가 저장용량을 분리해서 선택해 주세요
             </h1>
             <p class="mt-4 text-base leading-7 text-slate-600">
-              멤버십 플랜은 저장 공간과 기능이 함께 바뀌고, 추가 저장용량은 현재 멤버십 기능을 유지한 채 용량만 더해집니다.
+              멤버십 플랜은 저장 공간과 기능이 함께 바뀌고, 추가 저장용량은 현재 멤버십 기능을 유지한 채 용량만
+              더해집니다.
             </p>
           </div>
 
@@ -266,9 +249,7 @@ const startCheckout = async () => {
             <p class="mt-1 text-lg font-black text-slate-950">
               {{ currentMembershipProduct.label }}
             </p>
-            <p class="mt-2">
-              선택 상품: {{ selectedProduct.label }} · 연간 {{ formatKrw(selectedProduct.price) }}원
-            </p>
+            <p class="mt-2">선택 상품: {{ selectedProduct.label }} · 연간 {{ formatKrw(selectedProduct.price) }}원</p>
           </div>
         </div>
       </section>
@@ -279,9 +260,7 @@ const startCheckout = async () => {
             <div class="mb-4 flex items-center justify-between gap-4">
               <div>
                 <h2 class="text-2xl font-black text-slate-950">멤버십 플랜</h2>
-                <p class="mt-2 text-sm text-slate-500">
-                  저장 공간과 파일 기능을 함께 바꾸는 연간 멤버십입니다.
-                </p>
+                <p class="mt-2 text-sm text-slate-500">저장 공간과 파일 기능을 함께 바꾸는 연간 멤버십입니다.</p>
               </div>
               <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-700">
                 {{ selectedCategory === "membership" ? "현재 선택 중" : "기능 포함 상품" }}
@@ -332,9 +311,7 @@ const startCheckout = async () => {
             <div class="mb-4 flex items-center justify-between gap-4">
               <div>
                 <h2 class="text-2xl font-black text-slate-950">추가 저장용량</h2>
-                <p class="mt-2 text-sm text-slate-500">
-                  현재 멤버십 기능은 유지하고 저장 공간만 평생 이용 추가합니다.
-                </p>
+                <p class="mt-2 text-sm text-slate-500">현재 멤버십 기능은 유지하고 저장 공간만 평생 이용 추가합니다.</p>
               </div>
               <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">
                 {{ selectedCategory === "storage" ? "추가 용량 선택 중" : "순수 용량 상품" }}
@@ -448,7 +425,11 @@ const startCheckout = async () => {
   border: 1px solid #e2e8f0;
   background: white;
   padding: 1.4rem;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease;
 }
 
 .billing-card:hover {

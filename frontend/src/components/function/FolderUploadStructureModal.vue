@@ -89,7 +89,9 @@ const hasRoots = computed(() => rootNodes.value.length > 0);
         <!-- Modal Header -->
         <div class="flex items-center justify-between border-b border-slate-800/90 px-6 py-4 bg-slate-900/95">
           <div class="flex items-center gap-3">
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400">
+            <div
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400"
+            >
               <i class="fa-solid fa-folder-tree text-lg"></i>
             </div>
             <div>
@@ -143,7 +145,9 @@ const hasRoots = computed(() => rootNodes.value.length > 0);
         </div>
 
         <!-- Toolbar (Search & Expand/Collapse) -->
-        <div class="flex flex-wrap items-center justify-between gap-2.5 px-6 py-2.5 border-b border-slate-800 bg-slate-900/60">
+        <div
+          class="flex flex-wrap items-center justify-between gap-2.5 px-6 py-2.5 border-b border-slate-800 bg-slate-900/60"
+        >
           <div class="relative flex-1 min-w-[200px]">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500"></i>
             <input
@@ -196,17 +200,16 @@ const hasRoots = computed(() => rootNodes.value.length > 0);
               :collapse-all-signal="collapseAllSignal"
             />
           </template>
-          <div
-            v-else
-            class="flex flex-col items-center justify-center py-12 text-center text-slate-500"
-          >
+          <div v-else class="flex flex-col items-center justify-center py-12 text-center text-slate-500">
             <i class="fa-regular fa-folder-open text-3xl mb-2 text-slate-600"></i>
             <p class="text-xs">업로드할 폴더 또는 파일 정보가 없습니다.</p>
           </div>
         </div>
 
         <!-- Modal Footer -->
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800 px-6 py-3.5 bg-slate-900/90">
+        <div
+          class="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-800 px-6 py-3.5 bg-slate-900/90"
+        >
           <div class="flex items-center gap-2 text-xs text-slate-400">
             <i class="fa-solid fa-circle-info text-blue-400"></i>
             <span>동일한 폴더 계층 구조가 대상 위치에 자동으로 생성되며 업로드됩니다.</span>

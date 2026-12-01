@@ -7,14 +7,7 @@ export const DISPLAY_UNITS = Object.freeze([
   { label: "PB", value: "PB", bytes: 1024 ** 5 },
 ]);
 
-export const VISUAL_COLORS = Object.freeze([
-  "#2563eb",
-  "#0ea5e9",
-  "#14b8a6",
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-]);
+export const VISUAL_COLORS = Object.freeze(["#2563eb", "#0ea5e9", "#14b8a6", "#22c55e", "#f59e0b", "#ef4444"]);
 
 export const STORAGE_RANGE_OPTIONS = Object.freeze([
   { label: "1시간", value: "1H" },

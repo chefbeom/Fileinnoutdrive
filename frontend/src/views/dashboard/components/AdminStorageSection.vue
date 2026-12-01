@@ -1,10 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import {
-  DISPLAY_UNITS,
-  STORAGE_RANGE_OPTIONS,
-  VISUAL_COLORS,
-} from "@/constants/adminDashboardOptions.js";
+import { DISPLAY_UNITS, STORAGE_RANGE_OPTIONS, VISUAL_COLORS } from "@/constants/adminDashboardOptions.js";
 import {
   buildRingStyle,
   formatBytesAuto,
@@ -106,8 +102,7 @@ const providerCapacityUnitModel = computed({
   set: (value) => emit("update:providerCapacityUnit", value),
 });
 
-const formatBytesByUnit = (bytes, unit = props.storageDisplayUnit) =>
-  formatBytesBySelectedUnit(bytes, unit);
+const formatBytesByUnit = (bytes, unit = props.storageDisplayUnit) => formatBytesBySelectedUnit(bytes, unit);
 
 const notifyStorageRangeChange = () => {
   emit("storage-range-change");
@@ -140,7 +135,9 @@ const saveCapacity = () => {
         <label class="admin-field">
           <span class="admin-field__label">집계 기간</span>
           <select v-model="storageRangeCodeModel" class="admin-select" @change="notifyStorageRangeChange">
-            <option v-for="range in STORAGE_RANGE_OPTIONS" :key="range.value" :value="range.value">{{ range.label }}</option>
+            <option v-for="range in STORAGE_RANGE_OPTIONS" :key="range.value" :value="range.value">
+              {{ range.label }}
+            </option>
           </select>
         </label>
         <label class="admin-field">
@@ -164,16 +161,19 @@ const saveCapacity = () => {
         <div class="admin-panel__header">
           <div>
             <h3 class="admin-panel__title">가용 가능한 총량</h3>
-            <p class="admin-panel__description">
-              시스템에서 설정해서 가용가능한 총량을 정리.
-            </p>
+            <p class="admin-panel__description">시스템에서 설정해서 가용가능한 총량을 정리.</p>
           </div>
         </div>
 
         <div class="admin-visual-card__body admin-visual-card__body--split">
-          <div class="admin-visual-ring" :style="buildRingStyle(storageVisualSummary.providerUsagePercent, VISUAL_COLORS[0])">
+          <div
+            class="admin-visual-ring"
+            :style="buildRingStyle(storageVisualSummary.providerUsagePercent, VISUAL_COLORS[0])"
+          >
             <div class="admin-visual-ring__inner">
-              <span class="admin-visual-ring__value">{{ formatPercent(storageVisualSummary.providerUsagePercent) }}</span>
+              <span class="admin-visual-ring__value">{{
+                formatPercent(storageVisualSummary.providerUsagePercent)
+              }}</span>
               <span class="admin-visual-ring__label">사용 중</span>
             </div>
           </div>
@@ -219,9 +219,7 @@ const saveCapacity = () => {
         <div class="admin-panel__header">
           <div>
             <h3 class="admin-panel__title">저장 장소 방식</h3>
-            <p class="admin-panel__description">
-              현재 저장된 데이터의 구분
-            </p>
+            <p class="admin-panel__description">현재 저장된 데이터의 구분</p>
           </div>
         </div>
 
@@ -235,7 +233,10 @@ const saveCapacity = () => {
               <span class="admin-visual-row__percent">{{ formatPercent(item.sharePercent) }}</span>
             </div>
             <div class="admin-visual-track">
-              <div class="admin-visual-track__bar" :style="{ width: `${item.barWidth}%`, background: item.color }"></div>
+              <div
+                class="admin-visual-track__bar"
+                :style="{ width: `${item.barWidth}%`, background: item.color }"
+              ></div>
             </div>
           </div>
         </div>
@@ -245,9 +246,7 @@ const saveCapacity = () => {
         <div class="admin-panel__header">
           <div>
             <h3 class="admin-panel__title">데아터 트래픽 흐름</h3>
-            <p class="admin-panel__description">
-              선택한 기간의 입력 및 출력 볼륨을 시각적으로 비교할 수 있습니다.
-            </p>
+            <p class="admin-panel__description">선택한 기간의 입력 및 출력 볼륨을 시각적으로 비교할 수 있습니다.</p>
           </div>
         </div>
 
@@ -285,7 +284,10 @@ const saveCapacity = () => {
             <span>{{ formatPercent(storageVisualSummary.completedIngressPercent) }}</span>
           </div>
           <div class="admin-progress admin-progress--thick">
-            <div class="admin-progress__bar" :style="{ width: `${storageVisualSummary.completedIngressPercent}%` }"></div>
+            <div
+              class="admin-progress__bar"
+              :style="{ width: `${storageVisualSummary.completedIngressPercent}%` }"
+            ></div>
           </div>
         </div>
 
@@ -295,7 +297,10 @@ const saveCapacity = () => {
             <span>{{ formatPercent(storageVisualSummary.canceledIngressPercent) }}</span>
           </div>
           <div class="admin-progress admin-progress--thick admin-progress--warm">
-            <div class="admin-progress__bar" :style="{ width: `${storageVisualSummary.canceledIngressPercent}%` }"></div>
+            <div
+              class="admin-progress__bar"
+              :style="{ width: `${storageVisualSummary.canceledIngressPercent}%` }"
+            ></div>
           </div>
         </div>
 
@@ -306,7 +311,11 @@ const saveCapacity = () => {
               <span>{{ group.totalLabel }}</span>
             </div>
             <div class="admin-visual-list admin-visual-list--compact">
-              <div v-for="item in group.items" :key="`${group.direction}-${item.source}-${item.status}`" class="admin-visual-row">
+              <div
+                v-for="item in group.items"
+                :key="`${group.direction}-${item.source}-${item.status}`"
+                class="admin-visual-row"
+              >
                 <div class="admin-visual-row__meta">
                   <div>
                     <p class="admin-visual-row__label">{{ item.label }}</p>
@@ -315,7 +324,10 @@ const saveCapacity = () => {
                   <span class="admin-visual-row__percent">{{ formatPercent(item.sharePercent) }}</span>
                 </div>
                 <div class="admin-visual-track">
-                  <div class="admin-visual-track__bar" :style="{ width: `${item.barWidth}%`, background: item.color }"></div>
+                  <div
+                    class="admin-visual-track__bar"
+                    :style="{ width: `${item.barWidth}%`, background: item.color }"
+                  ></div>
                 </div>
               </div>
             </div>
@@ -327,9 +339,7 @@ const saveCapacity = () => {
         <div class="admin-panel__header">
           <div>
             <h3 class="admin-panel__title">최고 사용 유저</h3>
-            <p class="admin-panel__description">
-              가장 큰 사용량을 가진 유저를 확인
-            </p>
+            <p class="admin-panel__description">가장 큰 사용량을 가진 유저를 확인</p>
           </div>
         </div>
 
@@ -343,7 +353,10 @@ const saveCapacity = () => {
               <span class="admin-visual-row__percent">{{ formatPercent(user.sharePercent) }}</span>
             </div>
             <div class="admin-visual-track">
-              <div class="admin-visual-track__bar" :style="{ width: `${user.barWidth}%`, background: user.color }"></div>
+              <div
+                class="admin-visual-track__bar"
+                :style="{ width: `${user.barWidth}%`, background: user.color }"
+              ></div>
             </div>
           </div>
         </div>
@@ -362,9 +375,7 @@ const saveCapacity = () => {
         <div class="admin-capacity__value">
           {{ formatBytesAuto(storageAnalytics.summary?.providerCapacityBytes) }}
         </div>
-        <button type="button" class="admin-page__refresh" @click="startCapacityEditing">
-          수정하기
-        </button>
+        <button type="button" class="admin-page__refresh" @click="startCapacityEditing">수정하기</button>
       </div>
 
       <div v-else class="admin-capacity__controls">
@@ -390,7 +401,9 @@ const saveCapacity = () => {
     <div v-if="storageAnalytics.integrity" class="admin-integrity">
       <div
         class="admin-integrity__status"
-        :class="storageAnalytics.integrity.healthy ? 'admin-integrity__status--healthy' : 'admin-integrity__status--warning'"
+        :class="
+          storageAnalytics.integrity.healthy ? 'admin-integrity__status--healthy' : 'admin-integrity__status--warning'
+        "
       >
         {{ storageAnalytics.integrity.healthy ? "무결성 정상" : "무결성 점검 필요" }}
       </div>
@@ -401,7 +414,8 @@ const saveCapacity = () => {
         <li v-for="issue in storageAnalytics.integrity.issues" :key="issue">{{ issue }}</li>
       </ul>
       <p v-else class="admin-subtext">
-        완료 업로드는 MinIO 실제 객체 크기, 취소 및 만료 업로드는 삭제 직전 실제 남은 크기, 다운로드는 백엔드 스트리밍 전송 바이트 기준으로 집계됩니다.
+        완료 업로드는 MinIO 실제 객체 크기, 취소 및 만료 업로드는 삭제 직전 실제 남은 크기, 다운로드는 백엔드 스트리밍
+        전송 바이트 기준으로 집계됩니다.
       </p>
     </div>
 
@@ -410,9 +424,7 @@ const saveCapacity = () => {
         <div class="admin-panel__header">
           <div>
             <h3 class="admin-panel__title">현재 저장 데이터 분포</h3>
-            <p class="admin-panel__description">
-              드라이브, 채팅 첨부 기준으로 현재 보관 중인 데이터입니다.
-            </p>
+            <p class="admin-panel__description">드라이브, 채팅 첨부 기준으로 현재 보관 중인 데이터입니다.</p>
           </div>
         </div>
 

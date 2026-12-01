@@ -41,9 +41,6 @@ export const fetchPublicShareLinkMeta = async (token) => {
 export const issuePublicSharePresignedUrl = async (token, password = "") => {
   const safeToken = encodeURIComponent(String(token || "").trim());
   const payload = password ? { password } : {};
-  const { data } = await publicClient.post(
-    buildApiUrl(`/file/share-links/public/${safeToken}/download-url`),
-    payload,
-  );
+  const { data } = await publicClient.post(buildApiUrl(`/file/share-links/public/${safeToken}/download-url`), payload);
   return data?.result;
 };

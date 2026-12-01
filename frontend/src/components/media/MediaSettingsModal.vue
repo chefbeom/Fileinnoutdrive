@@ -97,8 +97,12 @@ const ASPECT_OPTIONS = [
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       @click.self="emit('close')"
     >
-      <div class="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
-        <div class="flex items-center justify-between border-b border-[var(--border-color)] px-4 py-3.5 sm:px-6 sm:py-4">
+      <div
+        class="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+      >
+        <div
+          class="flex items-center justify-between border-b border-[var(--border-color)] px-4 py-3.5 sm:px-6 sm:py-4"
+        >
           <div class="flex items-center gap-2.5">
             <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500">
               <i class="fa-solid fa-sliders text-sm"></i>
@@ -133,9 +137,11 @@ const ASPECT_OPTIONS = [
               <button
                 type="button"
                 class="rounded-xl border px-3 py-2.5 text-left transition"
-                :class="preferences.mediaSourceMode === 'manual'
-                  ? 'border-blue-500 bg-blue-600 text-white shadow-sm'
-                  : 'border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+                :class="
+                  preferences.mediaSourceMode === 'manual'
+                    ? 'border-blue-500 bg-blue-600 text-white shadow-sm'
+                    : 'border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                "
                 @click="emit('update-preferences', { mediaSourceMode: 'manual' })"
               >
                 <span class="block font-extrabold">지정 항목만 표시</span>
@@ -144,9 +150,11 @@ const ASPECT_OPTIONS = [
               <button
                 type="button"
                 class="rounded-xl border px-3 py-2.5 text-left transition"
-                :class="preferences.mediaSourceMode === 'all'
-                  ? 'border-blue-500 bg-blue-600 text-white shadow-sm'
-                  : 'border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+                :class="
+                  preferences.mediaSourceMode === 'all'
+                    ? 'border-blue-500 bg-blue-600 text-white shadow-sm'
+                    : 'border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                "
                 @click="emit('update-preferences', { mediaSourceMode: 'all' })"
               >
                 <span class="block font-extrabold">모든 동영상 자동 ({{ candidateVideoCount }})</span>
@@ -161,7 +169,10 @@ const ASPECT_OPTIONS = [
                 type="button"
                 data-testid="settings-open-areas"
                 class="inline-flex items-center gap-1.5 rounded-xl border border-teal-500/40 bg-teal-500/10 px-3 py-1.5 font-extrabold text-teal-600 hover:bg-teal-500/20 dark:text-teal-400"
-                @click="emit('close'); emit('open-source-picker', 'areas')"
+                @click="
+                  emit('close');
+                  emit('open-source-picker', 'areas');
+                "
               >
                 <i class="fa-solid fa-folder-tree"></i>
                 <span>미디어 영역(디렉터리) 관리</span>
@@ -170,7 +181,10 @@ const ASPECT_OPTIONS = [
                 type="button"
                 data-testid="settings-open-folders"
                 class="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/40 bg-blue-500/10 px-3 py-1.5 font-extrabold text-blue-500 hover:bg-blue-500/20"
-                @click="emit('close'); emit('open-source-picker', 'folders')"
+                @click="
+                  emit('close');
+                  emit('open-source-picker', 'folders');
+                "
               >
                 <i class="fa-solid fa-folder-plus"></i>
                 <span>개별 폴더 · 파일 지정</span>
@@ -185,7 +199,9 @@ const ASPECT_OPTIONS = [
             <label class="flex cursor-pointer items-center justify-between gap-3">
               <div>
                 <span class="block font-bold text-[var(--text-main)]">유사 폴더명 시리즈 자동 묶기</span>
-                <span class="text-[11px] text-[var(--text-muted)]">시즌1/-속-/-완-, 부제 변형, OVA/극장판을 한 작품으로 묶습니다</span>
+                <span class="text-[11px] text-[var(--text-muted)]"
+                  >시즌1/-속-/-완-, 부제 변형, OVA/극장판을 한 작품으로 묶습니다</span
+                >
               </div>
               <input
                 type="checkbox"
@@ -204,7 +220,10 @@ const ASPECT_OPTIONS = [
                 type="button"
                 data-testid="settings-open-merge"
                 class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3 py-1.5 font-bold text-[var(--text-main)] hover:bg-[var(--bg-main)]"
-                @click="emit('close'); emit('open-merge-series')"
+                @click="
+                  emit('close');
+                  emit('open-merge-series');
+                "
               >
                 <i class="fa-solid fa-object-group text-indigo-500"></i>
                 <span>시리즈 수동 병합</span>
@@ -215,7 +234,10 @@ const ASPECT_OPTIONS = [
                 type="button"
                 data-testid="settings-open-removed"
                 class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 font-bold text-amber-500 hover:bg-amber-500/20"
-                @click="emit('close'); emit('open-removed-series')"
+                @click="
+                  emit('close');
+                  emit('open-removed-series');
+                "
               >
                 <i class="fa-solid fa-arrow-rotate-left"></i>
                 <span>제외 · 내린 항목 관리 ({{ removedSeriesCount }}개)</span>
@@ -337,7 +359,9 @@ const ASPECT_OPTIONS = [
           </section>
 
           <!-- 5. Maintenance / Resets -->
-          <section class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-[var(--border-color)] px-4 py-3">
+          <section
+            class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-[var(--border-color)] px-4 py-3"
+          >
             <span class="font-bold text-[var(--text-muted)]">데이터 · 설정 초기화</span>
             <div class="flex flex-wrap items-center gap-2">
               <button

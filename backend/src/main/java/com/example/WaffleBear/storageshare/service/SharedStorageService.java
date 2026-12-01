@@ -891,7 +891,7 @@ public class SharedStorageService {
             return minioPresignedUrlService.getPresignedObjectUrl(
                     GetPresignedObjectUrlArgs.builder()
                             .method(Method.GET)
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(node.getObjectKey())
                             .expiry(minioProperties.getPresignedUrlExpirySeconds())
                             .extraQueryParams(queryParams)

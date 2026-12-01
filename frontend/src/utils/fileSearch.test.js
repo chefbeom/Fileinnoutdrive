@@ -60,6 +60,8 @@ describe("fileSearch utilities", () => {
     expect(describeSearchScopeLabel({ searchScope: "current" })).toBe("현재 디렉터리");
     expect(describeSearchScopeLabel({ searchScope: "subtree" })).toBe("현재 폴더 + 하위");
     expect(describeSearchScopeLabel({ searchScope: "root", rootFolders: roots })).toBe("루트 (홈 (전체))");
-    expect(describeSearchScopeLabel({ searchScope: "root", searchRootFolderId: 10, rootFolders: roots })).toBe("루트 (자료)");
+    expect(describeSearchScopeLabel({ searchScope: "root", searchRootFolderId: 10, rootFolders: roots })).toBe(
+      "루트 (자료)"
+    );
   });
 });

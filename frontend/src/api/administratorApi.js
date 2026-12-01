@@ -64,7 +64,7 @@ export async function updateAdministratorStorageCapacity(providerCapacityBytes, 
     { providerCapacityBytes },
     {
       params: rangeCode ? { range: rangeCode } : undefined,
-    },
+    }
   );
   return extractObjectResult(response?.data);
 }

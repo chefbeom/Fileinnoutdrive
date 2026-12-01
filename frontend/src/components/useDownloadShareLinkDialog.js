@@ -1,13 +1,6 @@
 import { computed, ref } from "vue";
-import {
-  createDownloadShareLink,
-  fetchFileDownloadShareLinks,
-  revokeDownloadShareLink,
-} from "@/api/filesApi.js";
-import {
-  buildPublicDirectDownloadUrl,
-  buildPublicSharePageUrl,
-} from "@/api/publicShareLinkApi.js";
+import { createDownloadShareLink, fetchFileDownloadShareLinks, revokeDownloadShareLink } from "@/api/filesApi.js";
+import { buildPublicDirectDownloadUrl, buildPublicSharePageUrl } from "@/api/publicShareLinkApi.js";
 
 export const DURATION_PRESET_OPTIONS = [
   { key: "10", label: "10분", minutes: 10 },
@@ -231,8 +224,7 @@ export function useDownloadShareLinkDialog({ onError } = {}) {
       password.value = "";
       return created;
     } catch (error) {
-      errorMessage.value =
-        error?.response?.data?.message || error?.message || "다운로드 링크 발급에 실패했습니다.";
+      errorMessage.value = error?.response?.data?.message || error?.message || "다운로드 링크 발급에 실패했습니다.";
       return null;
     } finally {
       isCreating.value = false;
@@ -247,15 +239,12 @@ export function useDownloadShareLinkDialog({ onError } = {}) {
     errorMessage.value = "";
     try {
       const updated = await revokeDownloadShareLink(linkIdx);
-      existingLinks.value = existingLinks.value.map((item) =>
-        item.idx === linkIdx ? { ...item, ...updated } : item,
-      );
+      existingLinks.value = existingLinks.value.map((item) => (item.idx === linkIdx ? { ...item, ...updated } : item));
       if (issuedLink.value?.idx === linkIdx) {
         issuedLink.value = { ...issuedLink.value, ...updated };
       }
     } catch (error) {
-      errorMessage.value =
-        error?.response?.data?.message || error?.message || "링크 중단에 실패했습니다.";
+      errorMessage.value = error?.response?.data?.message || error?.message || "링크 중단에 실패했습니다.";
     } finally {
       revokingLinkIdx.value = null;
     }

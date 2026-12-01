@@ -51,10 +51,10 @@ class ShareFileObjectStorageService {
         try {
             minioClient.copyObject(
                     CopyObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(targetObjectKey)
                             .source(CopySource.builder()
-                                    .bucket(minioProperties.getBucket_cloud())
+                                    .bucket(minioProperties.getBucketCloud())
                                     .object(sourceObjectKey)
                                     .build())
                             .build()
@@ -71,7 +71,7 @@ class ShareFileObjectStorageService {
 
         try (var inputStream = file.getInputStream()) {
             minioClient.putObject(PutObjectArgs.builder()
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .stream(inputStream, fileSize, -1)
                     .contentType(contentType)
@@ -90,7 +90,7 @@ class ShareFileObjectStorageService {
         try {
             minioClient.removeObject(
                     RemoveObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             );
@@ -112,7 +112,7 @@ class ShareFileObjectStorageService {
 
         try (var objectStream = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(objectKey)
                         .build()
         )) {
@@ -155,7 +155,7 @@ class ShareFileObjectStorageService {
 
         try (var objectStream = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(objectKey)
                         .build()
         )) {
@@ -173,7 +173,7 @@ class ShareFileObjectStorageService {
         try {
             return minioPresignedUrlService.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .expiry(minioProperties.getPresignedUrlExpirySeconds())
                     .build());
@@ -190,12 +190,12 @@ class ShareFileObjectStorageService {
         String thumbnailObjectKey = buildThumbnailObjectKey(objectKey);
         try {
             minioClient.statObject(StatObjectArgs.builder()
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(thumbnailObjectKey)
                     .build());
             return minioPresignedUrlService.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(thumbnailObjectKey)
                     .expiry(minioProperties.getPresignedUrlExpirySeconds())
                     .build());
@@ -225,7 +225,7 @@ class ShareFileObjectStorageService {
 
             return minioPresignedUrlService.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .expiry(minioProperties.getPresignedUrlExpirySeconds())
                     .extraQueryParams(queryParams)

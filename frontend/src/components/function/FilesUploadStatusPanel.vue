@@ -61,12 +61,7 @@ function formatUploadSpeed(item) {
             <p v-if="!collapsed">{{ panelSubtitle }}</p>
           </div>
           <div class="upload-panel__actions">
-            <button
-              v-if="canCancel && !collapsed"
-              type="button"
-              class="upload-panel__cancel"
-              @click="emit('cancel')"
-            >
+            <button v-if="canCancel && !collapsed" type="button" class="upload-panel__cancel" @click="emit('cancel')">
               업로드 취소
             </button>
             <button
@@ -85,12 +80,7 @@ function formatUploadSpeed(item) {
             >
               <i class="fa-solid" :class="collapsed ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
             </button>
-            <button
-              type="button"
-              class="upload-panel__icon"
-              aria-label="업로드 상태창 닫기"
-              @click="emit('dismiss')"
-            >
+            <button type="button" class="upload-panel__icon" aria-label="업로드 상태창 닫기" @click="emit('dismiss')">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>

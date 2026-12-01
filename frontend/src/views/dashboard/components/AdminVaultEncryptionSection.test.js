@@ -1,7 +1,7 @@
-import { mount } from "@vue/test-utils"
-import { describe, expect, it } from "vitest"
+import { mount } from "@vue/test-utils";
+import { describe, expect, it } from "vitest";
 
-import AdminVaultEncryptionSection from "./AdminVaultEncryptionSection.vue"
+import AdminVaultEncryptionSection from "./AdminVaultEncryptionSection.vue";
 
 describe("AdminVaultEncryptionSection", () => {
   it("renders summary cards, per-user table, running job progress, and emits migration actions", async () => {
@@ -47,28 +47,28 @@ describe("AdminVaultEncryptionSection", () => {
           },
         },
       },
-    })
+    });
 
-    expect(wrapper.text()).toContain("10개")
-    expect(wrapper.text()).toContain("4개 (40.00%)")
-    expect(wrapper.text()).toContain("6개")
-    expect(wrapper.text()).toContain("alice@example.com")
-    expect(wrapper.text()).toContain("bob@example.com")
-    expect(wrapper.text()).toContain("대기 중")
-    expect(wrapper.text()).toContain("암호화 완료")
+    expect(wrapper.text()).toContain("10개");
+    expect(wrapper.text()).toContain("4개 (40.00%)");
+    expect(wrapper.text()).toContain("6개");
+    expect(wrapper.text()).toContain("alice@example.com");
+    expect(wrapper.text()).toContain("bob@example.com");
+    expect(wrapper.text()).toContain("대기 중");
+    expect(wrapper.text()).toContain("암호화 완료");
 
-    await wrapper.find(".admin-vault-btn").trigger("click")
-    expect(wrapper.emitted("start-migration")[0]).toEqual([null])
+    await wrapper.find(".admin-vault-btn").trigger("click");
+    expect(wrapper.emitted("start-migration")[0]).toEqual([null]);
 
-    const userButtons = wrapper.findAll("tbody button")
-    expect(userButtons[0].attributes("disabled")).toBeUndefined()
-    expect(userButtons[1].attributes("disabled")).toBeDefined()
-    await userButtons[0].trigger("click")
-    expect(wrapper.emitted("start-migration")[1]).toEqual([7])
+    const userButtons = wrapper.findAll("tbody button");
+    expect(userButtons[0].attributes("disabled")).toBeUndefined();
+    expect(userButtons[1].attributes("disabled")).toBeDefined();
+    await userButtons[0].trigger("click");
+    expect(wrapper.emitted("start-migration")[1]).toEqual([7]);
 
-    await wrapper.find(".admin-page__refresh").trigger("click")
-    expect(wrapper.emitted("refresh")).toHaveLength(1)
-  })
+    await wrapper.find(".admin-page__refresh").trigger("click");
+    expect(wrapper.emitted("refresh")).toHaveLength(1);
+  });
 
   it("displays live progress bar and recent failures when a job runs", () => {
     const wrapper = mount(AdminVaultEncryptionSection, {
@@ -95,12 +95,12 @@ describe("AdminVaultEncryptionSection", () => {
           },
         },
       },
-    })
+    });
 
-    expect(wrapper.text()).toContain("진행 중 (5 / 10개)")
-    expect(wrapper.text()).toContain("secret-clip.mp4")
-    expect(wrapper.text()).toContain("50%")
-    expect(wrapper.text()).toContain("broken.png")
-    expect(wrapper.find(".admin-vault-btn").attributes("disabled")).toBeDefined()
-  })
-})
+    expect(wrapper.text()).toContain("진행 중 (5 / 10개)");
+    expect(wrapper.text()).toContain("secret-clip.mp4");
+    expect(wrapper.text()).toContain("50%");
+    expect(wrapper.text()).toContain("broken.png");
+    expect(wrapper.find(".admin-vault-btn").attributes("disabled")).toBeDefined();
+  });
+});

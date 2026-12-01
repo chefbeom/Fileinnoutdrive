@@ -10,7 +10,9 @@ export function isEncryptedVaultFile(file) {
   if (!file || typeof file !== "object") {
     return false;
   }
-  const mode = String(file.encryptionMode || "").trim().toUpperCase();
+  const mode = String(file.encryptionMode || "")
+    .trim()
+    .toUpperCase();
   return Boolean(file.encrypted) || (mode !== "" && mode !== "NONE");
 }
 
@@ -27,7 +29,9 @@ export function normalizeApiAssetUrl(rawUrl) {
   if (ABSOLUTE_OR_LOCAL_URL_PREFIX_RE.test(value)) {
     return value;
   }
-  const baseUrl = String(API_BASE_URL || "").trim().replace(/\/+$/, "");
+  const baseUrl = String(API_BASE_URL || "")
+    .trim()
+    .replace(/\/+$/, "");
   if (value.startsWith("/api/") && baseUrl && baseUrl !== "/api") {
     return `${baseUrl}${value.slice(4)}`;
   }

@@ -117,7 +117,7 @@ describe("mediaSeriesClassifier", () => {
             title: "청춘 돼지 시리즈 전체 모음",
             titleLocked: true,
             folderIds: ["22", "21"],
-            seasonLabels: { "22": "외출하는 여동생", "21": "바니걸 선배" },
+            seasonLabels: { 22: "외출하는 여동생", 21: "바니걸 선배" },
           },
         ],
       },
@@ -157,9 +157,24 @@ describe("mediaSeriesClassifier", () => {
 
     const folderUnits = [
       { folderId: "10", name: "간츠", parentId: "5", videos: [{ id: 101, name: "01.mp4" }] },
-      { folderId: "21", name: "역시내 청춘러브코메디는 잘못됐다. 시즌1", parentId: "20", videos: [{ id: 201, name: "01.mp4" }] },
-      { folderId: "22", name: "역시내 청춘러브코메디는 잘못됐다.-속-", parentId: "20", videos: [{ id: 202, name: "01.mp4" }] },
-      { folderId: "23", name: "역시내 청춘러브코메디는 잘못됐다.-완-", parentId: "20", videos: [{ id: 203, name: "01.mp4" }] },
+      {
+        folderId: "21",
+        name: "역시내 청춘러브코메디는 잘못됐다. 시즌1",
+        parentId: "20",
+        videos: [{ id: 201, name: "01.mp4" }],
+      },
+      {
+        folderId: "22",
+        name: "역시내 청춘러브코메디는 잘못됐다.-속-",
+        parentId: "20",
+        videos: [{ id: 202, name: "01.mp4" }],
+      },
+      {
+        folderId: "23",
+        name: "역시내 청춘러브코메디는 잘못됐다.-완-",
+        parentId: "20",
+        videos: [{ id: 203, name: "01.mp4" }],
+      },
       { folderId: "30", name: "국민이산다", parentId: "5", videos: [{ id: 301, name: "01.mp4" }] },
       { folderId: "41", name: "바케모노가타리", parentId: "40", videos: [{ id: 401, name: "01.mp4" }] },
       { folderId: "42", name: "니세모노가타리", parentId: "40", videos: [{ id: 402, name: "01.mp4" }] },

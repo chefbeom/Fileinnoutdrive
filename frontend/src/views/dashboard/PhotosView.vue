@@ -6,11 +6,7 @@ import { useHeaderSearchStore } from "@/stores/useHeaderSearchStore.js";
 import { useMediaPhotoStore } from "@/stores/useMediaPhotoStore.js";
 import { downloadFileAsset } from "@/api/filesApi.js";
 import { getCachedFileThumbnailUrl, loadFileThumbnailUrl } from "@/utils/fileThumbnailCache.js";
-import {
-  isEncryptedVaultFile,
-  resolveFilePlaybackUrl,
-  resolveFileThumbnailFallbackUrl,
-} from "@/utils/fileMediaUrl.js";
+import { isEncryptedVaultFile, resolveFilePlaybackUrl, resolveFileThumbnailFallbackUrl } from "@/utils/fileMediaUrl.js";
 import { triggerDesktopUpload } from "@/utils/desktopDropUpload.js";
 import { matchesSearchItem } from "@/utils/fileSearch.js";
 import BaseFileShareDialog from "@/components/BaseFileShareDialog.vue";
@@ -152,7 +148,7 @@ const ensureThumbnailObserver = () => {
         thumbnailObserver?.unobserve(entry.target);
       }
     },
-    { rootMargin: "320px 0px" },
+    { rootMargin: "320px 0px" }
   );
   return thumbnailObserver;
 };
@@ -372,9 +368,7 @@ const timelineGroups = computed(() => {
 });
 
 const displayedPhotos = computed(() =>
-  timelineGroups.value.flatMap((monthGroup) =>
-    monthGroup.days.flatMap((dayGroup) => dayGroup.photos || []),
-  ),
+  timelineGroups.value.flatMap((monthGroup) => monthGroup.days.flatMap((dayGroup) => dayGroup.photos || []))
 );
 
 const gridColumnsClass = computed(() => {
@@ -418,7 +412,7 @@ const photoThumbAspectClass = computed(() => {
 });
 
 const photoThumbFitClass = computed(() =>
-  photoThumbFit.value === "contain" ? "object-contain bg-slate-950" : "object-cover",
+  photoThumbFit.value === "contain" ? "object-contain bg-slate-950" : "object-cover"
 );
 
 const setGridDensity = (density) => {
@@ -524,10 +518,7 @@ const primeThumbnails = async () => {
   const controller = new AbortController();
   thumbAbortController = controller;
 
-  const candidates = [
-    ...visiblePhotos.value,
-    ...albums.value.map((a) => a.coverPhoto).filter(Boolean),
-  ];
+  const candidates = [...visiblePhotos.value, ...albums.value.map((a) => a.coverPhoto).filter(Boolean)];
 
   const seen = new Set();
   const cachedUpdates = {};
@@ -565,7 +556,11 @@ const primeThumbnails = async () => {
 const albumPickerCandidates = computed(() => {
   const q = albumPickerSearch.value.trim().toLowerCase();
   if (!q) return mediaPhotoStore.candidatePhotos;
-  return mediaPhotoStore.candidatePhotos.filter((p) => String(p.name || "").toLowerCase().includes(q));
+  return mediaPhotoStore.candidatePhotos.filter((p) =>
+    String(p.name || "")
+      .toLowerCase()
+      .includes(q)
+  );
 });
 
 // Photo Source File / Folder Designation Modal
@@ -574,7 +569,7 @@ const photoFolderCandidateList = computed(() => {
   return mediaPhotoStore.allDriveFolders
     .map((folder) => {
       const folderPhotoCount = mediaPhotoStore.candidatePhotos.filter(
-        (p) => String(p.parentId ?? "") === String(folder.id),
+        (p) => String(p.parentId ?? "") === String(folder.id)
       ).length;
       return {
         ...folder,
@@ -584,8 +579,12 @@ const photoFolderCandidateList = computed(() => {
     .filter((folder) => {
       if (!q) return true;
       return (
-        String(folder.name || "").toLowerCase().includes(q) ||
-        String(folder.pathLabel || "").toLowerCase().includes(q)
+        String(folder.name || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(folder.pathLabel || "")
+          .toLowerCase()
+          .includes(q)
       );
     });
 });
@@ -595,8 +594,12 @@ const photoFileCandidateList = computed(() => {
   if (!q) return mediaPhotoStore.candidatePhotos;
   return mediaPhotoStore.candidatePhotos.filter(
     (p) =>
-      String(p.name || "").toLowerCase().includes(q) ||
-      String(p.folderPathLabel || "").toLowerCase().includes(q),
+      String(p.name || "")
+        .toLowerCase()
+        .includes(q) ||
+      String(p.folderPathLabel || "")
+        .toLowerCase()
+        .includes(q)
   );
 });
 
@@ -629,8 +632,7 @@ const togglePhotoSourcePickerFile = (fileId) => {
 const toggleSelectAllCandidatePhotos = () => {
   const visibleIds = photoFileCandidateList.value.map((p) => String(p.id));
   const allSelected =
-    visibleIds.length > 0 &&
-    visibleIds.every((id) => photoSourcePickerSelectedFileIds.value.includes(id));
+    visibleIds.length > 0 && visibleIds.every((id) => photoSourcePickerSelectedFileIds.value.includes(id));
   if (allSelected) {
     const removeSet = new Set(visibleIds);
     photoSourcePickerSelectedFileIds.value = photoSourcePickerSelectedFileIds.value.filter((id) => !removeSet.has(id));
@@ -654,8 +656,8 @@ const savePhotoSourcePickerModal = () => {
   isPhotoSourcePickerModalOpen.value = false;
 };
 
-const totalExcludedPhotosCount = computed(() =>
-  (mediaPhotoStore.excludedPhotos?.length || 0) + (mediaPhotoStore.excludedPhotoFolders?.length || 0),
+const totalExcludedPhotosCount = computed(
+  () => (mediaPhotoStore.excludedPhotos?.length || 0) + (mediaPhotoStore.excludedPhotoFolders?.length || 0)
 );
 
 const handleBatchExcludeFromPhotos = () => {
@@ -765,7 +767,11 @@ const saveAlbumModal = () => {
 
 const handleDeleteAlbum = (album) => {
   if (!album) return;
-  if (!window.confirm(`'${album.name}' 앨범을 삭제하시겠습니까?\n(앨범만 삭제되며 ${storageNoun.value}의 원본 사진은 삭제되지 않습니다.)`)) {
+  if (
+    !window.confirm(
+      `'${album.name}' 앨범을 삭제하시겠습니까?\n(앨범만 삭제되며 ${storageNoun.value}의 원본 사진은 삭제되지 않습니다.)`
+    )
+  ) {
     return;
   }
   mediaPhotoStore.deletePhotoAlbum(album.id);
@@ -806,7 +812,7 @@ const handleBatchTrashOriginal = async () => {
   if (!selectedIds.value.length) return;
   if (
     !window.confirm(
-      `선택한 사진 ${selectedIds.value.length}장의 원본 파일을 휴지통으로 이동하시겠습니까?\n(${props.vaultOnly ? "비밀 폴더 휴지통으로 이동되며" : "파일 저장소와"} 모든 앨범에서 함께 숨겨집니다.)`,
+      `선택한 사진 ${selectedIds.value.length}장의 원본 파일을 휴지통으로 이동하시겠습니까?\n(${props.vaultOnly ? "비밀 폴더 휴지통으로 이동되며" : "파일 저장소와"} 모든 앨범에서 함께 숨겨집니다.)`
     )
   ) {
     return;
@@ -840,7 +846,7 @@ const onUploadInputChange = (event) => {
     if (uploadParentId != null) {
       const currentFolder = fileStore.fileById.get(String(uploadParentId));
       const isVaultFolder = Boolean(
-        currentFolder && (currentFolder.isVaultSpace || String(currentFolder.spaceType || "").toUpperCase() === "VAULT"),
+        currentFolder && (currentFolder.isVaultSpace || String(currentFolder.spaceType || "").toUpperCase() === "VAULT")
       );
       if (props.vaultOnly ? !isVaultFolder : isVaultFolder) {
         uploadParentId = null;
@@ -865,7 +871,7 @@ watch(
   () => {
     void primeThumbnails();
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 onMounted(async () => {
@@ -890,14 +896,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="photos-hub-view space-y-6 pb-16">
     <!-- Hidden File Input for Direct Photo Upload -->
-    <input
-      ref="uploadInputRef"
-      type="file"
-      accept="image/*"
-      multiple
-      class="hidden"
-      @change="onUploadInputChange"
-    />
+    <input ref="uploadInputRef" type="file" accept="image/*" multiple class="hidden" @change="onUploadInputChange" />
 
     <!-- Top Hero & Toolbar -->
     <section class="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-4 shadow-sm sm:p-6">
@@ -905,7 +904,11 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-3">
           <div
             class="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-md"
-            :class="vaultOnly ? 'bg-gradient-to-br from-amber-500 to-rose-600' : 'bg-gradient-to-br from-emerald-500 to-teal-600'"
+            :class="
+              vaultOnly
+                ? 'bg-gradient-to-br from-amber-500 to-rose-600'
+                : 'bg-gradient-to-br from-emerald-500 to-teal-600'
+            "
           >
             <i class="fa-solid fa-images text-lg"></i>
           </div>
@@ -916,15 +919,23 @@ onBeforeUnmount(() => {
               </h1>
               <span
                 class="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
-                :class="mediaPhotoStore.preferences.photoSourceMode === 'all'
-                  ? 'bg-emerald-500/15 text-emerald-500'
-                  : 'bg-blue-500/15 text-blue-500'"
+                :class="
+                  mediaPhotoStore.preferences.photoSourceMode === 'all'
+                    ? 'bg-emerald-500/15 text-emerald-500'
+                    : 'bg-blue-500/15 text-blue-500'
+                "
               >
-                {{ mediaPhotoStore.preferences.photoSourceMode === "all" ? `${storageNoun} 전체 자동 표시` : "지정한 사진·폴더만 표시" }}
+                {{
+                  mediaPhotoStore.preferences.photoSourceMode === "all"
+                    ? `${storageNoun} 전체 자동 표시`
+                    : "지정한 사진·폴더만 표시"
+                }}
               </span>
             </div>
             <p class="text-xs font-medium text-[var(--text-muted)]">
-              표시 중인 사진 {{ mediaPhotoStore.allPhotos.length }}장 ({{ storageNoun }} 전체 {{ mediaPhotoStore.candidatePhotos.length }}장) · 앨범 {{ albums.length }}개 · 즐겨찾기 {{ mediaPhotoStore.favoritePhotos.length }}장
+              표시 중인 사진 {{ mediaPhotoStore.allPhotos.length }}장 ({{ storageNoun }} 전체
+              {{ mediaPhotoStore.candidatePhotos.length }}장) · 앨범 {{ albums.length }}개 · 즐겨찾기
+              {{ mediaPhotoStore.favoritePhotos.length }}장
             </p>
           </div>
         </div>
@@ -932,24 +943,32 @@ onBeforeUnmount(() => {
         <!-- Primary Action Buttons -->
         <div class="flex flex-wrap items-center gap-2">
           <!-- Source Mode Quick Switcher -->
-          <div class="inline-flex rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] p-1 text-xs font-extrabold">
+          <div
+            class="inline-flex rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] p-1 text-xs font-extrabold"
+          >
             <button
               type="button"
               class="rounded-xl px-3 py-1.5 transition"
-              :class="mediaPhotoStore.preferences.photoSourceMode === 'manual'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+              :class="
+                mediaPhotoStore.preferences.photoSourceMode === 'manual'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+              "
               title="내가 직접 선택한 사진과 폴더만 사진첩에 표시합니다"
               @click="mediaPhotoStore.updatePreferences({ photoSourceMode: 'manual' })"
             >
-              지정 항목만 ({{ mediaPhotoStore.photoIncludedFileIds.length + mediaPhotoStore.photoIncludedFolderIds.length }})
+              지정 항목만 ({{
+                mediaPhotoStore.photoIncludedFileIds.length + mediaPhotoStore.photoIncludedFolderIds.length
+              }})
             </button>
             <button
               type="button"
               class="rounded-xl px-3 py-1.5 transition"
-              :class="mediaPhotoStore.preferences.photoSourceMode === 'all'
-                ? 'bg-emerald-600 text-white shadow-sm'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+              :class="
+                mediaPhotoStore.preferences.photoSourceMode === 'all'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+              "
               :title="`${storageNoun}의 모든 사진을 자동으로 표시합니다`"
               @click="mediaPhotoStore.updatePreferences({ photoSourceMode: 'all' })"
             >
@@ -1108,21 +1127,33 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Sub-navigation Tabs & Filter Bar -->
-      <div class="mt-5 flex flex-col gap-3 border-t border-[var(--border-color)] pt-4 xl:flex-row xl:items-center xl:justify-between">
+      <div
+        class="mt-5 flex flex-col gap-3 border-t border-[var(--border-color)] pt-4 xl:flex-row xl:items-center xl:justify-between"
+      >
         <!-- Main Tabs -->
         <div class="flex flex-wrap items-center gap-1.5">
           <button
             v-for="tab in [
-              { key: 'timeline', label: `모든 사진 (${mediaPhotoStore.allPhotos.length})`, icon: 'fa-regular fa-images' },
+              {
+                key: 'timeline',
+                label: `모든 사진 (${mediaPhotoStore.allPhotos.length})`,
+                icon: 'fa-regular fa-images',
+              },
               { key: 'albums', label: `앨범 (${albums.length})`, icon: 'fa-solid fa-book-open' },
-              { key: 'favorites', label: `즐겨찾기 (${mediaPhotoStore.totalPhotoFavoritesCount})`, icon: 'fa-solid fa-star' },
+              {
+                key: 'favorites',
+                label: `즐겨찾기 (${mediaPhotoStore.totalPhotoFavoritesCount})`,
+                icon: 'fa-solid fa-star',
+              },
             ]"
             :key="tab.key"
             type="button"
             class="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition"
-            :class="activeTab === tab.key && !selectedAlbumId
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+            :class="
+              activeTab === tab.key && !selectedAlbumId
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+            "
             @click="setTab(tab.key)"
           >
             <i :class="tab.icon"></i>
@@ -1144,7 +1175,9 @@ onBeforeUnmount(() => {
         <!-- Search, Category, Sort & Density Controls -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative min-w-0 w-full flex-1 sm:w-52 sm:flex-none">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]"></i>
+            <i
+              class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]"
+            ></i>
             <input
               v-model="localSearchQuery"
               type="text"
@@ -1187,9 +1220,11 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="rounded-xl border px-2.5 py-1.5 text-xs font-bold transition"
-            :class="photoThumbFit === 'contain'
-              ? 'border-blue-500/40 bg-blue-500/15 text-blue-500'
-              : 'border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+            :class="
+              photoThumbFit === 'contain'
+                ? 'border-blue-500/40 bg-blue-500/15 text-blue-500'
+                : 'border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+            "
             title="사진 프레임 채우기 방식 전환 (꽉 채움 / 원본 비율 유지)"
             @click="setPhotoThumbFit(photoThumbFit === 'contain' ? 'cover' : 'contain')"
           >
@@ -1216,7 +1251,11 @@ onBeforeUnmount(() => {
               :key="preset"
               type="button"
               class="rounded-lg px-2 py-1 transition"
-              :class="gridDensity === preset ? 'bg-blue-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'"
+              :class="
+                gridDensity === preset
+                  ? 'bg-blue-600 text-white'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              "
               @click="setGridDensity(preset)"
             >
               {{ PHOTO_DENSITY_LABELS[preset] }}
@@ -1243,9 +1282,11 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="shrink-0 rounded-full px-3 py-1 text-xs font-bold transition"
-          :class="activeMonthJump === 'all'
-            ? 'bg-emerald-600 text-white'
-            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+          :class="
+            activeMonthJump === 'all'
+              ? 'bg-emerald-600 text-white'
+              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+          "
           @click="activeMonthJump = 'all'"
         >
           전체 기간
@@ -1255,9 +1296,11 @@ onBeforeUnmount(() => {
           :key="ym.key"
           type="button"
           class="shrink-0 rounded-full px-3 py-1 text-xs font-bold transition"
-          :class="activeMonthJump === ym.key
-            ? 'bg-emerald-600 text-white'
-            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+          :class="
+            activeMonthJump === ym.key
+              ? 'bg-emerald-600 text-white'
+              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+          "
           @click="activeMonthJump = ym.key"
         >
           {{ ym.label }} ({{ ym.count }})
@@ -1271,21 +1314,11 @@ onBeforeUnmount(() => {
       class="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-slate-900/95 px-4 py-3 text-xs text-white shadow-xl backdrop-blur-md"
     >
       <div class="flex items-center gap-3">
-        <span class="rounded-full bg-emerald-600 px-3 py-1 font-extrabold">
-          {{ selectedIds.length }}장 선택됨
-        </span>
-        <button
-          type="button"
-          class="font-semibold text-slate-300 hover:text-white"
-          @click="selectAllVisible"
-        >
+        <span class="rounded-full bg-emerald-600 px-3 py-1 font-extrabold"> {{ selectedIds.length }}장 선택됨 </span>
+        <button type="button" class="font-semibold text-slate-300 hover:text-white" @click="selectAllVisible">
           전체 선택/해제
         </button>
-        <button
-          type="button"
-          class="font-semibold text-slate-400 hover:text-white"
-          @click="clearSelection"
-        >
+        <button type="button" class="font-semibold text-slate-400 hover:text-white" @click="clearSelection">
           선택 취소
         </button>
       </div>
@@ -1337,7 +1370,10 @@ onBeforeUnmount(() => {
           v-if="activeAlbum"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl bg-orange-500/20 px-3 py-1.5 font-bold text-orange-300 hover:bg-orange-500/30"
-          @click="mediaPhotoStore.removePhotosFromAlbum(activeAlbum.id, selectedIds); clearSelection()"
+          @click="
+            mediaPhotoStore.removePhotosFromAlbum(activeAlbum.id, selectedIds);
+            clearSelection();
+          "
         >
           <i class="fa-solid fa-folder-minus"></i>
           <span>앨범에서 제외 (원본 유지)</span>
@@ -1363,17 +1399,10 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- [A] Albums Grid View (when activeTab === 'albums' and no album is open) -->
-    <section
-      v-if="activeTab === 'albums' && !selectedAlbumId"
-      class="space-y-4"
-    >
+    <section v-if="activeTab === 'albums' && !selectedAlbumId" class="space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-base font-black text-[var(--text-main)]">내 사진 앨범 ({{ albums.length }})</h2>
-        <button
-          type="button"
-          class="text-xs font-bold text-blue-500 hover:underline"
-          @click="openCreateAlbumModal([])"
-        >
+        <button type="button" class="text-xs font-bold text-blue-500 hover:underline" @click="openCreateAlbumModal([])">
           + 새 앨범 만들기
         </button>
       </div>
@@ -1411,7 +1440,10 @@ onBeforeUnmount(() => {
               class="h-full w-full transition duration-300 group-hover:scale-105"
               :class="photoThumbFitClass"
             />
-            <div v-else class="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-900/60 to-slate-900 text-emerald-300">
+            <div
+              v-else
+              class="flex h-full w-full items-center justify-center bg-gradient-to-br from-emerald-900/60 to-slate-900 text-emerald-300"
+            >
               <i class="fa-regular fa-images text-3xl"></i>
             </div>
 
@@ -1503,9 +1535,11 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-xs font-bold transition"
-          :class="activeAlbum.isFavorite
-            ? 'border-amber-400/50 bg-amber-500/15 text-amber-500'
-            : 'border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-main)]'"
+          :class="
+            activeAlbum.isFavorite
+              ? 'border-amber-400/50 bg-amber-500/15 text-amber-500'
+              : 'border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-main)]'
+          "
           @click="mediaPhotoStore.toggleAlbumFavorite(activeAlbum.id)"
         >
           <i :class="activeAlbum.isFavorite ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star'"></i>
@@ -1550,7 +1584,12 @@ onBeforeUnmount(() => {
 
     <!-- [B2] Photos Favorites & Album Shortcut Shelf (Shown on timeline overview when favorites exist) -->
     <section
-      v-if="activeTab === 'timeline' && !selectedAlbumId && !effectiveSearchQuery && ((mediaPhotoStore.favoritePhotoAlbums || []).length > 0 || mediaPhotoStore.favoritePhotos.length > 0)"
+      v-if="
+        activeTab === 'timeline' &&
+        !selectedAlbumId &&
+        !effectiveSearchQuery &&
+        ((mediaPhotoStore.favoritePhotoAlbums || []).length > 0 || mediaPhotoStore.favoritePhotos.length > 0)
+      "
       data-testid="photos-favorites-shelf"
       class="space-y-3 rounded-3xl border border-amber-400/30 bg-amber-500/5 p-4"
     >
@@ -1558,15 +1597,13 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-star text-amber-500"></i>
           <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾기 · 앨범 바로가기</h2>
-          <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400">
+          <span
+            class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400"
+          >
             {{ mediaPhotoStore.totalPhotoFavoritesCount }}
           </span>
         </div>
-        <button
-          type="button"
-          class="text-xs font-bold text-blue-500 hover:underline"
-          @click="setTab('favorites')"
-        >
+        <button type="button" class="text-xs font-bold text-blue-500 hover:underline" @click="setTab('favorites')">
           전체 보기 →
         </button>
       </div>
@@ -1585,7 +1622,10 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div v-if="mediaPhotoStore.favoritePhotos.length > 0" class="grid grid-cols-3 gap-2 sm:grid-cols-6 md:grid-cols-8">
+      <div
+        v-if="mediaPhotoStore.favoritePhotos.length > 0"
+        class="grid grid-cols-3 gap-2 sm:grid-cols-6 md:grid-cols-8"
+      >
         <div
           v-for="photo in mediaPhotoStore.favoritePhotos.slice(0, 8)"
           :key="'fav-photo-shelf-' + photo.id"
@@ -1618,7 +1658,9 @@ onBeforeUnmount(() => {
       <div class="flex items-center gap-2">
         <i class="fa-solid fa-star text-amber-500"></i>
         <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾는 앨범</h2>
-        <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400">
+        <span
+          class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400"
+        >
           {{ mediaPhotoStore.favoritePhotoAlbums.length }}
         </span>
       </div>
@@ -1641,7 +1683,14 @@ onBeforeUnmount(() => {
 
     <!-- [C] Photo Timeline / Album Photos Section -->
     <section
-      v-if="(activeTab !== 'albums' || selectedAlbumId) && !(activeTab === 'favorites' && visiblePhotos.length === 0 && (mediaPhotoStore.favoritePhotoAlbums || []).length > 0)"
+      v-if="
+        (activeTab !== 'albums' || selectedAlbumId) &&
+        !(
+          activeTab === 'favorites' &&
+          visiblePhotos.length === 0 &&
+          (mediaPhotoStore.favoritePhotoAlbums || []).length > 0
+        )
+      "
       class="space-y-6"
     >
       <!-- Empty State -->
@@ -1653,9 +1702,11 @@ onBeforeUnmount(() => {
           <i class="fa-regular fa-images text-2xl"></i>
         </div>
         <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">
-          {{ mediaPhotoStore.preferences.photoSourceMode === "manual" && mediaPhotoStore.candidatePhotos.length > 0
-            ? `현재 지정된 사진이 없습니다 (${storageNoun}에 사진 ${mediaPhotoStore.candidatePhotos.length}장 보관 중)`
-            : "표시할 사진이 없습니다" }}
+          {{
+            mediaPhotoStore.preferences.photoSourceMode === "manual" && mediaPhotoStore.candidatePhotos.length > 0
+              ? `현재 지정된 사진이 없습니다 (${storageNoun}에 사진 ${mediaPhotoStore.candidatePhotos.length}장 보관 중)`
+              : "표시할 사진이 없습니다"
+          }}
         </h3>
         <div class="mt-5 flex flex-wrap justify-center gap-2.5">
           <button
@@ -1666,7 +1717,9 @@ onBeforeUnmount(() => {
             + {{ storageNoun }}에서 원하는 사진·폴더 지정하기 ({{ mediaPhotoStore.candidatePhotos.length }}장)
           </button>
           <button
-            v-if="mediaPhotoStore.preferences.photoSourceMode === 'manual' && mediaPhotoStore.candidatePhotos.length > 0"
+            v-if="
+              mediaPhotoStore.preferences.photoSourceMode === 'manual' && mediaPhotoStore.candidatePhotos.length > 0
+            "
             type="button"
             class="rounded-2xl border border-blue-500/40 bg-blue-500/10 px-4 py-2.5 text-xs font-extrabold text-blue-500 hover:bg-blue-500/20"
             @click="mediaPhotoStore.updatePreferences({ photoSourceMode: 'all' })"
@@ -1684,11 +1737,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Grouped Date Timeline -->
-      <div
-        v-for="monthGroup in timelineGroups"
-        :key="monthGroup.yearMonthKey"
-        class="space-y-4"
-      >
+      <div v-for="monthGroup in timelineGroups" :key="monthGroup.yearMonthKey" class="space-y-4">
         <!-- Year-Month Sticky Header -->
         <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-2">
           <div class="flex items-center gap-2.5">
@@ -1710,13 +1759,11 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Day Sub-groups -->
-        <div
-          v-for="dayGroup in monthGroup.days"
-          :key="dayGroup.dayKey"
-          class="space-y-2.5"
-        >
+        <div v-for="dayGroup in monthGroup.days" :key="dayGroup.dayKey" class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-[var(--text-secondary)]">
+            <label
+              class="inline-flex cursor-pointer items-center gap-2 text-xs font-extrabold text-[var(--text-secondary)]"
+            >
               <input
                 type="checkbox"
                 class="h-3.5 w-3.5 rounded text-blue-600"
@@ -1757,12 +1804,20 @@ onBeforeUnmount(() => {
               </div>
 
               <!-- Subtle Gradient Overlay -->
-              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/35 opacity-0 transition group-hover:opacity-100"></div>
+              <div
+                class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/35 opacity-0 transition group-hover:opacity-100"
+              ></div>
 
               <!-- Top-left Selection Checkbox -->
               <div
                 class="absolute left-2 top-2 z-10 transition"
-                :class="selectedIdSet.has(String(photo.id)) ? 'opacity-100' : (selectedIdSet.size > 0 ? 'opacity-90' : 'opacity-0 sm:group-hover:opacity-100 max-sm:opacity-60')"
+                :class="
+                  selectedIdSet.has(String(photo.id))
+                    ? 'opacity-100'
+                    : selectedIdSet.size > 0
+                      ? 'opacity-90'
+                      : 'opacity-0 sm:group-hover:opacity-100 max-sm:opacity-60'
+                "
                 @click.stop
               >
                 <input
@@ -1787,9 +1842,11 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-xs transition"
-                  :class="photo.isFavorite
-                    ? 'text-amber-400 opacity-100'
-                    : 'text-white/80 opacity-0 sm:group-hover:opacity-100 max-sm:opacity-60 hover:text-white'"
+                  :class="
+                    photo.isFavorite
+                      ? 'text-amber-400 opacity-100'
+                      : 'text-white/80 opacity-0 sm:group-hover:opacity-100 max-sm:opacity-60 hover:text-white'
+                  "
                   title="즐겨찾기"
                   @click.stop="mediaPhotoStore.togglePhotoFavorite(photo.id)"
                 >
@@ -1798,7 +1855,9 @@ onBeforeUnmount(() => {
               </div>
 
               <!-- Bottom Overlay Info -->
-              <div class="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[11px] font-bold text-white opacity-0 transition group-hover:opacity-100">
+              <div
+                class="pointer-events-none absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-[11px] font-bold text-white opacity-0 transition group-hover:opacity-100"
+              >
                 <span class="truncate">{{ photo.displayTitle }}</span>
                 <span class="shrink-0 ml-1 text-[10px] text-slate-200">{{ photo.sizeLabel }}</span>
               </div>
@@ -1815,12 +1874,18 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[280] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
         @click.self="isAlbumModalOpen = false"
       >
-        <div class="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
+        <div
+          class="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+        >
           <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
             <h3 class="text-base font-black text-[var(--text-main)]">
               {{ editingAlbumId ? "사진 앨범 편집" : "새 사진 앨범 만들기" }}
             </h3>
-            <button type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)]" @click="isAlbumModalOpen = false">
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              @click="isAlbumModalOpen = false"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -1857,7 +1922,9 @@ onBeforeUnmount(() => {
                 class="mt-2 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3 py-2 text-xs text-[var(--text-main)]"
               />
 
-              <div class="mt-2 max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--border-color)] p-2">
+              <div
+                class="mt-2 max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--border-color)] p-2"
+              >
                 <div
                   v-for="cand in albumPickerCandidates"
                   :key="'alb-pick-' + cand.id"
@@ -1878,9 +1945,11 @@ onBeforeUnmount(() => {
                     v-if="albumFormSelectedIds.includes(String(cand.id))"
                     type="button"
                     class="shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-bold"
-                    :class="String(albumFormCoverId) === String(cand.id)
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-[var(--bg-input)] text-[var(--text-muted)]'"
+                    :class="
+                      String(albumFormCoverId) === String(cand.id)
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[var(--bg-input)] text-[var(--text-muted)]'
+                    "
                     @click="albumFormCoverId = String(cand.id)"
                   >
                     {{ String(albumFormCoverId) === String(cand.id) ? "대표 사진" : "대표로 지정" }}
@@ -1917,7 +1986,9 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[280] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
         @click.self="isAddToAlbumModalOpen = false"
       >
-        <div class="w-full max-w-md rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-4">
+        <div
+          class="w-full max-w-md rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-4"
+        >
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-black text-[var(--text-main)]">
               앨범에 사진 추가 ({{ addToAlbumTargetIds.length }}장)
@@ -1947,7 +2018,10 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-extrabold text-white hover:bg-blue-500"
-            @click="isAddToAlbumModalOpen = false; openCreateAlbumModal(addToAlbumTargetIds)"
+            @click="
+              isAddToAlbumModalOpen = false;
+              openCreateAlbumModal(addToAlbumTargetIds);
+            "
           >
             + 새 앨범 만들어 담기
           </button>
@@ -1962,24 +2036,34 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[285] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
         @click.self="isPhotoSourcePickerModalOpen = false"
       >
-        <div class="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
+        <div
+          class="flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+        >
           <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
             <div>
               <h3 class="text-base font-black text-[var(--text-main)]">
-                {{ vaultOnly ? "비밀 사진첩에 표시할 비밀 사진 · 폴더 지정" : "사진첩에 표시할 저장소 사진 · 폴더 지정" }}
+                {{
+                  vaultOnly ? "비밀 사진첩에 표시할 비밀 사진 · 폴더 지정" : "사진첩에 표시할 저장소 사진 · 폴더 지정"
+                }}
               </h3>
               <p class="mt-0.5 text-xs text-[var(--text-muted)]">
                 선택한 폴더 안의 사진이나 개별 사진만 사진첩에 표시되도록 구성할 수 있습니다.
               </p>
             </div>
-            <button type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)]" @click="isPhotoSourcePickerModalOpen = false">
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              @click="isPhotoSourcePickerModalOpen = false"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
 
           <div class="flex-1 space-y-4 overflow-y-auto p-6 text-xs">
             <!-- Mode Quick Banner -->
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] p-3.5">
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] p-3.5"
+            >
               <div>
                 <p class="font-extrabold text-[var(--text-main)]">표시 모드 설정</p>
               </div>
@@ -1987,7 +2071,11 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="rounded-lg px-3 py-1.5 font-extrabold transition"
-                  :class="mediaPhotoStore.preferences.photoSourceMode === 'manual' ? 'bg-emerald-600 text-white' : 'text-[var(--text-secondary)]'"
+                  :class="
+                    mediaPhotoStore.preferences.photoSourceMode === 'manual'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-[var(--text-secondary)]'
+                  "
                   @click="mediaPhotoStore.updatePreferences({ photoSourceMode: 'manual' })"
                 >
                   지정 항목만 표시
@@ -1995,8 +2083,15 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="rounded-lg px-3 py-1.5 font-extrabold transition"
-                  :class="mediaPhotoStore.preferences.photoSourceMode === 'all' ? 'bg-emerald-600 text-white' : 'text-[var(--text-secondary)]'"
-                  @click="mediaPhotoStore.updatePreferences({ photoSourceMode: 'all' }); isPhotoSourcePickerModalOpen = false"
+                  :class="
+                    mediaPhotoStore.preferences.photoSourceMode === 'all'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-[var(--text-secondary)]'
+                  "
+                  @click="
+                    mediaPhotoStore.updatePreferences({ photoSourceMode: 'all' });
+                    isPhotoSourcePickerModalOpen = false;
+                  "
                 >
                   모든 사진 자동 표시 ({{ mediaPhotoStore.candidatePhotos.length }}장)
                 </button>
@@ -2009,7 +2104,9 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="rounded-lg px-3.5 py-1.5 font-extrabold transition"
-                  :class="photoSourcePickerTab === 'files' ? 'bg-emerald-600 text-white' : 'text-[var(--text-secondary)]'"
+                  :class="
+                    photoSourcePickerTab === 'files' ? 'bg-emerald-600 text-white' : 'text-[var(--text-secondary)]'
+                  "
                   @click="photoSourcePickerTab = 'files'"
                 >
                   개별 사진 선택 ({{ photoSourcePickerSelectedFileIds.length }}장 선택됨)
@@ -2017,7 +2114,9 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="rounded-lg px-3.5 py-1.5 font-extrabold transition"
-                  :class="photoSourcePickerTab === 'folders' ? 'bg-emerald-600 text-white' : 'text-[var(--text-secondary)]'"
+                  :class="
+                    photoSourcePickerTab === 'folders' ? 'bg-emerald-600 text-white' : 'text-[var(--text-secondary)]'
+                  "
                   @click="photoSourcePickerTab = 'folders'"
                 >
                   폴더 단위로 지정 ({{ photoSourcePickerSelectedFolderIds.length }}개 폴더)
@@ -2037,7 +2136,11 @@ onBeforeUnmount(() => {
             <input
               v-model="photoSourcePickerSearch"
               type="text"
-              :placeholder="photoSourcePickerTab === 'files' ? `${storageNoun} 사진 이름 또는 폴더 경로 검색...` : '폴더 이름 또는 경로 검색...'"
+              :placeholder="
+                photoSourcePickerTab === 'files'
+                  ? `${storageNoun} 사진 이름 또는 폴더 경로 검색...`
+                  : '폴더 이름 또는 경로 검색...'
+              "
               class="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3.5 py-2 text-xs text-[var(--text-main)]"
             />
 
@@ -2068,7 +2171,9 @@ onBeforeUnmount(() => {
                     </p>
                   </div>
                 </div>
-                <span class="shrink-0 rounded-md bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
+                <span
+                  class="shrink-0 rounded-md bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]"
+                >
                   {{ photo.extension?.toUpperCase() || "IMAGE" }}
                 </span>
               </label>
@@ -2102,7 +2207,9 @@ onBeforeUnmount(() => {
                     </p>
                   </div>
                 </div>
-                <span class="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-500">
+                <span
+                  class="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-500"
+                >
                   직속 사진 {{ folder.folderPhotoCount }}장
                 </span>
               </label>
@@ -2111,7 +2218,8 @@ onBeforeUnmount(() => {
 
           <div class="flex items-center justify-between border-t border-[var(--border-color)] px-6 py-4 text-xs">
             <span class="font-bold text-[var(--text-muted)]">
-              개별 사진 {{ photoSourcePickerSelectedFileIds.length }}장 · 지정 폴더 {{ photoSourcePickerSelectedFolderIds.length }}개
+              개별 사진 {{ photoSourcePickerSelectedFileIds.length }}장 · 지정 폴더
+              {{ photoSourcePickerSelectedFolderIds.length }}개
             </span>
             <div class="flex items-center gap-2">
               <button
@@ -2151,7 +2259,10 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-          @click="handleOpenPhoto(photoContextMenu.photo, false); photoContextMenu.visible = false"
+          @click="
+            handleOpenPhoto(photoContextMenu.photo, false);
+            photoContextMenu.visible = false;
+          "
         >
           <i class="fa-solid fa-expand w-4 text-blue-500"></i>
           <span>크게 보기</span>
@@ -2159,7 +2270,10 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-          @click="openBatchAddToAlbum([photoContextMenu.photo.id]); photoContextMenu.visible = false"
+          @click="
+            openBatchAddToAlbum([photoContextMenu.photo.id]);
+            photoContextMenu.visible = false;
+          "
         >
           <i class="fa-solid fa-book-open w-4 text-emerald-500"></i>
           <span>앨범에 추가</span>
@@ -2167,7 +2281,10 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-          @click="mediaPhotoStore.navigateToOriginalFolder(photoContextMenu.photo, router); photoContextMenu.visible = false"
+          @click="
+            mediaPhotoStore.navigateToOriginalFolder(photoContextMenu.photo, router);
+            photoContextMenu.visible = false;
+          "
         >
           <i class="fa-regular fa-folder-open w-4 text-amber-500"></i>
           <span>원본 폴더로 이동</span>
@@ -2175,7 +2292,10 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-          @click="downloadFileAsset(photoContextMenu.photo, photoContextMenu.photo.name); photoContextMenu.visible = false"
+          @click="
+            downloadFileAsset(photoContextMenu.photo, photoContextMenu.photo.name);
+            photoContextMenu.visible = false;
+          "
         >
           <i class="fa-solid fa-download w-4 text-sky-500"></i>
           <span>원본 다운로드</span>
@@ -2185,7 +2305,10 @@ onBeforeUnmount(() => {
           v-if="activeAlbum"
           type="button"
           class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-orange-500 hover:bg-orange-500/10"
-          @click="mediaPhotoStore.removePhotosFromAlbum(activeAlbum.id, [photoContextMenu.photo.id]); photoContextMenu.visible = false"
+          @click="
+            mediaPhotoStore.removePhotosFromAlbum(activeAlbum.id, [photoContextMenu.photo.id]);
+            photoContextMenu.visible = false;
+          "
         >
           <i class="fa-solid fa-folder-minus w-4"></i>
           <span>앨범에서 제외</span>
@@ -2208,7 +2331,9 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[290] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
         @click.self="isExcludedPhotosModalOpen = false"
       >
-        <div class="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
+        <div
+          class="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+        >
           <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
             <div>
               <h3 class="text-base font-black text-[var(--text-main)]">사진첩 제외 항목 관리</h3>
@@ -2216,7 +2341,11 @@ onBeforeUnmount(() => {
                 사진첩에서만 숨겨둔 항목입니다. {{ storageNoun }}의 원본 파일은 그대로 유지됩니다.
               </p>
             </div>
-            <button type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)]" @click="isExcludedPhotosModalOpen = false">
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              @click="isExcludedPhotosModalOpen = false"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>

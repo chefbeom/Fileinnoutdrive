@@ -31,12 +31,7 @@ const emit = defineEmits(["cancel", "confirm"]);
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="open"
-      class="upload-exit"
-      role="presentation"
-      @click.self="emit('cancel')"
-    >
+    <div v-if="open" class="upload-exit" role="presentation" @click.self="emit('cancel')">
       <div class="upload-exit__dialog" role="dialog" aria-modal="true" :aria-labelledby="titleId">
         <strong :id="titleId" class="upload-exit__title">{{ title }}</strong>
         <p class="upload-exit__description">{{ description }}</p>

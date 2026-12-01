@@ -93,7 +93,7 @@ class FileListItemUrlService {
         try {
             GetPresignedObjectUrlArgs.Builder builder = GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(item.getFileSavePath())
                     .expiry(minioProperties.getPresignedUrlExpirySeconds());
             if (FileContentUtils.isActiveWebFile(item.getFileOriginName())

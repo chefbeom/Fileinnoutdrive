@@ -176,10 +176,7 @@ describe("FilesUploadWidget.vue", () => {
     await flushPromises();
 
     expect(initUploadFiles).toHaveBeenCalledTimes(1);
-    expect(initUploadFiles.mock.calls[0][0].map((file) => file.name)).toEqual([
-      "여행 영상...최종.mp4",
-      "README",
-    ]);
+    expect(initUploadFiles.mock.calls[0][0].map((file) => file.name)).toEqual(["여행 영상...최종.mp4", "README"]);
     expect(completeUpload).toHaveBeenCalledTimes(2);
     expect(completeUpload.mock.calls.map((call) => call[0].fileFormat)).toEqual(["mp4", "bin"]);
     expect(wrapper.emitted("upload-complete")?.[0]?.[0]).toEqual(["여행 영상...최종.mp4", "README"]);
@@ -290,8 +287,8 @@ describe("FilesUploadWidget.vue", () => {
       ],
     });
     axios.put
-      .mockResolvedValueOnce({ status: 200, headers: { etag: "\"part-etag-1\"" } })
-      .mockResolvedValueOnce({ status: 200, headers: { etag: "\"part-etag-2\"" } });
+      .mockResolvedValueOnce({ status: 200, headers: { etag: '"part-etag-1"' } })
+      .mockResolvedValueOnce({ status: 200, headers: { etag: '"part-etag-2"' } });
     completeUpload.mockResolvedValue({ idx: 99, fileOriginName: "big-video.mp4", fileFormat: "mp4" });
 
     const wrapper = mountWidget();
@@ -310,10 +307,10 @@ describe("FilesUploadWidget.vue", () => {
         uploadId: "mp-99",
         chunkObjectKeys: [],
         parts: [
-          { partNumber: 1, eTag: "\"part-etag-1\"" },
-          { partNumber: 2, eTag: "\"part-etag-2\"" },
+          { partNumber: 1, eTag: '"part-etag-1"' },
+          { partNumber: 2, eTag: '"part-etag-2"' },
         ],
-      }),
+      })
     );
     expect(wrapper.emitted("upload-complete")?.[0]?.[0]).toEqual(["big-video.mp4"]);
     wrapper.unmount();
@@ -351,8 +348,8 @@ describe("FilesUploadWidget.vue", () => {
       ],
     });
     uploadVaultPart
-      .mockResolvedValueOnce({ data: { partNumber: 1, eTag: "\"vault-etag-1\"" } })
-      .mockResolvedValueOnce({ data: { partNumber: 2, eTag: "\"vault-etag-2\"" } });
+      .mockResolvedValueOnce({ data: { partNumber: 1, eTag: '"vault-etag-1"' } })
+      .mockResolvedValueOnce({ data: { partNumber: 2, eTag: '"vault-etag-2"' } });
     completeUpload.mockResolvedValue({ idx: 201, fileOriginName: "secret-clip.mp4", fileFormat: "mp4" });
 
     const wrapper = mountWidget();
@@ -372,10 +369,10 @@ describe("FilesUploadWidget.vue", () => {
         vaultMode: true,
         spaceType: "VAULT",
         parts: [
-          { partNumber: 1, eTag: "\"vault-etag-1\"" },
-          { partNumber: 2, eTag: "\"vault-etag-2\"" },
+          { partNumber: 1, eTag: '"vault-etag-1"' },
+          { partNumber: 2, eTag: '"vault-etag-2"' },
         ],
-      }),
+      })
     );
     expect(wrapper.emitted("upload-complete")?.[0]?.[0]).toEqual(["secret-clip.mp4"]);
     wrapper.unmount();

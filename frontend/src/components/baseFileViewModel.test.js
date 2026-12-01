@@ -40,7 +40,12 @@ describe("baseFileViewModel", () => {
     expect(collectBaseFileExtensions({ useServerPaging: true, serverExtensions: ["docx"] })).toEqual(["docx"]);
 
     const summary = buildCurrentFolderVisibleSummary({ id: 10 }, files);
-    expect(summary).toMatchObject({ visibleChildCount: 3, visibleFileCount: 2, visibleFolderCount: 1, visibleSizeLabel: "5.00 MB" });
+    expect(summary).toMatchObject({
+      visibleChildCount: 3,
+      visibleFileCount: 2,
+      visibleFolderCount: 1,
+      visibleSizeLabel: "5.00 MB",
+    });
     expect(buildCurrentFolderVisibleSummary(null, files)).toBeNull();
     expect(buildFolderSummaryCards(summary).map((card) => card.key)).toEqual(["items", "files", "folders", "size"]);
   });
@@ -55,18 +60,43 @@ describe("baseFileViewModel", () => {
       statusFilter: "shared-owned",
     };
     const files = [
-      { id: 1, name: "Plan.pdf", extension: "pdf", ownerEmail: "owner@example.com", sharedFile: true, sizeBytes: 2 * MB, updatedAt: "2026-07-05T00:00:00Z" },
-      { id: 2, name: "Big.pdf", extension: "pdf", ownerEmail: "owner@example.com", sharedFile: true, sizeBytes: 20 * MB, updatedAt: "2026-07-06T00:00:00Z" },
-      { id: 3, name: "Other.txt", extension: "txt", ownerEmail: "owner@example.com", sizeBytes: 2 * MB, updatedAt: "2026-07-07T00:00:00Z" },
+      {
+        id: 1,
+        name: "Plan.pdf",
+        extension: "pdf",
+        ownerEmail: "owner@example.com",
+        sharedFile: true,
+        sizeBytes: 2 * MB,
+        updatedAt: "2026-07-05T00:00:00Z",
+      },
+      {
+        id: 2,
+        name: "Big.pdf",
+        extension: "pdf",
+        ownerEmail: "owner@example.com",
+        sharedFile: true,
+        sizeBytes: 20 * MB,
+        updatedAt: "2026-07-06T00:00:00Z",
+      },
+      {
+        id: 3,
+        name: "Other.txt",
+        extension: "txt",
+        ownerEmail: "owner@example.com",
+        sizeBytes: 2 * MB,
+        updatedAt: "2026-07-07T00:00:00Z",
+      },
     ];
 
     expect(buildBaseCustomSizeRangeLabel(searchState)).toBe("1MB ~ 10MB");
     expect(hasBaseSearchFilters(searchState)).toBe(true);
-    expect(buildBaseActiveFilterChips(searchState, "name-asc", {
-      sizeOptionLabelMap: { custom: "사용자 설정" },
-      statusOptionLabelMap: { "shared-owned": "내가 공유" },
-      sortOptions: [{ label: "이름 오름차순", value: "name-asc" }],
-    })).toEqual(["검색: owner", "확장자: PDF", "크기: 사용자 설정", "상태: 내가 공유", "정렬: 이름 오름차순"]);
+    expect(
+      buildBaseActiveFilterChips(searchState, "name-asc", {
+        sizeOptionLabelMap: { custom: "사용자 설정" },
+        statusOptionLabelMap: { "shared-owned": "내가 공유" },
+        sortOptions: [{ label: "이름 오름차순", value: "name-asc" }],
+      })
+    ).toEqual(["검색: owner", "확장자: PDF", "크기: 사용자 설정", "상태: 내가 공유", "정렬: 이름 오름차순"]);
     expect(matchesBaseFileSizeFilter(files[0], searchState)).toBe(true);
     expect(matchesBaseFileSizeFilter(files[1], searchState)).toBe(false);
     expect(filterAndSortBaseFiles(files, searchState, "updatedAt-desc").map((file) => file.id)).toEqual([1]);
@@ -90,42 +120,61 @@ describe("baseFileViewModel", () => {
     expect(groups.lockCandidates.map((file) => file.id)).toEqual([1, 3]);
     expect(groups.lockedFiles.map((file) => file.id)).toEqual([4]);
 
-    const driveSelected = getSelectedBaseFiles([
-      ...files,
-      { id: 5, type: "folder", fileSaveName: "folder-5", sizeBytes: 0 },
-      { id: 6, type: "folder", isVaultSpace: true, sizeBytes: 0 },
-    ], [1, 2, 3, 4, 5, 6]);
+    const driveSelected = getSelectedBaseFiles(
+      [
+        ...files,
+        { id: 5, type: "folder", fileSaveName: "folder-5", sizeBytes: 0 },
+        { id: 6, type: "folder", isVaultSpace: true, sizeBytes: 0 },
+      ],
+      [1, 2, 3, 4, 5, 6]
+    );
     const driveGroups = buildSelectedBaseFileGroups(driveSelected, { sharedLibrary: false, canCreateShares: true });
     expect(driveGroups.vaultMovableFiles.map((file) => file.id)).toEqual([1, 5]);
-    expect(buildSelectedBaseFileGroups(driveSelected, { sharedLibrary: false, vaultMode: true }).vaultMovableFiles).toEqual([]);
+    expect(
+      buildSelectedBaseFileGroups(driveSelected, { sharedLibrary: false, vaultMode: true }).vaultMovableFiles
+    ).toEqual([]);
 
     expect(buildBaseTotalSizeLabel(files)).toBe("4.00 MB");
-    expect(buildBaseToolbarMetaLabel({ filteredFiles: files, totalSizeLabel: "4.00 MB" })).toBe("4개 항목 · 총 4.00 MB");
-    expect(buildBaseToolbarMetaLabel({ useServerPaging: true, drivePageInfo: { totalCount: 10 }, filteredFiles: files, totalSizeLabel: "4.00 MB" }))
-      .toBe("총 10개 항목 · 현재 페이지 4개 · 총 4.00 MB");
+    expect(buildBaseToolbarMetaLabel({ filteredFiles: files, totalSizeLabel: "4.00 MB" })).toBe(
+      "4개 항목 · 총 4.00 MB"
+    );
+    expect(
+      buildBaseToolbarMetaLabel({
+        useServerPaging: true,
+        drivePageInfo: { totalCount: 10 },
+        filteredFiles: files,
+        totalSizeLabel: "4.00 MB",
+      })
+    ).toBe("총 10개 항목 · 현재 페이지 4개 · 총 4.00 MB");
     expect(buildBasePageCount({ filteredFiles: files, pageSize: 2 })).toBe(2);
-    expect(buildBasePageCount({ useServerPaging: true, drivePageInfo: { totalPage: 7 }, filteredFiles: files, pageSize: 2 })).toBe(7);
-    expect(paginateBaseFiles({ filteredFiles: files, currentPage: 2, pageSize: 2 }).map((file) => file.id)).toEqual([3, 4]);
+    expect(
+      buildBasePageCount({ useServerPaging: true, drivePageInfo: { totalPage: 7 }, filteredFiles: files, pageSize: 2 })
+    ).toBe(7);
+    expect(paginateBaseFiles({ filteredFiles: files, currentPage: 2, pageSize: 2 }).map((file) => file.id)).toEqual([
+      3, 4,
+    ]);
     expect(buildBasePageNumbers(4, 9)).toEqual([2, 3, 4, 5, 6]);
   });
 
   it("builds server list queries", () => {
     expect(buildBaseServerListQuery({ useServerPaging: false })).toBeNull();
-    expect(buildBaseServerListQuery({
-      useServerPaging: true,
-      currentFolderId: 9,
-      currentPage: 3,
-      pageSize: 20,
-      sortOption: "name-asc",
-      searchState: {
-        searchQuery: " report ",
-        extensionFilter: "pdf",
-        sizeFilter: "lte10",
-        customMinSize: "",
-        customMaxSize: "",
-        statusFilter: "locked",
-      },
-    })).toEqual({
+    expect(
+      buildBaseServerListQuery({
+        useServerPaging: true,
+        currentFolderId: 9,
+        currentPage: 3,
+        pageSize: 20,
+        sortOption: "name-asc",
+        searchState: {
+          searchQuery: " report ",
+          extensionFilter: "pdf",
+          sizeFilter: "lte10",
+          customMinSize: "",
+          customMaxSize: "",
+          statusFilter: "locked",
+        },
+      })
+    ).toEqual({
       parentId: 9,
       page: 2,
       size: 20,
@@ -142,18 +191,20 @@ describe("baseFileViewModel", () => {
       includeHidden: false,
       trashedOnly: false,
     });
-    expect(buildBaseServerListQuery({
-      useServerPaging: true,
-      searchState: {
-        searchQuery: ".pdf",
-        searchScope: "root",
-        searchRootFolderId: 42,
-        extensionFilter: "*.jpg, .png",
-      },
-      vaultMode: true,
-      includeHidden: true,
-      trashedOnly: true,
-    })).toMatchObject({
+    expect(
+      buildBaseServerListQuery({
+        useServerPaging: true,
+        searchState: {
+          searchQuery: ".pdf",
+          searchScope: "root",
+          searchRootFolderId: 42,
+          extensionFilter: "*.jpg, .png",
+        },
+        vaultMode: true,
+        includeHidden: true,
+        trashedOnly: true,
+      })
+    ).toMatchObject({
       searchScope: "root",
       searchRootFolderId: 42,
       extensionFilter: "jpg, png",
@@ -182,25 +233,53 @@ describe("baseFileViewModel", () => {
           extensionFilter: ".pdf, png",
         },
         "updatedAt-desc",
-        { rootFolders: [{ id: 10, name: "자료" }] },
-      ),
+        { rootFolders: [{ id: 10, name: "자료" }] }
+      )
     ).toEqual(["위치: 루트 (자료)", "확장자: PDF, PNG"]);
   });
   it("aggregates shared recipients and formats share policy labels", () => {
     const entries = aggregateBaseShareInfoEntries([
-      { recipientEmail: "User@example.com", recipientName: "User", permission: "READ", fileOriginName: "a.txt", createdAt: "2026-07-01T00:00:00Z" },
-      { recipientEmail: "user@example.com", permission: "WRITE", fileOriginName: "b.txt", createdAt: "2026-07-02T00:00:00Z", downloadLimit: 3, downloadCount: 1, passwordProtected: true },
-      { recipientEmail: "other@example.com", permission: "UPLOAD", fileOriginName: "c.txt", createdAt: "2026-07-03T00:00:00Z", expired: true },
+      {
+        recipientEmail: "User@example.com",
+        recipientName: "User",
+        permission: "READ",
+        fileOriginName: "a.txt",
+        createdAt: "2026-07-01T00:00:00Z",
+      },
+      {
+        recipientEmail: "user@example.com",
+        permission: "WRITE",
+        fileOriginName: "b.txt",
+        createdAt: "2026-07-02T00:00:00Z",
+        downloadLimit: 3,
+        downloadCount: 1,
+        passwordProtected: true,
+      },
+      {
+        recipientEmail: "other@example.com",
+        permission: "UPLOAD",
+        fileOriginName: "c.txt",
+        createdAt: "2026-07-03T00:00:00Z",
+        expired: true,
+      },
     ]);
 
     expect(entries).toHaveLength(2);
     expect(entries[0]).toMatchObject({ recipientEmail: "other@example.com", permission: "UPLOAD", fileCount: 1 });
-    expect(entries[1]).toMatchObject({ recipientEmail: "User@example.com", permission: "WRITE", fileCount: 2, downloadLimit: 3, passwordProtected: true });
+    expect(entries[1]).toMatchObject({
+      recipientEmail: "User@example.com",
+      permission: "WRITE",
+      fileCount: 2,
+      downloadLimit: 3,
+      passwordProtected: true,
+    });
     expect(formatBaseSharedFilesLabel(entries[1])).toBe("a.txt, b.txt");
     expect(formatBaseSharePermissionLabel("DOWNLOAD")).toBe("보기 + 다운로드");
     expect(formatBaseSharePolicyLabel(entries[1])).toContain("다운로드: 1/3");
     expect(formatBaseSharePolicyLabel(entries[1])).toContain("비밀번호 보호");
-    expect(buildBaseSharePolicyOptions({ expiresAt: "2026-07-20", downloadLimit: "3.7", sharePassword: " secret " })).toEqual({
+    expect(
+      buildBaseSharePolicyOptions({ expiresAt: "2026-07-20", downloadLimit: "3.7", sharePassword: " secret " })
+    ).toEqual({
       expiresAt: "2026-07-20",
       downloadLimit: 3,
       sharePassword: "secret",
@@ -208,11 +287,13 @@ describe("baseFileViewModel", () => {
   });
 
   it("resolves empty folder parent and back-history navigation states accurately", () => {
-    expect(resolveEmptyFolderNavigationState({
-      showFolderNavigation: true,
-      currentFolderId: null,
-      currentFolder: null,
-    })).toEqual({
+    expect(
+      resolveEmptyFolderNavigationState({
+        showFolderNavigation: true,
+        currentFolderId: null,
+        currentFolder: null,
+      })
+    ).toEqual({
       inSubfolder: false,
       parentId: null,
       parentLabel: "",
@@ -223,16 +304,18 @@ describe("baseFileViewModel", () => {
       canGoBack: false,
     });
 
-    expect(resolveEmptyFolderNavigationState({
-      showFolderNavigation: true,
-      currentFolderId: 20,
-      currentFolder: { id: 20, name: "temp", parentId: null },
-      folderPathSegments: [
-        { id: null, name: "홈" },
-        { id: 20, name: "temp" },
-      ],
-      backStackEntry: { id: null, label: "홈" },
-    })).toEqual({
+    expect(
+      resolveEmptyFolderNavigationState({
+        showFolderNavigation: true,
+        currentFolderId: 20,
+        currentFolder: { id: 20, name: "temp", parentId: null },
+        folderPathSegments: [
+          { id: null, name: "홈" },
+          { id: 20, name: "temp" },
+        ],
+        backStackEntry: { id: null, label: "홈" },
+      })
+    ).toEqual({
       inSubfolder: true,
       parentId: null,
       parentLabel: "홈",
@@ -243,16 +326,18 @@ describe("baseFileViewModel", () => {
       canGoBack: true,
     });
 
-    expect(resolveEmptyFolderNavigationState({
-      showFolderNavigation: true,
-      currentFolderId: 20,
-      currentFolder: { id: 20, name: "temp", parentId: null },
-      folderPathSegments: [
-        { id: null, name: "홈" },
-        { id: 20, name: "temp" },
-      ],
-      backStackEntry: { id: 99, label: "서브" },
-    })).toEqual({
+    expect(
+      resolveEmptyFolderNavigationState({
+        showFolderNavigation: true,
+        currentFolderId: 20,
+        currentFolder: { id: 20, name: "temp", parentId: null },
+        folderPathSegments: [
+          { id: null, name: "홈" },
+          { id: 20, name: "temp" },
+        ],
+        backStackEntry: { id: 99, label: "서브" },
+      })
+    ).toEqual({
       inSubfolder: true,
       parentId: null,
       parentLabel: "홈",
@@ -263,12 +348,14 @@ describe("baseFileViewModel", () => {
       canGoBack: true,
     });
 
-    expect(resolveEmptyFolderNavigationState({
-      showFolderNavigation: true,
-      isVaultTrashView: true,
-      currentFolderId: 20,
-      currentFolder: { id: 20, name: "temp", parentId: null },
-    }).canGoBack).toBe(false);
+    expect(
+      resolveEmptyFolderNavigationState({
+        showFolderNavigation: true,
+        isVaultTrashView: true,
+        currentFolderId: 20,
+        currentFolder: { id: 20, name: "temp", parentId: null },
+      }).canGoBack
+    ).toBe(false);
   });
 
   it("subtracts 1 slot from effective page size when the parent folder navigator button is shown", () => {

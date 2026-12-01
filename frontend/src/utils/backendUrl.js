@@ -1,12 +1,12 @@
-const trimTrailingSlash = (value) => String(value || '').replace(/\/+$/, '')
+const trimTrailingSlash = (value) => String(value || "").replace(/\/+$/, "");
 
-export const API_BASE_URL = trimTrailingSlash(import.meta.env.VITE_API_BASE_URL || '/api')
+export const API_BASE_URL = trimTrailingSlash(import.meta.env.VITE_API_BASE_URL || "/api");
 
-export const apiPath = (path = '') => {
+export const apiPath = (path = "") => {
   if (!path) {
-    return API_BASE_URL
+    return API_BASE_URL;
   }
 
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`
-  return `${API_BASE_URL}${normalizedPath}`
-}
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${API_BASE_URL}${normalizedPath}`;
+};

@@ -38,7 +38,7 @@ public class FileObjectDownloadService {
         long length = end - start + 1L;
         try (var objectStream = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(objectKey)
                         .offset(start)
                         .length(length)
@@ -60,7 +60,7 @@ public class FileObjectDownloadService {
         try {
             return minioClient.getObject(
                     GetObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             );
@@ -76,7 +76,7 @@ public class FileObjectDownloadService {
 
         try (var objectStream = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(objectKey)
                         .build()
         )) {
@@ -93,7 +93,7 @@ public class FileObjectDownloadService {
 
         try (var objectStream = minioClient.getObject(
                 GetObjectArgs.builder()
-                        .bucket(minioProperties.getBucket_cloud())
+                        .bucket(minioProperties.getBucketCloud())
                         .object(objectKey)
                         .build()
         )) {
@@ -175,7 +175,7 @@ public class FileObjectDownloadService {
             Map<String, String> queryParams = FileDownloadRules.attachmentQueryParams(fileName, contentType);
             return minioPresignedUrlService.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
-                    .bucket(minioProperties.getBucket_cloud())
+                    .bucket(minioProperties.getBucketCloud())
                     .object(objectKey)
                     .expiry(boundedExpiry)
                     .extraQueryParams(queryParams)

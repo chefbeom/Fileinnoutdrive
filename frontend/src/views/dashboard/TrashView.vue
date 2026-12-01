@@ -8,11 +8,7 @@ const handlePermanentDelete = async (id) => {
   try {
     await fileStore.permanentlyDelete(id);
   } catch (error) {
-    window.alert(
-      error?.response?.data?.message ||
-      error?.message ||
-      "항목을 영구 삭제하지 못했습니다.",
-    );
+    window.alert(error?.response?.data?.message || error?.message || "항목을 영구 삭제하지 못했습니다.");
   }
 };
 
@@ -21,11 +17,7 @@ const handleClearTrash = async () => {
     try {
       await fileStore.emptyTrash();
     } catch (error) {
-      window.alert(
-        error?.response?.data?.message ||
-        error?.message ||
-        "휴지통을 비우지 못했습니다.",
-      );
+      window.alert(error?.response?.data?.message || error?.message || "휴지통을 비우지 못했습니다.");
     }
   }
 };
@@ -41,7 +33,10 @@ const handleClearTrash = async () => {
     @delete="handlePermanentDelete"
   >
     <template #header-right>
-      <button class="rounded-lg px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50" @click="handleClearTrash">
+      <button
+        class="rounded-lg px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50"
+        @click="handleClearTrash"
+      >
         휴지통 비우기
       </button>
     </template>

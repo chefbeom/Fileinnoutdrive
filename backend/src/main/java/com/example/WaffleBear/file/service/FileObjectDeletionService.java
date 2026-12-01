@@ -37,7 +37,7 @@ class FileObjectDeletionService {
 
             Iterable<Result<io.minio.messages.DeleteError>> results = minioClient.removeObjects(
                     RemoveObjectsArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .objects(objects)
                             .build()
             );

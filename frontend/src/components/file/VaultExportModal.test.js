@@ -72,7 +72,7 @@ describe("VaultExportModal.vue", () => {
       expect.objectContaining({
         targetParentId: null,
         restoreOriginalParent: true,
-      }),
+      })
     );
     expect(wrapper.emitted("exported")).toEqual([
       [{ affectedCount: 2, restoreOriginalParent: true, targetParentId: 10 }],
@@ -81,9 +81,7 @@ describe("VaultExportModal.vue", () => {
 
   it("allows browsing normal Drive folders and exporting to a chosen folder", async () => {
     mockFetchFileListPage.mockResolvedValue({
-      fileList: [
-        { idx: 55, fileOriginName: "개인자료", nodeType: "FOLDER", spaceType: "DRIVE" },
-      ],
+      fileList: [{ idx: 55, fileOriginName: "개인자료", nodeType: "FOLDER", spaceType: "DRIVE" }],
       breadcrumbs: [],
       currentPage: 0,
       totalPage: 1,
@@ -113,7 +111,7 @@ describe("VaultExportModal.vue", () => {
         includeHidden: false,
         trashedOnly: false,
       }),
-      expect.any(Object),
+      expect.any(Object)
     );
 
     mockFetchFileListPage.mockResolvedValueOnce({
@@ -136,7 +134,7 @@ describe("VaultExportModal.vue", () => {
       expect.objectContaining({
         targetParentId: 55,
         restoreOriginalParent: false,
-      }),
+      })
     );
   });
 });

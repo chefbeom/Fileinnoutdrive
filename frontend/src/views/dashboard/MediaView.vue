@@ -40,9 +40,7 @@ const statusFilter = ref("all"); // 'all' | 'unwatched' | 'watching' | 'complete
 const sortOption = ref("added-desc"); // 'added-desc' | 'watched-desc' | 'duration-desc' | 'name-asc' | 'size-desc'
 const seriesEpisodeSortOption = ref("episode-asc"); // 'episode-asc' | 'added-desc' | 'watched-desc' | 'duration-desc' | 'name-asc' | 'size-desc'
 const MEDIA_DENSITY_ORDER = ["compact", "normal", "large", "xlarge"];
-const viewMode = computed(() =>
-  mediaPhotoStore.preferences.mediaViewMode === "list" ? "list" : "card",
-);
+const viewMode = computed(() => (mediaPhotoStore.preferences.mediaViewMode === "list" ? "list" : "card"));
 const gridDensity = computed(() => {
   const val = mediaPhotoStore.preferences.mediaGridDensity;
   return MEDIA_DENSITY_ORDER.includes(val) ? val : "normal";
@@ -232,7 +230,7 @@ const ensureThumbnailObserver = () => {
         thumbnailObserver?.unobserve(entry.target);
       }
     },
-    { rootMargin: "320px 0px" },
+    { rootMargin: "320px 0px" }
   );
   return thumbnailObserver;
 };
@@ -340,7 +338,7 @@ watch(
       }
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 watch(
@@ -351,7 +349,7 @@ watch(
       selectedCollectionId.value = normalized;
     }
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 const headerSearchState = computed(() => headerSearchStore.getScopeState(searchScopeName.value));
@@ -414,12 +412,14 @@ const filteredRecentlyWatched = computed(() => filterMediaPool(mediaPhotoStore.r
 const filteredRecentlyAdded = computed(() => filterMediaPool(mediaPhotoStore.recentlyAddedVideos));
 const filteredFavorites = computed(() => sortMediaPool(filterMediaPool(mediaPhotoStore.favoriteMediaItems)));
 const filteredFavoriteSeries = computed(() =>
-  (filteredSeriesList.value || []).filter((series) => Boolean(series?.isFavorite)),
+  (filteredSeriesList.value || []).filter((series) => Boolean(series?.isFavorite))
 );
 const favoriteSeriesShelfItems = computed(() =>
-  (mediaPhotoStore.favoriteMediaSeries || []).filter((series) =>
-    activeAreaFolderId.value === "all" || String(series?.areaFolderId || "") === activeAreaFolderId.value,
-  ).slice(0, 4),
+  (mediaPhotoStore.favoriteMediaSeries || [])
+    .filter(
+      (series) => activeAreaFolderId.value === "all" || String(series?.areaFolderId || "") === activeAreaFolderId.value
+    )
+    .slice(0, 4)
 );
 const favoriteVideoShelfItems = computed(() => filteredFavorites.value.slice(0, 4));
 const collections = computed(() => mediaPhotoStore.resolvedMediaCollections);
@@ -433,7 +433,7 @@ const activeAreaFolderId = computed(() => {
 const activeAreaLabel = computed(() => {
   if (activeAreaFolderId.value === "all") return "";
   const match = (mediaPhotoStore.resolvedMediaAreas || []).find(
-    (area) => String(area.folderId) === activeAreaFolderId.value,
+    (area) => String(area.folderId) === activeAreaFolderId.value
   );
   return match?.name || "지정 영역";
 });
@@ -452,10 +452,10 @@ const showAreaQuickFilterBar = computed(() => {
 const hasActiveFilters = computed(() =>
   Boolean(
     effectiveSearchQuery.value ||
-      (!props.vaultOnly && scopeFilter.value !== "all") ||
-      statusFilter.value !== "all" ||
-      activeAreaFolderId.value !== "all",
-  ),
+    (!props.vaultOnly && scopeFilter.value !== "all") ||
+    statusFilter.value !== "all" ||
+    activeAreaFolderId.value !== "all"
+  )
 );
 
 // Series computed state
@@ -467,7 +467,11 @@ const filteredSeriesList = computed(() => {
     if (areaFilter !== "all" && String(series.areaFolderId || "") !== areaFilter) {
       return false;
     }
-    if (statusFilter.value === "watching" && series.watchingCount === 0 && (series.progressPercent <= 0 || series.progressPercent >= 100)) {
+    if (
+      statusFilter.value === "watching" &&
+      series.watchingCount === 0 &&
+      (series.progressPercent <= 0 || series.progressPercent >= 100)
+    ) {
       return false;
     }
     if (statusFilter.value === "completed" && series.progressPercent < 100) {
@@ -495,13 +499,9 @@ const selectedSeries = computed(() => {
   return (mediaPhotoStore.resolvedMediaSeries || []).find((s) => s.id === selectedSeriesId.value) || null;
 });
 
-const selectedSeriesRegularSeasons = computed(() =>
-  (selectedSeries.value?.seasons || []).filter((s) => !s.isSpecial),
-);
+const selectedSeriesRegularSeasons = computed(() => (selectedSeries.value?.seasons || []).filter((s) => !s.isSpecial));
 
-const selectedSeriesSpecialSeasons = computed(() =>
-  (selectedSeries.value?.seasons || []).filter((s) => s.isSpecial),
-);
+const selectedSeriesSpecialSeasons = computed(() => (selectedSeries.value?.seasons || []).filter((s) => s.isSpecial));
 
 const activeSeasonUnit = computed(() => {
   if (!selectedSeries.value) return null;
@@ -509,11 +509,7 @@ const activeSeasonUnit = computed(() => {
   if (!seasons.length) return null;
   if (selectedSeasonFolderId.value === "all-seasons") return null;
   if (selectedSeasonFolderId.value === "specials") return null;
-  return (
-    seasons.find((s) => String(s.folderId) === String(selectedSeasonFolderId.value)) ||
-    seasons[0] ||
-    null
-  );
+  return seasons.find((s) => String(s.folderId) === String(selectedSeasonFolderId.value)) || seasons[0] || null;
 });
 
 const visibleSeriesEpisodes = computed(() => {
@@ -539,9 +535,7 @@ const openSeriesDetail = (series, initialTab = null) => {
   selectedSeasonFolderId.value = targetTab;
   router.push({
     name: mediaRouteName.value,
-    query: targetTab === "all-seasons"
-      ? { seriesId: series.id }
-      : { seriesId: series.id, season: targetTab },
+    query: targetTab === "all-seasons" ? { seriesId: series.id } : { seriesId: series.id, season: targetTab },
   });
 };
 
@@ -589,8 +583,12 @@ const seriesEditorCandidateFolders = computed(() => {
   return (mediaPhotoStore.activeMediaFolderUnits || []).filter((unit) => {
     if (!q) return true;
     return (
-      String(unit.folderName || "").toLowerCase().includes(q) ||
-      String(unit.pathLabel || "").toLowerCase().includes(q)
+      String(unit.folderName || "")
+        .toLowerCase()
+        .includes(q) ||
+      String(unit.pathLabel || "")
+        .toLowerCase()
+        .includes(q)
     );
   });
 });
@@ -643,7 +641,11 @@ const handleSplitSeasonFolder = (series, folderId, folderName = "") => {
     window.alert("단독 시즌 시리즈는 더 이상 분리할 수 없습니다.");
     return;
   }
-  if (!window.confirm(`'${folderName || folderId}' 시즌 폴더를 현재 시리즈에서 분리하여 별도 시리즈로 만들고, 다시 자동으로 묶이지 않도록 설정할까요?`)) {
+  if (
+    !window.confirm(
+      `'${folderName || folderId}' 시즌 폴더를 현재 시리즈에서 분리하여 별도 시리즈로 만들고, 다시 자동으로 묶이지 않도록 설정할까요?`
+    )
+  ) {
     return;
   }
   mediaPhotoStore.splitFolderFromSeries(series, folderId);
@@ -652,7 +654,11 @@ const handleSplitSeasonFolder = (series, folderId, folderName = "") => {
 const handleUngroupSeries = (series) => {
   activeSeriesMenuId.value = null;
   if (!series) return;
-  if (!window.confirm(`'${series.title}'에 묶인 ${series.totalFolderCount}개의 폴더를 각각 독립된 작품으로 분리하시겠습니까?`)) {
+  if (
+    !window.confirm(
+      `'${series.title}'에 묶인 ${series.totalFolderCount}개의 폴더를 각각 독립된 작품으로 분리하시겠습니까?`
+    )
+  ) {
     return;
   }
   mediaPhotoStore.ungroupSeriesToSingleFolders(series);
@@ -668,7 +674,7 @@ const handleTakedownSeries = (series) => {
   const episodeCount = series.episodeCount || 0;
   if (
     !window.confirm(
-      `'${series.title}' 시리즈(폴더 ${folderCount}개 · ${episodeCount}화)를 미디어 목록에서 내리시겠습니까?\n(${props.vaultOnly ? "비밀 폴더" : "파일 저장소"}의 원본 파일은 삭제되지 않으며, 상단 '내린 시리즈'에서 언제든 다시 올릴 수 있습니다.)`,
+      `'${series.title}' 시리즈(폴더 ${folderCount}개 · ${episodeCount}화)를 미디어 목록에서 내리시겠습니까?\n(${props.vaultOnly ? "비밀 폴더" : "파일 저장소"}의 원본 파일은 삭제되지 않으며, 상단 '내린 시리즈'에서 언제든 다시 올릴 수 있습니다.)`
     )
   ) {
     return;
@@ -685,7 +691,7 @@ const handleBatchTakedownSeries = () => {
   const count = selectedSeriesIds.value.length;
   if (
     !window.confirm(
-      `선택한 ${count}개의 시리즈를 미디어 목록에서 내리시겠습니까?\n(${props.vaultOnly ? "비밀 폴더" : "파일 저장소"}의 원본 파일은 유지되며, '내린 시리즈'에서 언제든 다시 올릴 수 있습니다.)`,
+      `선택한 ${count}개의 시리즈를 미디어 목록에서 내리시겠습니까?\n(${props.vaultOnly ? "비밀 폴더" : "파일 저장소"}의 원본 파일은 유지되며, '내린 시리즈'에서 언제든 다시 올릴 수 있습니다.)`
     )
   ) {
     return;
@@ -724,11 +730,7 @@ const formatRemovedTimestamp = (isoStr) => {
 const openMergeSelectedSeriesModal = (preselectedSeriesIds = selectedSeriesIds.value) => {
   activeSeriesMenuId.value = null;
   const ids = [
-    ...new Set(
-      (preselectedSeriesIds || [])
-        .filter((id) => id != null && id !== "")
-        .map((id) => String(id)),
-    ),
+    ...new Set((preselectedSeriesIds || []).filter((id) => id != null && id !== "").map((id) => String(id))),
   ];
   if (ids.length === 1) {
     selectedSeriesIds.value = ids;
@@ -908,7 +910,11 @@ const pickerCandidates = computed(() => {
     : [...mediaPhotoStore.candidateVideos];
   const q = collectionPickerSearch.value.trim().toLowerCase();
   if (!q) return base;
-  return base.filter((item) => String(item.name || "").toLowerCase().includes(q));
+  return base.filter((item) =>
+    String(item.name || "")
+      .toLowerCase()
+      .includes(q)
+  );
 });
 
 // Source File / Folder Picker Modal (for manual inclusion)
@@ -917,7 +923,7 @@ const folderCandidateList = computed(() => {
   return mediaPhotoStore.allDriveFolders
     .map((folder) => {
       const folderVideoCount = mediaPhotoStore.candidateVideos.filter(
-        (v) => String(v.parentId ?? "") === String(folder.id),
+        (v) => String(v.parentId ?? "") === String(folder.id)
       ).length;
       return {
         ...folder,
@@ -927,8 +933,12 @@ const folderCandidateList = computed(() => {
     .filter((folder) => {
       if (!q) return true;
       return (
-        String(folder.name || "").toLowerCase().includes(q) ||
-        String(folder.pathLabel || "").toLowerCase().includes(q)
+        String(folder.name || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(folder.pathLabel || "")
+          .toLowerCase()
+          .includes(q)
       );
     });
 });
@@ -938,8 +948,12 @@ const fileCandidateList = computed(() => {
   if (!q) return mediaPhotoStore.candidateVideos;
   return mediaPhotoStore.candidateVideos.filter(
     (v) =>
-      String(v.name || "").toLowerCase().includes(q) ||
-      String(v.folderPathLabel || "").toLowerCase().includes(q),
+      String(v.name || "")
+        .toLowerCase()
+        .includes(q) ||
+      String(v.folderPathLabel || "")
+        .toLowerCase()
+        .includes(q)
   );
 });
 
@@ -1004,8 +1018,12 @@ const areaBrowserSearchResults = computed(() => {
   return (mediaPhotoStore.allDriveFolders || [])
     .filter(
       (folder) =>
-        String(folder.name || "").toLowerCase().includes(q) ||
-        String(folder.pathLabel || "").toLowerCase().includes(q),
+        String(folder.name || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(folder.pathLabel || "")
+          .toLowerCase()
+          .includes(q)
     )
     .map((folder) => ({
       ...folder,
@@ -1056,9 +1074,7 @@ const openSourcePickerModal = (defaultTab = "areas", initialBrowseFolderId = "")
   sourcePickerSelectedFolderIds.value = [...mediaPhotoStore.mediaIncludedFolderIds];
   if (defaultTab === "areas") {
     const targetBrowseId =
-      initialBrowseFolderId ||
-      areaBrowserFolderId.value ||
-      (mediaPhotoStore.resolvedMediaAreas?.[0]?.folderId ?? "");
+      initialBrowseFolderId || areaBrowserFolderId.value || (mediaPhotoStore.resolvedMediaAreas?.[0]?.folderId ?? "");
     browseAreaFolder(targetBrowseId);
   }
   isSourcePickerModalOpen.value = true;
@@ -1084,9 +1100,7 @@ const toggleSourcePickerFile = (fileId) => {
 
 const toggleSelectAllCandidateFiles = () => {
   const visibleIds = fileCandidateList.value.map((f) => String(f.id));
-  const allSelected =
-    visibleIds.length > 0 &&
-    visibleIds.every((id) => sourcePickerSelectedFileIds.value.includes(id));
+  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => sourcePickerSelectedFileIds.value.includes(id));
   if (allSelected) {
     const removeSet = new Set(visibleIds);
     sourcePickerSelectedFileIds.value = sourcePickerSelectedFileIds.value.filter((id) => !removeSet.has(id));
@@ -1110,9 +1124,8 @@ const saveSourcePickerModal = () => {
   isSourcePickerModalOpen.value = false;
 };
 
-const totalExcludedMediaCount = computed(() =>
-  (mediaPhotoStore.removedMediaSeries?.length || 0) +
-  (mediaPhotoStore.excludedIndividualMediaVideos?.length || 0),
+const totalExcludedMediaCount = computed(
+  () => (mediaPhotoStore.removedMediaSeries?.length || 0) + (mediaPhotoStore.excludedIndividualMediaVideos?.length || 0)
 );
 
 const handleBatchExcludeFromMedia = () => {
@@ -1205,7 +1218,11 @@ const saveCollectionModal = () => {
 
 const handleDeleteCollection = (collection) => {
   if (!collection) return;
-  if (!window.confirm(`'${collection.name}' 컬렉션을 삭제하시겠습니까?\n(컬렉션만 삭제되며 원본 동영상/사진 파일은 삭제되지 않습니다.)`)) {
+  if (
+    !window.confirm(
+      `'${collection.name}' 컬렉션을 삭제하시겠습니까?\n(컬렉션만 삭제되며 원본 동영상/사진 파일은 삭제되지 않습니다.)`
+    )
+  ) {
     return;
   }
   mediaPhotoStore.deleteMediaCollection(collection.id);
@@ -1247,7 +1264,7 @@ const handleBatchTrashOriginal = async () => {
   if (!selectedIds.value.length) return;
   if (
     !window.confirm(
-      `선택한 ${selectedIds.value.length}개의 원본 파일을 휴지통으로 이동하시겠습니까?\n(${props.vaultOnly ? "비밀 폴더 휴지통으로 이동되며, 비밀 미디어·비밀 사진첩에서 모두 숨겨집니다." : "파일 저장소, 미디어, 사진첩에서 모두 휴지통으로 이동됩니다."})`,
+      `선택한 ${selectedIds.value.length}개의 원본 파일을 휴지통으로 이동하시겠습니까?\n(${props.vaultOnly ? "비밀 폴더 휴지통으로 이동되며, 비밀 미디어·비밀 사진첩에서 모두 숨겨집니다." : "파일 저장소, 미디어, 사진첩에서 모두 휴지통으로 이동됩니다."})`
     )
   ) {
     return;
@@ -1280,7 +1297,7 @@ const onUploadInputChange = (event) => {
     if (uploadParentId != null) {
       const currentFolder = fileStore.fileById.get(String(uploadParentId));
       const isVaultFolder = Boolean(
-        currentFolder && (currentFolder.isVaultSpace || String(currentFolder.spaceType || "").toUpperCase() === "VAULT"),
+        currentFolder && (currentFolder.isVaultSpace || String(currentFolder.spaceType || "").toUpperCase() === "VAULT")
       );
       if (props.vaultOnly ? !isVaultFolder : isVaultFolder) {
         uploadParentId = null;
@@ -1333,7 +1350,7 @@ watch(
   () => {
     void primeThumbnails();
   },
-  { immediate: true },
+  { immediate: true }
 );
 
 onMounted(async () => {
@@ -1423,11 +1440,7 @@ onBeforeUnmount(() => {
         <span class="text-slate-300">
           자동 분류가 다르게 묶였거나 흩어진 시즌 폴더들을 하나의 시리즈로 합칠 수 있습니다.
         </span>
-        <button
-          type="button"
-          class="font-semibold text-slate-400 hover:text-white"
-          @click="selectedSeriesIds = []"
-        >
+        <button type="button" class="font-semibold text-slate-400 hover:text-white" @click="selectedSeriesIds = []">
           선택 취소
         </button>
       </div>
@@ -1438,7 +1451,11 @@ onBeforeUnmount(() => {
           @click="openMergeSelectedSeriesModal(selectedSeriesIds)"
         >
           <i class="fa-solid fa-object-group"></i>
-          <span>{{ selectedSeriesIds.length >= 2 ? `선택한 ${selectedSeriesIds.length}개 시리즈 하나로 합치기` : "다른 시리즈와 합치기" }}</span>
+          <span>{{
+            selectedSeriesIds.length >= 2
+              ? `선택한 ${selectedSeriesIds.length}개 시리즈 하나로 합치기`
+              : "다른 시리즈와 합치기"
+          }}</span>
         </button>
         <button
           type="button"
@@ -1457,21 +1474,11 @@ onBeforeUnmount(() => {
       class="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-500/40 bg-slate-900/95 px-4 py-3 text-xs text-white shadow-xl backdrop-blur-md"
     >
       <div class="flex items-center gap-3">
-        <span class="rounded-full bg-blue-600 px-3 py-1 font-extrabold">
-          {{ selectedIds.length }}개 선택됨
-        </span>
-        <button
-          type="button"
-          class="font-semibold text-slate-300 hover:text-white"
-          @click="selectAllVisible"
-        >
+        <span class="rounded-full bg-blue-600 px-3 py-1 font-extrabold"> {{ selectedIds.length }}개 선택됨 </span>
+        <button type="button" class="font-semibold text-slate-300 hover:text-white" @click="selectAllVisible">
           전체 선택/해제
         </button>
-        <button
-          type="button"
-          class="font-semibold text-slate-400 hover:text-white"
-          @click="clearSelection"
-        >
+        <button type="button" class="font-semibold text-slate-400 hover:text-white" @click="clearSelection">
           선택 취소
         </button>
       </div>
@@ -1523,7 +1530,10 @@ onBeforeUnmount(() => {
           v-if="activeCollection"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl bg-orange-500/20 px-3 py-1.5 font-bold text-orange-300 hover:bg-orange-500/30"
-          @click="mediaPhotoStore.removeItemsFromMediaCollection(activeCollection.id, selectedIds); clearSelection()"
+          @click="
+            mediaPhotoStore.removeItemsFromMediaCollection(activeCollection.id, selectedIds);
+            clearSelection();
+          "
         >
           <i class="fa-solid fa-folder-minus"></i>
           <span>컬렉션에서 제외</span>
@@ -1550,7 +1560,13 @@ onBeforeUnmount(() => {
 
     <!-- [A] Continue Watching Horizontal Rail (Shown on 'series' overview when not searching) -->
     <section
-      v-if="activeSection === 'series' && !selectedSeriesId && !selectedCollectionId && !effectiveSearchQuery && filteredContinueWatching.length > 0"
+      v-if="
+        activeSection === 'series' &&
+        !selectedSeriesId &&
+        !selectedCollectionId &&
+        !effectiveSearchQuery &&
+        filteredContinueWatching.length > 0
+      "
       class="space-y-3"
     >
       <div class="flex items-center justify-between">
@@ -1561,11 +1577,7 @@ onBeforeUnmount(() => {
             {{ filteredContinueWatching.length }}
           </span>
         </div>
-        <button
-          type="button"
-          class="text-xs font-bold text-blue-500 hover:underline"
-          @click="setSection('continue')"
-        >
+        <button type="button" class="text-xs font-bold text-blue-500 hover:underline" @click="setSection('continue')">
           전체 보기 →
         </button>
       </div>
@@ -1593,13 +1605,17 @@ onBeforeUnmount(() => {
               <i class="fa-solid fa-film text-3xl"></i>
             </div>
 
-            <div class="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60">
+            <div
+              class="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60"
+            >
               <div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-xl">
                 <i class="fa-solid fa-play ml-0.5"></i>
               </div>
             </div>
 
-            <span class="absolute left-2.5 top-2.5 rounded-lg bg-blue-600/90 px-2 py-0.5 text-[10px] font-extrabold text-white shadow">
+            <span
+              class="absolute left-2.5 top-2.5 rounded-lg bg-blue-600/90 px-2 py-0.5 text-[10px] font-extrabold text-white shadow"
+            >
               {{ video.positionLabel }}부터 이어보기
             </span>
 
@@ -1665,7 +1681,13 @@ onBeforeUnmount(() => {
 
     <!-- [A2] Favorites Quick Shelf (Shown on 'series' overview when user has favorite series or videos) -->
     <section
-      v-if="activeSection === 'series' && !selectedSeriesId && !selectedCollectionId && !effectiveSearchQuery && (favoriteSeriesShelfItems.length > 0 || favoriteVideoShelfItems.length > 0)"
+      v-if="
+        activeSection === 'series' &&
+        !selectedSeriesId &&
+        !selectedCollectionId &&
+        !effectiveSearchQuery &&
+        (favoriteSeriesShelfItems.length > 0 || favoriteVideoShelfItems.length > 0)
+      "
       data-testid="media-favorites-shelf"
       class="space-y-3 rounded-3xl border border-amber-400/30 bg-amber-500/5 p-4"
     >
@@ -1673,15 +1695,13 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-star text-amber-500"></i>
           <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾기</h2>
-          <span class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400">
+          <span
+            class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400"
+          >
             {{ mediaPhotoStore.totalMediaFavoritesCount }}
           </span>
         </div>
-        <button
-          type="button"
-          class="text-xs font-bold text-blue-500 hover:underline"
-          @click="setSection('favorites')"
-        >
+        <button type="button" class="text-xs font-bold text-blue-500 hover:underline" @click="setSection('favorites')">
           전체 보기 →
         </button>
       </div>
@@ -1709,7 +1729,9 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="min-w-0 flex-1 cursor-pointer" @click="openSeriesDetail(series)">
-            <span class="inline-block rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-600 dark:text-amber-400">
+            <span
+              class="inline-block rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-600 dark:text-amber-400"
+            >
               시리즈 · {{ series.episodeCount }}화
             </span>
             <h3 class="mt-1 truncate text-xs font-black text-[var(--text-main)] group-hover:text-amber-500">
@@ -1768,10 +1790,7 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- [S1] Series Preview Grid (Default view on /main/media) -->
-    <section
-      v-if="activeSection === 'series' && !selectedSeriesId"
-      class="space-y-4"
-    >
+    <section v-if="activeSection === 'series' && !selectedSeriesId" class="space-y-4">
       <!-- Auto-Grouped Compact Notice -->
       <div
         v-if="mediaPhotoStore.autoGroupedMediaSeries?.length > 0 && !isAutoGroupedBannerDismissed"
@@ -1800,17 +1819,15 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-tv text-blue-500"></i>
           <h2 class="text-base font-black text-[var(--text-main)]">시리즈 · 작품 미리보기</h2>
-          <span class="rounded-full bg-[var(--bg-input)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--text-secondary)]">
+          <span
+            class="rounded-full bg-[var(--bg-input)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--text-secondary)]"
+          >
             {{ filteredSeriesList.length }}개 작품
           </span>
         </div>
 
         <!-- Contextual Series Management Menu (only shown when relevant actions exist) -->
-        <div
-          v-if="filteredSeriesList.length >= 2 || totalExcludedMediaCount > 0"
-          class="relative"
-          @click.stop
-        >
+        <div v-if="filteredSeriesList.length >= 2 || totalExcludedMediaCount > 0" class="relative" @click.stop>
           <button
             type="button"
             data-testid="series-tools-trigger"
@@ -1830,7 +1847,12 @@ onBeforeUnmount(() => {
               v-if="filteredSeriesList.length >= 2"
               type="button"
               class="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-              @click="isSeriesToolsMenuOpen = false; openMergeSelectedSeriesModal(selectedSeriesIds.length ? selectedSeriesIds : [filteredSeriesList[0]?.id])"
+              @click="
+                isSeriesToolsMenuOpen = false;
+                openMergeSelectedSeriesModal(
+                  selectedSeriesIds.length ? selectedSeriesIds : [filteredSeriesList[0]?.id]
+                );
+              "
             >
               <i class="fa-solid fa-object-group text-indigo-500"></i>
               <span>시리즈 수동 병합</span>
@@ -1839,7 +1861,10 @@ onBeforeUnmount(() => {
               v-if="totalExcludedMediaCount > 0"
               type="button"
               class="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-bold text-amber-500 hover:bg-amber-500/10"
-              @click="isSeriesToolsMenuOpen = false; isRemovedSeriesModalOpen = true"
+              @click="
+                isSeriesToolsMenuOpen = false;
+                isRemovedSeriesModalOpen = true;
+              "
             >
               <i class="fa-solid fa-arrow-rotate-left"></i>
               <span>제외 · 내린 항목 ({{ totalExcludedMediaCount }})</span>
@@ -1847,7 +1872,10 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-input)] hover:text-[var(--text-main)]"
-              @click="isSeriesToolsMenuOpen = false; openSourcePickerModal('areas')"
+              @click="
+                isSeriesToolsMenuOpen = false;
+                openSourcePickerModal('areas');
+              "
             >
               <i class="fa-solid fa-folder-tree text-teal-500"></i>
               <span>영역 · 폴더 지정 편집</span>
@@ -1869,9 +1897,11 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="rounded-xl px-3 py-1 font-bold transition"
-          :class="activeAreaFolderId === 'all'
-            ? 'bg-teal-600 text-white shadow-sm'
-            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+          :class="
+            activeAreaFolderId === 'all'
+              ? 'bg-teal-600 text-white shadow-sm'
+              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+          "
           @click="selectedAreaFolderId = 'all'"
         >
           전체 ({{ (mediaPhotoStore.resolvedMediaSeries || []).length }})
@@ -1881,9 +1911,11 @@ onBeforeUnmount(() => {
           :key="'area-pill-' + area.folderId"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1 font-bold transition"
-          :class="activeAreaFolderId === String(area.folderId)
-            ? 'bg-teal-600 text-white shadow-sm'
-            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+          :class="
+            activeAreaFolderId === String(area.folderId)
+              ? 'bg-teal-600 text-white shadow-sm'
+              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+          "
           :title="area.pathLabel"
           @click="selectedAreaFolderId = String(area.folderId)"
         >
@@ -1910,9 +1942,7 @@ onBeforeUnmount(() => {
         </div>
 
         <template v-if="hasActiveFilters">
-          <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">
-            조건에 맞는 시리즈 작품이 없습니다
-          </h3>
+          <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">조건에 맞는 시리즈 작품이 없습니다</h3>
           <div class="mt-5 flex flex-wrap justify-center gap-2.5">
             <button
               type="button"
@@ -1934,9 +1964,11 @@ onBeforeUnmount(() => {
 
         <template v-else>
           <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">
-            {{ mediaPhotoStore.preferences.mediaSourceMode === "manual" && mediaPhotoStore.candidateVideos.length > 0
-              ? `미디어를 시작해 보세요 (${storageNoun}에 동영상 ${mediaPhotoStore.candidateVideos.length}개 보관 중)`
-              : "표시할 시리즈 작품이 없습니다" }}
+            {{
+              mediaPhotoStore.preferences.mediaSourceMode === "manual" && mediaPhotoStore.candidateVideos.length > 0
+                ? `미디어를 시작해 보세요 (${storageNoun}에 동영상 ${mediaPhotoStore.candidateVideos.length}개 보관 중)`
+                : "표시할 시리즈 작품이 없습니다"
+            }}
           </h3>
 
           <!-- Clean Guided Onboarding Cards -->
@@ -1951,9 +1983,7 @@ onBeforeUnmount(() => {
                   <i class="fa-solid fa-cloud-arrow-up"></i>
                 </span>
                 <p class="mt-3 text-xs font-extrabold text-[var(--text-main)]">새 동영상 업로드</p>
-                <p class="mt-1 text-[11px] text-[var(--text-muted)]">
-                  PC·기기에서 동영상과 자막 파일을 바로 올립니다.
-                </p>
+                <p class="mt-1 text-[11px] text-[var(--text-muted)]">PC·기기에서 동영상과 자막 파일을 바로 올립니다.</p>
               </div>
               <span class="mt-3 text-[11px] font-extrabold text-blue-500 group-hover:underline">업로드 시작 →</span>
             </button>
@@ -1976,13 +2006,17 @@ onBeforeUnmount(() => {
             </button>
 
             <button
-              v-if="mediaPhotoStore.preferences.mediaSourceMode === 'manual' && mediaPhotoStore.candidateVideos.length > 0"
+              v-if="
+                mediaPhotoStore.preferences.mediaSourceMode === 'manual' && mediaPhotoStore.candidateVideos.length > 0
+              "
               type="button"
               class="group flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-main)] p-4 transition hover:border-emerald-500/50 hover:bg-[var(--bg-input)]"
               @click="mediaPhotoStore.updatePreferences({ mediaSourceMode: 'all' })"
             >
               <div>
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500">
+                <span
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500"
+                >
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
                 </span>
                 <p class="mt-3 text-xs font-extrabold text-[var(--text-main)]">{{ storageNoun }} 전체 자동 표시</p>
@@ -1990,7 +2024,9 @@ onBeforeUnmount(() => {
                   보관 중인 {{ mediaPhotoStore.candidateVideos.length }}개 동영상을 별도 지정 없이 바로 표시합니다.
                 </p>
               </div>
-              <span class="mt-3 text-[11px] font-extrabold text-emerald-500 group-hover:underline">자동 표시 켜기 →</span>
+              <span class="mt-3 text-[11px] font-extrabold text-emerald-500 group-hover:underline"
+                >자동 표시 켜기 →</span
+              >
             </button>
 
             <button
@@ -2000,7 +2036,9 @@ onBeforeUnmount(() => {
               @click="openSourcePickerModal('folders')"
             >
               <div>
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500">
+                <span
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500"
+                >
                   <i class="fa-solid fa-folder-plus"></i>
                 </span>
                 <p class="mt-3 text-xs font-extrabold text-[var(--text-main)]">개별 폴더 · 파일 지정</p>
@@ -2026,18 +2064,16 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Series Preview Card Grid -->
-      <div
-        v-else-if="viewMode === 'card'"
-        class="grid"
-        :class="seriesGridColsClass"
-      >
+      <div v-else-if="viewMode === 'card'" class="grid" :class="seriesGridColsClass">
         <article
           v-for="series in filteredSeriesList"
           :key="series.id"
           class="group relative flex flex-col overflow-hidden rounded-3xl border bg-[var(--bg-elevated)] shadow-sm transition hover:-translate-y-1 hover:shadow-xl"
-          :class="selectedSeriesIds.includes(String(series.id))
-            ? 'border-indigo-500 ring-2 ring-indigo-500/30'
-            : 'border-[var(--border-color)]'"
+          :class="
+            selectedSeriesIds.includes(String(series.id))
+              ? 'border-indigo-500 ring-2 ring-indigo-500/30'
+              : 'border-[var(--border-color)]'
+          "
         >
           <!-- Series Poster / Cover Stage -->
           <div
@@ -2054,7 +2090,10 @@ onBeforeUnmount(() => {
               loading="lazy"
               class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
-            <div v-else class="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 text-slate-400">
+            <div
+              v-else
+              class="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 text-slate-400"
+            >
               <i class="fa-solid fa-tv text-3xl"></i>
             </div>
 
@@ -2129,7 +2168,11 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition hover:scale-105 hover:bg-blue-500"
-                :title="series.nextEpisode ? `${series.nextEpisode.seasonLabel || ''} · ${series.nextEpisode.episodeBadge || series.nextEpisode.displayTitle} 재생` : '시리즈 첫 화부터 재생'"
+                :title="
+                  series.nextEpisode
+                    ? `${series.nextEpisode.seasonLabel || ''} · ${series.nextEpisode.episodeBadge || series.nextEpisode.displayTitle} 재생`
+                    : '시리즈 첫 화부터 재생'
+                "
                 @click.stop="handlePlaySeries(series)"
               >
                 <i class="fa-solid fa-play ml-0.5 text-xs"></i>
@@ -2137,10 +2180,7 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Series Overall Watch Progress Bar -->
-            <div
-              v-if="series.progressPercent > 0"
-              class="absolute inset-x-0 bottom-0 h-1.5 bg-slate-700/80"
-            >
+            <div v-if="series.progressPercent > 0" class="absolute inset-x-0 bottom-0 h-1.5 bg-slate-700/80">
               <div
                 class="h-full"
                 :class="series.progressPercent >= 100 ? 'bg-emerald-500' : 'bg-blue-500'"
@@ -2162,7 +2202,9 @@ onBeforeUnmount(() => {
                       :checked="selectedSeriesIds.includes(String(series.id))"
                       @change="toggleSelectSeriesCard(series.id)"
                     />
-                    <span class="rounded-md bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--text-main)]">
+                    <span
+                      class="rounded-md bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-extrabold text-[var(--text-main)]"
+                    >
                       시즌 {{ series.seasonCount || 1 }}개 · 총 {{ series.episodeCount }}화
                     </span>
                     <span
@@ -2214,9 +2256,11 @@ onBeforeUnmount(() => {
                   :key="'pill-' + series.id + '-' + season.folderId"
                   type="button"
                   class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition"
-                  :class="season.isSpecial
-                    ? 'bg-amber-500/15 text-amber-500 hover:bg-amber-500/25'
-                    : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:bg-blue-500/15 hover:text-blue-500'"
+                  :class="
+                    season.isSpecial
+                      ? 'bg-amber-500/15 text-amber-500 hover:bg-amber-500/25'
+                      : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:bg-blue-500/15 hover:text-blue-500'
+                  "
                   :title="`${season.folderName} (${season.episodeCount}화)`"
                   @click="openSeriesDetail(series, season.isSpecial ? 'specials' : String(season.folderId))"
                 >
@@ -2273,7 +2317,10 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                    @click="activeSeriesMenuId = null; openSeriesDetail(series)"
+                    @click="
+                      activeSeriesMenuId = null;
+                      openSeriesDetail(series);
+                    "
                   >
                     <i class="fa-solid fa-list-ol w-4 text-blue-500"></i>
                     <span>전체 에피소드 · 시즌 보기</span>
@@ -2321,10 +2368,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Series List View -->
-      <div
-        v-else
-        class="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)]"
-      >
+      <div v-else class="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)]">
         <div
           v-for="series in filteredSeriesList"
           :key="'series-list-' + series.id"
@@ -2354,10 +2398,7 @@ onBeforeUnmount(() => {
               <div v-else class="flex h-full w-full items-center justify-center text-slate-500">
                 <i class="fa-solid fa-tv text-lg"></i>
               </div>
-              <div
-                v-if="series.progressPercent > 0"
-                class="absolute inset-x-0 bottom-0 h-1 bg-slate-700/80"
-              >
+              <div v-if="series.progressPercent > 0" class="absolute inset-x-0 bottom-0 h-1 bg-slate-700/80">
                 <div
                   class="h-full"
                   :class="series.progressPercent >= 100 ? 'bg-emerald-500' : 'bg-blue-500'"
@@ -2438,10 +2479,7 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- [S2] Series Detail View (Seasons + Specials/Movies + Episode List) -->
-    <section
-      v-if="activeSection === 'series' && selectedSeries"
-      class="space-y-5"
-    >
+    <section v-if="activeSection === 'series' && selectedSeries" class="space-y-5">
       <!-- Series Detail Hero Header -->
       <div class="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-5 shadow-sm sm:p-6">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -2459,17 +2497,29 @@ onBeforeUnmount(() => {
               <div class="flex flex-wrap items-center gap-2">
                 <span
                   class="rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold text-white"
-                  :class="selectedSeries.isManual ? 'bg-emerald-600' : (selectedSeries.areaName ? 'bg-teal-600' : 'bg-indigo-600')"
+                  :class="
+                    selectedSeries.isManual
+                      ? 'bg-emerald-600'
+                      : selectedSeries.areaName
+                        ? 'bg-teal-600'
+                        : 'bg-indigo-600'
+                  "
                 >
-                  {{ selectedSeries.isManual
-                    ? "사용자 지정 시리즈"
-                    : (selectedSeries.areaName
-                      ? `영역 · ${selectedSeries.areaName}`
-                      : (selectedSeries.totalFolderCount > 1 ? "자동 분류 시리즈" : "단독 시즌 작품")) }}
+                  {{
+                    selectedSeries.isManual
+                      ? "사용자 지정 시리즈"
+                      : selectedSeries.areaName
+                        ? `영역 · ${selectedSeries.areaName}`
+                        : selectedSeries.totalFolderCount > 1
+                          ? "자동 분류 시리즈"
+                          : "단독 시즌 작품"
+                  }}
                 </span>
                 <span class="text-xs font-bold text-[var(--text-muted)]">
                   시즌 {{ selectedSeries.seasonCount }}개
-                  <template v-if="selectedSeries.specialCount > 0"> · 특별편/극장판 {{ selectedSeries.specialCount }}개</template>
+                  <template v-if="selectedSeries.specialCount > 0">
+                    · 특별편/극장판 {{ selectedSeries.specialCount }}개</template
+                  >
                   · 총 {{ selectedSeries.episodeCount }}화
                 </span>
               </div>
@@ -2477,9 +2527,7 @@ onBeforeUnmount(() => {
               <h2 class="mt-1 text-xl font-black text-[var(--text-main)] sm:text-2xl">
                 {{ selectedSeries.title }}
               </h2>
-              <p class="mt-1 text-xs text-[var(--text-muted)]">
-                분류 기준: {{ selectedSeries.matchReason }}
-              </p>
+              <p class="mt-1 text-xs text-[var(--text-muted)]">분류 기준: {{ selectedSeries.matchReason }}</p>
             </div>
           </div>
 
@@ -2492,9 +2540,11 @@ onBeforeUnmount(() => {
             >
               <i class="fa-solid fa-play"></i>
               <span>
-                {{ selectedSeries.nextEpisode
-                  ? `이어서 재생 (${selectedSeries.nextEpisode.seasonLabel || ""} · ${selectedSeries.nextEpisode.episodeBadge || "1화"})`
-                  : "첫 화부터 연속 재생" }}
+                {{
+                  selectedSeries.nextEpisode
+                    ? `이어서 재생 (${selectedSeries.nextEpisode.seasonLabel || ""} · ${selectedSeries.nextEpisode.episodeBadge || "1화"})`
+                    : "첫 화부터 연속 재생"
+                }}
               </span>
             </button>
 
@@ -2544,9 +2594,11 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition"
-            :class="selectedSeasonFolderId === 'all-seasons'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+            :class="
+              selectedSeasonFolderId === 'all-seasons'
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+            "
             @click="selectedSeasonFolderId = 'all-seasons'"
           >
             <i class="fa-solid fa-layer-group text-[11px]"></i>
@@ -2559,16 +2611,16 @@ onBeforeUnmount(() => {
             :key="'tab-season-' + season.folderId"
             type="button"
             class="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition"
-            :class="String(selectedSeasonFolderId) === String(season.folderId)
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+            :class="
+              String(selectedSeasonFolderId) === String(season.folderId)
+                ? 'bg-blue-600 text-white shadow-sm'
+                : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+            "
             @click="selectedSeasonFolderId = String(season.folderId)"
           >
             <i class="fa-solid fa-folder-open text-[11px]"></i>
             <span>{{ season.seasonLabel }}</span>
-            <span class="rounded-full bg-black/20 px-1.5 py-0.5 text-[10px]">
-              {{ season.episodeCount }}화
-            </span>
+            <span class="rounded-full bg-black/20 px-1.5 py-0.5 text-[10px]"> {{ season.episodeCount }}화 </span>
           </button>
 
           <!-- Combined Specials / Movies Tab (Decision 3: 특별편 혹은 극장판 등으로 같이 묶기) -->
@@ -2576,9 +2628,11 @@ onBeforeUnmount(() => {
             v-if="selectedSeriesSpecialSeasons.length > 0"
             type="button"
             class="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition"
-            :class="selectedSeasonFolderId === 'specials'
-              ? 'bg-amber-500 text-slate-950 shadow-sm'
-              : 'border border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'"
+            :class="
+              selectedSeasonFolderId === 'specials'
+                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                : 'border border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
+            "
             @click="selectedSeasonFolderId = 'specials'"
           >
             <i class="fa-solid fa-film text-[11px]"></i>
@@ -2594,9 +2648,11 @@ onBeforeUnmount(() => {
             :key="'tab-sp-' + spSeason.folderId"
             type="button"
             class="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold transition"
-            :class="String(selectedSeasonFolderId) === String(spSeason.folderId)
-              ? 'bg-amber-500 text-slate-950 shadow-sm'
-              : 'bg-[var(--bg-input)] text-amber-500 hover:bg-amber-500/15'"
+            :class="
+              String(selectedSeasonFolderId) === String(spSeason.folderId)
+                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                : 'bg-[var(--bg-input)] text-amber-500 hover:bg-amber-500/15'
+            "
             @click="selectedSeasonFolderId = String(spSeason.folderId)"
           >
             <i class="fa-solid fa-star text-[10px]"></i>
@@ -2645,11 +2701,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Episode List for Selected Season / Series -->
-      <div
-        v-if="viewMode === 'card'"
-        class="grid"
-        :class="mediaGridColsClass"
-      >
+      <div v-if="viewMode === 'card'" class="grid" :class="mediaGridColsClass">
         <article
           v-for="ep in visibleSeriesEpisodes"
           :key="'series-ep-' + ep.id"
@@ -2673,7 +2725,9 @@ onBeforeUnmount(() => {
               <i class="fa-solid fa-film text-3xl"></i>
             </div>
 
-            <div class="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60">
+            <div
+              class="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60"
+            >
               <div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-xl">
                 <i class="fa-solid fa-play ml-0.5"></i>
               </div>
@@ -2708,10 +2762,7 @@ onBeforeUnmount(() => {
               {{ ep.durationLabel }}
             </span>
 
-            <div
-              v-if="ep.progressPercent > 0"
-              class="absolute inset-x-0 bottom-0 h-1.5 bg-slate-700/80"
-            >
+            <div v-if="ep.progressPercent > 0" class="absolute inset-x-0 bottom-0 h-1.5 bg-slate-700/80">
               <div
                 class="h-full"
                 :class="ep.completed ? 'bg-emerald-500' : 'bg-blue-500'"
@@ -2764,7 +2815,9 @@ onBeforeUnmount(() => {
               </p>
             </div>
 
-            <div class="mt-2.5 flex items-center justify-between border-t border-[var(--border-color)] pt-2 text-[11px] text-[var(--text-muted)]">
+            <div
+              class="mt-2.5 flex items-center justify-between border-t border-[var(--border-color)] pt-2 text-[11px] text-[var(--text-muted)]"
+            >
               <span>{{ ep.uploadDateLabel }}</span>
               <div class="flex items-center gap-2">
                 <span v-if="ep.matchingSubtitles?.length" class="font-bold text-emerald-500">CC 자막</span>
@@ -2791,10 +2844,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Episode List View -->
-      <div
-        v-else
-        class="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)]"
-      >
+      <div v-else class="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)]">
         <div
           v-for="ep in visibleSeriesEpisodes"
           :key="'series-ep-list-' + ep.id"
@@ -2824,10 +2874,7 @@ onBeforeUnmount(() => {
               >
                 {{ ep.durationLabel }}
               </span>
-              <div
-                v-if="ep.progressPercent > 0"
-                class="absolute inset-x-0 bottom-0 h-1 bg-slate-700/80"
-              >
+              <div v-if="ep.progressPercent > 0" class="absolute inset-x-0 bottom-0 h-1 bg-slate-700/80">
                 <div
                   class="h-full"
                   :class="ep.completed ? 'bg-emerald-500' : 'bg-blue-500'"
@@ -2897,10 +2944,7 @@ onBeforeUnmount(() => {
     </section>
 
     <!-- [B] Collections Overview Rail (on 'collections' section) -->
-    <section
-      v-if="activeSection === 'collections' && !selectedCollectionId"
-      class="space-y-3"
-    >
+    <section v-if="activeSection === 'collections' && !selectedCollectionId" class="space-y-3">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-layer-group text-purple-500"></i>
@@ -2952,7 +2996,10 @@ onBeforeUnmount(() => {
               :alt="col.name"
               class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
-            <div v-else class="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/60 to-slate-900 text-purple-300">
+            <div
+              v-else
+              class="flex h-full w-full items-center justify-center bg-gradient-to-br from-purple-900/60 to-slate-900 text-purple-300"
+            >
               <i class="fa-solid fa-layer-group text-3xl"></i>
             </div>
 
@@ -3085,7 +3132,9 @@ onBeforeUnmount(() => {
       <div class="flex items-center gap-2">
         <i class="fa-solid fa-star text-amber-500"></i>
         <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾는 시리즈 · 작품</h2>
-        <span class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-extrabold text-amber-600 dark:text-amber-400">
+        <span
+          class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-extrabold text-amber-600 dark:text-amber-400"
+        >
           {{ filteredFavoriteSeries.length }}개
         </span>
       </div>
@@ -3112,8 +3161,12 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="min-w-0 flex-1 cursor-pointer" @click="openSeriesDetail(series)">
-            <p class="truncate text-sm font-black text-[var(--text-main)] group-hover:text-amber-500">{{ series.title }}</p>
-            <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">시즌 {{ series.seasonCount || 1 }}개 · {{ series.episodeCount }}화</p>
+            <p class="truncate text-sm font-black text-[var(--text-main)] group-hover:text-amber-500">
+              {{ series.title }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              시즌 {{ series.seasonCount || 1 }}개 · {{ series.episodeCount }}화
+            </p>
           </div>
           <button
             type="button"
@@ -3129,7 +3182,11 @@ onBeforeUnmount(() => {
 
     <!-- [D] Main Video Grid / List Section (Shown on 'continue', 'recent', 'favorites', or inside a collection) -->
     <section
-      v-if="activeSection !== 'series' && (activeSection !== 'collections' || selectedCollectionId) && !(activeSection === 'favorites' && visibleMainItems.length === 0 && filteredFavoriteSeries.length > 0)"
+      v-if="
+        activeSection !== 'series' &&
+        (activeSection !== 'collections' || selectedCollectionId) &&
+        !(activeSection === 'favorites' && visibleMainItems.length === 0 && filteredFavoriteSeries.length > 0)
+      "
       class="space-y-3"
     >
       <div class="flex items-center justify-between">
@@ -3141,7 +3198,9 @@ onBeforeUnmount(() => {
             <template v-else-if="activeSection === 'favorites'">즐겨찾는 미디어</template>
             <template v-else>동영상 목록</template>
           </h2>
-          <span class="rounded-full bg-[var(--bg-input)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--text-secondary)]">
+          <span
+            class="rounded-full bg-[var(--bg-input)] px-2.5 py-0.5 text-xs font-extrabold text-[var(--text-secondary)]"
+          >
             {{ visibleMainItems.length }}개
           </span>
         </div>
@@ -3167,9 +3226,7 @@ onBeforeUnmount(() => {
         </div>
 
         <template v-if="hasActiveFilters">
-          <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">
-            조건에 맞는 미디어가 없습니다
-          </h3>
+          <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">조건에 맞는 미디어가 없습니다</h3>
           <div class="mt-5 flex justify-center">
             <button
               type="button"
@@ -3183,9 +3240,11 @@ onBeforeUnmount(() => {
 
         <template v-else>
           <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">
-            {{ mediaPhotoStore.preferences.mediaSourceMode === "manual" && mediaPhotoStore.candidateVideos.length > 0
-              ? `지정된 항목이 없습니다 (${storageNoun}에 동영상 ${mediaPhotoStore.candidateVideos.length}개 보관 중)`
-              : "표시할 미디어 콘텐츠가 없습니다" }}
+            {{
+              mediaPhotoStore.preferences.mediaSourceMode === "manual" && mediaPhotoStore.candidateVideos.length > 0
+                ? `지정된 항목이 없습니다 (${storageNoun}에 동영상 ${mediaPhotoStore.candidateVideos.length}개 보관 중)`
+                : "표시할 미디어 콘텐츠가 없습니다"
+            }}
           </h3>
           <div class="mt-5 flex flex-wrap justify-center gap-2.5">
             <button
@@ -3203,7 +3262,9 @@ onBeforeUnmount(() => {
               {{ storageNoun }} 폴더·동영상 지정
             </button>
             <button
-              v-if="mediaPhotoStore.preferences.mediaSourceMode === 'manual' && mediaPhotoStore.candidateVideos.length > 0"
+              v-if="
+                mediaPhotoStore.preferences.mediaSourceMode === 'manual' && mediaPhotoStore.candidateVideos.length > 0
+              "
               type="button"
               class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-500 hover:bg-emerald-500/20"
               @click="mediaPhotoStore.updatePreferences({ mediaSourceMode: 'all' })"
@@ -3215,18 +3276,16 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Cinema Card Grid View -->
-      <div
-        v-else-if="viewMode === 'card'"
-        class="grid"
-        :class="mediaGridColsClass"
-      >
+      <div v-else-if="viewMode === 'card'" class="grid" :class="mediaGridColsClass">
         <article
           v-for="(item, idx) in visibleMainItems"
           :key="item.id"
           class="group relative flex flex-col overflow-hidden rounded-2xl border bg-[var(--bg-elevated)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg"
-          :class="selectedIdSet.has(String(item.id))
-            ? 'border-blue-500 ring-2 ring-blue-500/30'
-            : 'border-[var(--border-color)]'"
+          :class="
+            selectedIdSet.has(String(item.id))
+              ? 'border-blue-500 ring-2 ring-blue-500/30'
+              : 'border-[var(--border-color)]'
+          "
         >
           <!-- Thumbnail Stage -->
           <div
@@ -3248,7 +3307,9 @@ onBeforeUnmount(() => {
             </div>
 
             <!-- Play Hover Overlay -->
-            <div class="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60">
+            <div
+              class="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100 max-sm:opacity-60"
+            >
               <div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-xl">
                 <i :class="item.mediaKind === 'image' ? 'fa-solid fa-expand' : 'fa-solid fa-play ml-0.5'"></i>
               </div>
@@ -3286,9 +3347,11 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="absolute right-2.5 top-2.5 flex items-center justify-center rounded-full text-xs transition"
-              :class="item.isFavorite
-                ? 'h-7 gap-1 bg-amber-500 px-2 font-extrabold text-white shadow-sm ring-1 ring-amber-300/70 hover:bg-amber-600'
-                : 'h-8 w-8 bg-black/60 text-white/80 hover:bg-black/80 hover:text-white'"
+              :class="
+                item.isFavorite
+                  ? 'h-7 gap-1 bg-amber-500 px-2 font-extrabold text-white shadow-sm ring-1 ring-amber-300/70 hover:bg-amber-600'
+                  : 'h-8 w-8 bg-black/60 text-white/80 hover:bg-black/80 hover:text-white'
+              "
               :title="item.isFavorite ? '즐겨찾기 해제' : '즐겨찾기 추가'"
               @click.stop="mediaPhotoStore.toggleMediaFavorite(item.id)"
             >
@@ -3305,10 +3368,7 @@ onBeforeUnmount(() => {
             </span>
 
             <!-- Watch Progress Bar -->
-            <div
-              v-if="item.progressPercent > 0"
-              class="absolute inset-x-0 bottom-0 h-1.5 bg-slate-700/80"
-            >
+            <div v-if="item.progressPercent > 0" class="absolute inset-x-0 bottom-0 h-1.5 bg-slate-700/80">
               <div
                 class="h-full"
                 :class="item.completed ? 'bg-emerald-500' : 'bg-blue-500'"
@@ -3319,7 +3379,10 @@ onBeforeUnmount(() => {
 
           <!-- Card Footer Info -->
           <div class="flex flex-1 flex-col justify-between" :class="gridDensity === 'compact' ? 'p-2.5' : 'p-3.5'">
-            <div v-if="!showThumbnails" class="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
+            <div
+              v-if="!showThumbnails"
+              class="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2"
+            >
               <div class="flex flex-wrap items-center gap-1.5" @click.stop>
                 <input
                   type="checkbox"
@@ -3391,7 +3454,10 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                    @click="activeMenuCardId = null; handlePlayItem(item, visibleMainItems)"
+                    @click="
+                      activeMenuCardId = null;
+                      handlePlayItem(item, visibleMainItems);
+                    "
                   >
                     <i class="fa-solid fa-play w-4 text-blue-500"></i>
                     <span>시어터에서 재생</span>
@@ -3399,7 +3465,10 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                    @click="activeMenuCardId = null; openBatchAddToCollection([item.id])"
+                    @click="
+                      activeMenuCardId = null;
+                      openBatchAddToCollection([item.id]);
+                    "
                   >
                     <i class="fa-solid fa-layer-group w-4 text-purple-500"></i>
                     <span>컬렉션에 담기</span>
@@ -3407,7 +3476,10 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                    @click="activeMenuCardId = null; mediaPhotoStore.navigateToOriginalFolder(item, router)"
+                    @click="
+                      activeMenuCardId = null;
+                      mediaPhotoStore.navigateToOriginalFolder(item, router);
+                    "
                   >
                     <i class="fa-regular fa-folder-open w-4 text-amber-500"></i>
                     <span>원본 폴더로 이동</span>
@@ -3416,7 +3488,10 @@ onBeforeUnmount(() => {
                     v-if="canCreateShares && !item.sharedWithMe"
                     type="button"
                     class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                    @click="activeMenuCardId = null; openShareDialog([item])"
+                    @click="
+                      activeMenuCardId = null;
+                      openShareDialog([item]);
+                    "
                   >
                     <i class="fa-solid fa-share-nodes w-4 text-emerald-500"></i>
                     <span>공유 설정</span>
@@ -3425,7 +3500,10 @@ onBeforeUnmount(() => {
                     v-if="!vaultOnly && !item.sharedWithMe && !item.lockedFile && !item.hiddenFolder"
                     type="button"
                     class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                    @click="activeMenuCardId = null; openDownloadLinkDialog(item)"
+                    @click="
+                      activeMenuCardId = null;
+                      openDownloadLinkDialog(item);
+                    "
                   >
                     <i class="fa-solid fa-link w-4 text-sky-500"></i>
                     <span>다운로드 링크 공유</span>
@@ -3433,7 +3511,10 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                    @click="activeMenuCardId = null; downloadFileAsset(item, item.name)"
+                    @click="
+                      activeMenuCardId = null;
+                      downloadFileAsset(item, item.name);
+                    "
                   >
                     <i class="fa-solid fa-download w-4 text-sky-500"></i>
                     <span>원본 다운로드</span>
@@ -3443,7 +3524,10 @@ onBeforeUnmount(() => {
                       v-if="idx > 0"
                       type="button"
                       class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-[var(--text-main)] hover:bg-[var(--bg-input)]"
-                      @click="activeMenuCardId = null; mediaPhotoStore.moveItemInMediaCollection(activeCollection.id, idx, idx - 1)"
+                      @click="
+                        activeMenuCardId = null;
+                        mediaPhotoStore.moveItemInMediaCollection(activeCollection.id, idx, idx - 1);
+                      "
                     >
                       <i class="fa-solid fa-arrow-up w-4 text-slate-400"></i>
                       <span>순서 위로 이동</span>
@@ -3451,7 +3535,10 @@ onBeforeUnmount(() => {
                     <button
                       type="button"
                       class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-orange-500 hover:bg-[var(--bg-input)]"
-                      @click="activeMenuCardId = null; mediaPhotoStore.removeItemsFromMediaCollection(activeCollection.id, [item.id])"
+                      @click="
+                        activeMenuCardId = null;
+                        mediaPhotoStore.removeItemsFromMediaCollection(activeCollection.id, [item.id]);
+                      "
                     >
                       <i class="fa-solid fa-folder-minus w-4"></i>
                       <span>컬렉션에서 제외</span>
@@ -3479,21 +3566,18 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <div class="mt-2.5 flex items-center justify-between border-t border-[var(--border-color)] pt-2 text-[11px] text-[var(--text-muted)]">
+            <div
+              class="mt-2.5 flex items-center justify-between border-t border-[var(--border-color)] pt-2 text-[11px] text-[var(--text-muted)]"
+            >
               <span>{{ item.uploadDateLabel }}</span>
-              <span v-if="item.matchingSubtitles?.length" class="font-bold text-emerald-500">
-                CC 자막 지원
-              </span>
+              <span v-if="item.matchingSubtitles?.length" class="font-bold text-emerald-500"> CC 자막 지원 </span>
             </div>
           </div>
         </article>
       </div>
 
       <!-- List View -->
-      <div
-        v-else
-        class="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)]"
-      >
+      <div v-else class="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)]">
         <div
           v-for="item in visibleMainItems"
           :key="'list-' + item.id"
@@ -3532,7 +3616,10 @@ onBeforeUnmount(() => {
 
             <div class="min-w-0 flex-1 cursor-pointer" @click="handlePlayItem(item, visibleMainItems)">
               <div class="flex items-center gap-2">
-                <span v-if="item.resolutionLabel" class="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-500">
+                <span
+                  v-if="item.resolutionLabel"
+                  class="rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-500"
+                >
                   {{ item.resolutionLabel }}
                 </span>
                 <p class="truncate text-sm font-extrabold text-[var(--text-main)]">{{ item.name }}</p>
@@ -3579,12 +3666,18 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[280] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
         @click.self="isCollectionModalOpen = false"
       >
-        <div class="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
+        <div
+          class="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+        >
           <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
             <h3 class="text-base font-black text-[var(--text-main)]">
               {{ editingCollectionId ? "미디어 컬렉션 편집" : "새 미디어 컬렉션 만들기" }}
             </h3>
-            <button type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)]" @click="isCollectionModalOpen = false">
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              @click="isCollectionModalOpen = false"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -3616,11 +3709,7 @@ onBeforeUnmount(() => {
                   컬렉션에 포함할 콘텐츠 선택 ({{ collectionFormSelectedIds.length }}개 선택됨)
                 </label>
                 <label class="inline-flex cursor-pointer items-center gap-1.5 text-[var(--text-secondary)]">
-                  <input
-                    v-model="includePhotosInPicker"
-                    type="checkbox"
-                    class="h-3.5 w-3.5 rounded text-blue-600"
-                  />
+                  <input v-model="includePhotosInPicker" type="checkbox" class="h-3.5 w-3.5 rounded text-blue-600" />
                   <span>{{ storageNoun }} 사진(이미지)도 함께 표시</span>
                 </label>
               </div>
@@ -3632,7 +3721,9 @@ onBeforeUnmount(() => {
                 class="mt-2 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3 py-2 text-xs text-[var(--text-main)]"
               />
 
-              <div class="mt-2 max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--border-color)] p-2">
+              <div
+                class="mt-2 max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--border-color)] p-2"
+              >
                 <div
                   v-for="cand in pickerCandidates"
                   :key="'pick-' + cand.id"
@@ -3653,9 +3744,11 @@ onBeforeUnmount(() => {
                     v-if="collectionFormSelectedIds.includes(String(cand.id))"
                     type="button"
                     class="shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-bold"
-                    :class="String(collectionFormCoverId) === String(cand.id)
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-[var(--bg-input)] text-[var(--text-muted)]'"
+                    :class="
+                      String(collectionFormCoverId) === String(cand.id)
+                        ? 'bg-purple-600 text-white'
+                        : 'bg-[var(--bg-input)] text-[var(--text-muted)]'
+                    "
                     @click="collectionFormCoverId = String(cand.id)"
                   >
                     {{ String(collectionFormCoverId) === String(cand.id) ? "대표 썸네일" : "대표로 지정" }}
@@ -3692,7 +3785,9 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[280] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
         @click.self="isAddToCollectionModalOpen = false"
       >
-        <div class="w-full max-w-md rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-4">
+        <div
+          class="w-full max-w-md rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-4"
+        >
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-black text-[var(--text-main)]">
               컬렉션에 추가 ({{ addToCollectionTargetIds.length }}개 항목)
@@ -3722,7 +3817,10 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-extrabold text-white hover:bg-blue-500"
-            @click="isAddToCollectionModalOpen = false; openCreateCollectionModal(addToCollectionTargetIds)"
+            @click="
+              isAddToCollectionModalOpen = false;
+              openCreateCollectionModal(addToCollectionTargetIds);
+            "
           >
             + 새 컬렉션 만들어 담기
           </button>
@@ -3737,24 +3835,31 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[285] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
         @click.self="isSourcePickerModalOpen = false"
       >
-        <div class="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
+        <div
+          class="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+        >
           <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
             <div>
-              <h3 class="text-base font-black text-[var(--text-main)]">
-                미디어 영역(디렉터리) · 폴더/파일 지정
-              </h3>
+              <h3 class="text-base font-black text-[var(--text-main)]">미디어 영역(디렉터리) · 폴더/파일 지정</h3>
               <p class="mt-0.5 text-xs text-[var(--text-muted)]">
-                디렉터리를 미디어 영역(예: 홈/저장한내용/엔터/비디오들/애니메이션)으로 지정하면 하위 작품 폴더(/간츠, /내청코 등)가 자동으로 구분·등록됩니다.
+                디렉터리를 미디어 영역(예: 홈/저장한내용/엔터/비디오들/애니메이션)으로 지정하면 하위 작품 폴더(/간츠,
+                /내청코 등)가 자동으로 구분·등록됩니다.
               </p>
             </div>
-            <button type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)]" @click="isSourcePickerModalOpen = false">
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              @click="isSourcePickerModalOpen = false"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
 
           <div class="flex-1 space-y-4 overflow-y-auto p-6 text-xs">
             <!-- Mode Quick Banner -->
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] p-3.5">
+            <div
+              class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] p-3.5"
+            >
               <div>
                 <p class="font-extrabold text-[var(--text-main)]">표시 모드 설정</p>
                 <p class="text-[11px] text-[var(--text-muted)]">
@@ -3765,7 +3870,11 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="rounded-lg px-3 py-1.5 font-extrabold transition"
-                  :class="mediaPhotoStore.preferences.mediaSourceMode === 'manual' ? 'bg-blue-600 text-white' : 'text-[var(--text-secondary)]'"
+                  :class="
+                    mediaPhotoStore.preferences.mediaSourceMode === 'manual'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-[var(--text-secondary)]'
+                  "
                   @click="mediaPhotoStore.updatePreferences({ mediaSourceMode: 'manual' })"
                 >
                   지정 영역·항목만 표시
@@ -3773,8 +3882,15 @@ onBeforeUnmount(() => {
                 <button
                   type="button"
                   class="rounded-lg px-3 py-1.5 font-extrabold transition"
-                  :class="mediaPhotoStore.preferences.mediaSourceMode === 'all' ? 'bg-blue-600 text-white' : 'text-[var(--text-secondary)]'"
-                  @click="mediaPhotoStore.updatePreferences({ mediaSourceMode: 'all' }); isSourcePickerModalOpen = false"
+                  :class="
+                    mediaPhotoStore.preferences.mediaSourceMode === 'all'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-[var(--text-secondary)]'
+                  "
+                  @click="
+                    mediaPhotoStore.updatePreferences({ mediaSourceMode: 'all' });
+                    isSourcePickerModalOpen = false;
+                  "
                 >
                   모든 동영상 자동 표시 ({{ mediaPhotoStore.candidateVideos.length }})
                 </button>
@@ -3823,9 +3939,13 @@ onBeforeUnmount(() => {
             <input
               v-model="sourcePickerSearch"
               type="text"
-              :placeholder="sourcePickerTab === 'areas'
-                ? '영역으로 지정할 폴더 이름 또는 경로 검색 (예: 애니메이션)...'
-                : (sourcePickerTab === 'files' ? `${storageNoun} 동영상 이름 또는 폴더 경로 검색...` : '폴더 이름 또는 경로 검색...')"
+              :placeholder="
+                sourcePickerTab === 'areas'
+                  ? '영역으로 지정할 폴더 이름 또는 경로 검색 (예: 애니메이션)...'
+                  : sourcePickerTab === 'files'
+                    ? `${storageNoun} 동영상 이름 또는 폴더 경로 검색...`
+                    : '폴더 이름 또는 경로 검색...'
+              "
               class="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3.5 py-2 text-xs text-[var(--text-main)]"
             />
 
@@ -3853,7 +3973,9 @@ onBeforeUnmount(() => {
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-1.5">
                         <span class="font-extrabold text-[var(--text-main)]">{{ area.name }}</span>
-                        <span class="rounded-full bg-teal-500/15 px-2 py-0.5 text-[10px] font-extrabold text-teal-600 dark:text-teal-400">
+                        <span
+                          class="rounded-full bg-teal-500/15 px-2 py-0.5 text-[10px] font-extrabold text-teal-600 dark:text-teal-400"
+                        >
                           {{ area.seriesCount }}개 시리즈 · {{ area.episodeCount }}화
                         </span>
                         <span
@@ -3904,7 +4026,9 @@ onBeforeUnmount(() => {
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
                       <i class="fa-solid fa-folder-open text-amber-500"></i>
-                      <span class="text-sm font-black text-[var(--text-main)]">{{ currentBrowsedAreaPreview.name }}</span>
+                      <span class="text-sm font-black text-[var(--text-main)]">{{
+                        currentBrowsedAreaPreview.name
+                      }}</span>
                       <span
                         v-if="currentBrowsedAreaPreview.isRegistered"
                         class="rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-extrabold text-white"
@@ -3912,12 +4036,18 @@ onBeforeUnmount(() => {
                         미디어 영역 적용 중
                       </span>
                     </div>
-                    <p class="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">{{ currentBrowsedAreaPreview.pathLabel }}</p>
+                    <p class="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
+                      {{ currentBrowsedAreaPreview.pathLabel }}
+                    </p>
                   </div>
 
                   <div class="flex flex-wrap items-center gap-1.5">
                     <select
-                      :value="currentBrowsedAreaPreview.isRegistered ? currentBrowsedAreaPreview.groupingMode : areaBrowserGroupingMode"
+                      :value="
+                        currentBrowsedAreaPreview.isRegistered
+                          ? currentBrowsedAreaPreview.groupingMode
+                          : areaBrowserGroupingMode
+                      "
                       class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--text-main)]"
                       @change="handleAreaGroupingModeChange(currentBrowsedAreaPreview.folderId, $event.target.value)"
                     >
@@ -3949,19 +4079,18 @@ onBeforeUnmount(() => {
                 <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-2.5">
                   <p class="font-bold text-[var(--text-main)]">
                     <template v-if="currentBrowsedAreaPreview.activeChildSeriesCount > 0">
-                      자동 구분될 시리즈 {{ currentBrowsedAreaPreview.activeChildSeriesCount }}개 (총 {{ currentBrowsedAreaPreview.totalVideoCount }}화)
+                      자동 구분될 시리즈 {{ currentBrowsedAreaPreview.activeChildSeriesCount }}개 (총
+                      {{ currentBrowsedAreaPreview.totalVideoCount }}화)
                     </template>
                     <template v-else-if="currentBrowsedAreaPreview.directRootVideoCount > 0">
                       하위 폴더 없이 직속 동영상 {{ currentBrowsedAreaPreview.directRootVideoCount }}개만 있습니다
                     </template>
                     <template v-else>
-                      감지된 동영상 시리즈가 아직 없습니다 (빈 하위 폴더 {{ currentBrowsedAreaPreview.emptyChildFolderCount }}개)
+                      감지된 동영상 시리즈가 아직 없습니다 (빈 하위 폴더
+                      {{ currentBrowsedAreaPreview.emptyChildFolderCount }}개)
                     </template>
                   </p>
-                  <div
-                    v-if="currentBrowsedAreaPreview.childSeries.length > 0"
-                    class="mt-2 flex flex-wrap gap-1.5"
-                  >
+                  <div v-if="currentBrowsedAreaPreview.childSeries.length > 0" class="mt-2 flex flex-wrap gap-1.5">
                     <button
                       v-for="child in currentBrowsedAreaPreview.childSeries.slice(0, 16)"
                       :key="'area-preview-' + child.folderId"
@@ -3973,7 +4102,9 @@ onBeforeUnmount(() => {
                       <i class="fa-solid fa-tv text-[10px] text-teal-500"></i>
                       <span class="max-w-[140px] truncate">{{ child.name }}</span>
                       <span class="text-[10px] text-[var(--text-muted)]">
-                        {{ child.videoCount }}화<template v-if="child.subfolderCount > 0"> · 하위{{ child.subfolderCount }}</template>
+                        {{ child.videoCount }}화<template v-if="child.subfolderCount > 0">
+                          · 하위{{ child.subfolderCount }}</template
+                        >
                       </span>
                     </button>
                     <span
@@ -3987,7 +4118,8 @@ onBeforeUnmount(() => {
                     v-if="currentBrowsedAreaPreview.directRootVideoCount > 0"
                     class="mt-1.5 text-[11px] text-[var(--text-muted)]"
                   >
-                    이 디렉터리에 직접 들어있는 동영상 {{ currentBrowsedAreaPreview.directRootVideoCount }}개는 하위 시리즈에 섞이지 않고 단독 항목으로 유지됩니다.
+                    이 디렉터리에 직접 들어있는 동영상 {{ currentBrowsedAreaPreview.directRootVideoCount }}개는 하위
+                    시리즈에 섞이지 않고 단독 항목으로 유지됩니다.
                   </p>
                 </div>
               </div>
@@ -4048,9 +4180,11 @@ onBeforeUnmount(() => {
                       <button
                         type="button"
                         class="rounded-lg px-2 py-1 font-bold transition"
-                        :class="cIdx === areaBrowserBreadcrumbs.length - 1
-                          ? 'bg-[var(--bg-input)] text-[var(--text-main)]'
-                          : 'text-[var(--text-muted)] hover:bg-[var(--bg-input)] hover:text-[var(--text-main)]'"
+                        :class="
+                          cIdx === areaBrowserBreadcrumbs.length - 1
+                            ? 'bg-[var(--bg-input)] text-[var(--text-main)]'
+                            : 'text-[var(--text-muted)] hover:bg-[var(--bg-input)] hover:text-[var(--text-main)]'
+                        "
                         @click="browseAreaFolder(crumb.id)"
                       >
                         {{ crumb.name }}
@@ -4070,11 +4204,9 @@ onBeforeUnmount(() => {
                       <span>.. 상위 폴더로 이동</span>
                     </button>
 
-                    <div
-                      v-if="areaBrowserChildFolders.length === 0"
-                      class="py-6 text-center text-[var(--text-muted)]"
-                    >
-                      이 위치 아래에 더 이상 하위 폴더가 없습니다. 상단에서 이 디렉터리를 영역으로 지정하거나 상위 폴더로 이동하세요.
+                    <div v-if="areaBrowserChildFolders.length === 0" class="py-6 text-center text-[var(--text-muted)]">
+                      이 위치 아래에 더 이상 하위 폴더가 없습니다. 상단에서 이 디렉터리를 영역으로 지정하거나 상위
+                      폴더로 이동하세요.
                     </div>
 
                     <div
@@ -4159,7 +4291,9 @@ onBeforeUnmount(() => {
                     </p>
                   </div>
                 </div>
-                <span class="shrink-0 rounded-md bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]">
+                <span
+                  class="shrink-0 rounded-md bg-[var(--bg-input)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-secondary)]"
+                >
                   {{ video.extension?.toUpperCase() || "VIDEO" }}
                 </span>
               </label>
@@ -4193,16 +4327,22 @@ onBeforeUnmount(() => {
                     </p>
                   </div>
                 </div>
-                <span class="shrink-0 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-500">
+                <span
+                  class="shrink-0 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-500"
+                >
                   직속 영상 {{ folder.folderVideoCount }}개
                 </span>
               </label>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-6 py-4 text-xs">
+          <div
+            class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] px-6 py-4 text-xs"
+          >
             <span class="font-bold text-[var(--text-muted)]">
-              등록 영역 {{ (mediaPhotoStore.resolvedMediaAreas || []).length }}개 · 지정 폴더 {{ sourcePickerSelectedFolderIds.length }}개 · 개별 영상 {{ sourcePickerSelectedFileIds.length }}개 (적용 즉시 서버 저장)
+              등록 영역 {{ (mediaPhotoStore.resolvedMediaAreas || []).length }}개 · 지정 폴더
+              {{ sourcePickerSelectedFolderIds.length }}개 · 개별 영상 {{ sourcePickerSelectedFileIds.length }}개 (적용
+              즉시 서버 저장)
             </span>
             <div class="flex items-center gap-2">
               <template v-if="sourcePickerTab === 'areas'">
@@ -4243,17 +4383,22 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[290] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
         @click.self="isSeriesEditorModalOpen = false"
       >
-        <div class="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
+        <div
+          class="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+        >
           <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
             <div>
-              <h3 class="text-base font-black text-[var(--text-main)]">
-                시리즈 · 시즌 구성 편집
-              </h3>
+              <h3 class="text-base font-black text-[var(--text-main)]">시리즈 · 시즌 구성 편집</h3>
               <p class="mt-0.5 text-xs text-[var(--text-muted)]">
-                시리즈 대표 제목을 변경하거나, 시즌별 표시 이름(시즌1, 속, 완, 극장판, OVA 등)과 순서를 직접 조정할 수 있습니다.
+                시리즈 대표 제목을 변경하거나, 시즌별 표시 이름(시즌1, 속, 완, 극장판, OVA 등)과 순서를 직접 조정할 수
+                있습니다.
               </p>
             </div>
-            <button type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)]" @click="isSeriesEditorModalOpen = false">
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              @click="isSeriesEditorModalOpen = false"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -4287,7 +4432,9 @@ onBeforeUnmount(() => {
                   class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-2.5"
                 >
                   <div class="flex min-w-0 flex-1 items-center gap-2">
-                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 font-extrabold text-blue-500">
+                    <span
+                      class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-600/15 font-extrabold text-blue-500"
+                    >
                       {{ idx + 1 }}
                     </span>
                     <input
@@ -4297,7 +4444,12 @@ onBeforeUnmount(() => {
                       class="w-40 shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-input)] px-2.5 py-1 text-xs font-extrabold text-[var(--text-main)]"
                     />
                     <span class="truncate text-[11px] text-[var(--text-muted)]">
-                      원본 폴더: {{ (mediaPhotoStore.activeMediaFolderUnits || []).find((u) => String(u.folderId) === String(folderId))?.folderName || folderId }}
+                      원본 폴더:
+                      {{
+                        (mediaPhotoStore.activeMediaFolderUnits || []).find(
+                          (u) => String(u.folderId) === String(folderId)
+                        )?.folderName || folderId
+                      }}
                     </span>
                   </div>
 
@@ -4396,11 +4548,11 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[290] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
         @click.self="isMergeSeriesModalOpen = false"
       >
-        <div class="w-full max-w-lg rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-4 text-xs">
+        <div
+          class="w-full max-w-lg rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-4 text-xs"
+        >
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-black text-[var(--text-main)]">
-              시리즈 하나로 합치기 (병합)
-            </h3>
+            <h3 class="text-base font-black text-[var(--text-main)]">시리즈 하나로 합치기 (병합)</h3>
             <button type="button" class="text-[var(--text-muted)]" @click="isMergeSeriesModalOpen = false">
               <i class="fa-solid fa-xmark"></i>
             </button>
@@ -4426,7 +4578,7 @@ onBeforeUnmount(() => {
             </label>
             <div class="mt-2 max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--border-color)] p-2">
               <label
-                v-for="s in (mediaPhotoStore.resolvedMediaSeries || [])"
+                v-for="s in mediaPhotoStore.resolvedMediaSeries || []"
                 :key="'merge-opt-' + s.id"
                 class="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-[var(--bg-input)]"
               >
@@ -4473,17 +4625,21 @@ onBeforeUnmount(() => {
         class="fixed inset-0 z-[290] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
         @click.self="isRemovedSeriesModalOpen = false"
       >
-        <div class="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl">
+        <div
+          class="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
+        >
           <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
             <div>
-              <h3 class="text-base font-black text-[var(--text-main)]">
-                제외 · 내린 미디어 관리
-              </h3>
+              <h3 class="text-base font-black text-[var(--text-main)]">제외 · 내린 미디어 관리</h3>
               <p class="mt-0.5 text-xs text-[var(--text-muted)]">
                 미디어 목록에서만 숨긴 항목입니다. {{ storageNoun }}의 원본 파일과 시청 기록은 유지됩니다.
               </p>
             </div>
-            <button type="button" class="text-[var(--text-muted)] hover:text-[var(--text-main)]" @click="isRemovedSeriesModalOpen = false">
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              @click="isRemovedSeriesModalOpen = false"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -4523,7 +4679,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div
-              v-for="video in (mediaPhotoStore.excludedIndividualMediaVideos || [])"
+              v-for="video in mediaPhotoStore.excludedIndividualMediaVideos || []"
               :key="'excluded-video-' + video.id"
               class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] px-4 py-3"
             >
@@ -4592,7 +4748,13 @@ onBeforeUnmount(() => {
       @set-thumb-aspect="setThumbAspect"
       @toggle-show-thumbnails="toggleShowThumbnails"
       @open-source-picker="openSourcePickerModal($event)"
-      @open-merge-series="openMergeSelectedSeriesModal(selectedSeriesIds.length ? selectedSeriesIds : [filteredSeriesList[0]?.id || mediaPhotoStore.resolvedMediaSeries?.[0]?.id])"
+      @open-merge-series="
+        openMergeSelectedSeriesModal(
+          selectedSeriesIds.length
+            ? selectedSeriesIds
+            : [filteredSeriesList[0]?.id || mediaPhotoStore.resolvedMediaSeries?.[0]?.id]
+        )
+      "
       @open-removed-series="isRemovedSeriesModalOpen = true"
       @reset-preferences="mediaPhotoStore.resetPreferences()"
       @reset-series-overrides="handleResetSeriesOverrides"

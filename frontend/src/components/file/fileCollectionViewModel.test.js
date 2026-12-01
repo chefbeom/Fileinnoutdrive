@@ -57,14 +57,19 @@ describe("fileCollectionViewModel", () => {
   });
 
   it("builds shared labels and status chips", () => {
-    expect(getCollectionSharedSourceLabel({ ownerEmail: "owner@example.com", sharedAtLabel: "2026-07-05" }))
-      .toBe("\uACF5\uC720\uC790: owner@example.com | 2026-07-05");
-    expect(getCollectionSentShareLabel({ recipientCount: 2, sharedAtLabel: "2026-07-05" }))
-      .toBe("\uACF5\uC720 \uB300\uC0C1 2\uBA85 | 2026-07-05");
-    expect(getCollectionStatusChips({ sharedWithMe: true, lockedFile: true }).map((chip) => chip.key))
-      .toEqual(["shared-with-me", "locked"]);
-    expect(getCollectionStatusChips({ hiddenFolder: true, pinEnabled: true, pinRegistered: true }).map((chip) => chip.key))
-      .toEqual(["hidden-folder", "folder-pin"]);
+    expect(getCollectionSharedSourceLabel({ ownerEmail: "owner@example.com", sharedAtLabel: "2026-07-05" })).toBe(
+      "\uACF5\uC720\uC790: owner@example.com | 2026-07-05"
+    );
+    expect(getCollectionSentShareLabel({ recipientCount: 2, sharedAtLabel: "2026-07-05" })).toBe(
+      "\uACF5\uC720 \uB300\uC0C1 2\uBA85 | 2026-07-05"
+    );
+    expect(getCollectionStatusChips({ sharedWithMe: true, lockedFile: true }).map((chip) => chip.key)).toEqual([
+      "shared-with-me",
+      "locked",
+    ]);
+    expect(
+      getCollectionStatusChips({ hiddenFolder: true, pinEnabled: true, pinRegistered: true }).map((chip) => chip.key)
+    ).toEqual(["hidden-folder", "folder-pin"]);
     expect(getCollectionStatusChips({}).map((chip) => chip.key)).toEqual(["normal"]);
   });
 
@@ -73,13 +78,20 @@ describe("fileCollectionViewModel", () => {
     expect(isCollectionImage({ type: "file", contentType: "image/png" }, true)).toBe(false);
     expect(isCollectionVideo({ type: "file", name: "clip.mp4" })).toBe(true);
     expect(isCollectionManagedThumbnailCandidate({ type: "file", name: "clip.mp4" })).toBe(true);
-    expect(isCollectionManagedThumbnailCandidate({ type: "file", name: "large-movie.mp4", sizeBytes: 1_200_000_000 })).toBe(true);
+    expect(
+      isCollectionManagedThumbnailCandidate({ type: "file", name: "large-movie.mp4", sizeBytes: 1_200_000_000 })
+    ).toBe(true);
     expect(isCollectionManagedThumbnailCandidate({ type: "folder", name: "clip.mp4" })).toBe(false);
 
-    expect(getCollectionActionAvailability({ type: "file", downloadUrl: "/d" }, {
-      canCreateShares: true,
-      canCreateLocks: true,
-    })).toMatchObject({
+    expect(
+      getCollectionActionAvailability(
+        { type: "file", downloadUrl: "/d" },
+        {
+          canCreateShares: true,
+          canCreateLocks: true,
+        }
+      )
+    ).toMatchObject({
       canDownload: true,
       canDelete: true,
       canShare: true,
@@ -102,13 +114,17 @@ describe("fileCollectionViewModel", () => {
       isMovable: true,
     });
     expect(getCollectionActionAvailability({ type: "folder", sharedFile: true }).canMoveToVault).toBe(false);
-    expect(getCollectionActionAvailability({ type: "folder", fileSaveName: "shared-storage-7" }).canMoveToVault).toBe(false);
+    expect(getCollectionActionAvailability({ type: "folder", fileSaveName: "shared-storage-7" }).canMoveToVault).toBe(
+      false
+    );
     expect(getCollectionActionAvailability({ type: "file", lockedFile: true }).canMoveToVault).toBe(false);
     expect(getCollectionActionAvailability({ type: "folder", isVaultSpace: true }).canMoveToVault).toBe(false);
     expect(getCollectionActionAvailability({ type: "folder" }, { vaultMode: true }).canMoveToVault).toBe(false);
     expect(getCollectionActionAvailability({ type: "folder" }, { deleteMode: "permanent" }).canMoveToVault).toBe(false);
     expect(getCollectionActionAvailability({ type: "folder" }, { sharedLibrary: true }).canMoveToVault).toBe(false);
-    expect(getCollectionActionAvailability({ type: "folder", hiddenFolder: true }, { canCreateShares: true })).toMatchObject({
+    expect(
+      getCollectionActionAvailability({ type: "folder", hiddenFolder: true }, { canCreateShares: true })
+    ).toMatchObject({
       canConfigureSecret: true,
       canShare: false,
     });
@@ -121,9 +137,20 @@ describe("fileCollectionViewModel", () => {
       canMoveToVault: false,
       canMoveFromVault: true,
     });
-    expect(getCollectionActionAvailability({ type: "file", isVaultSpace: true, lockedFile: true }, { vaultMode: true }).canMoveFromVault).toBe(false);
-    expect(getCollectionActionAvailability({ type: "file", isVaultSpace: true, isTrash: true }, { vaultMode: true }).canMoveFromVault).toBe(false);
-    expect(getCollectionActionAvailability({ type: "file", isVaultSpace: true }, { vaultMode: true, deleteMode: "permanent" }).canMoveFromVault).toBe(false);
+    expect(
+      getCollectionActionAvailability({ type: "file", isVaultSpace: true, lockedFile: true }, { vaultMode: true })
+        .canMoveFromVault
+    ).toBe(false);
+    expect(
+      getCollectionActionAvailability({ type: "file", isVaultSpace: true, isTrash: true }, { vaultMode: true })
+        .canMoveFromVault
+    ).toBe(false);
+    expect(
+      getCollectionActionAvailability(
+        { type: "file", isVaultSpace: true },
+        { vaultMode: true, deleteMode: "permanent" }
+      ).canMoveFromVault
+    ).toBe(false);
     expect(getCollectionActionAvailability({ type: "folder", isTrash: true }).canDownload).toBe(false);
     expect(getCollectionActionAvailability({ type: "folder" }, { deleteMode: "permanent" }).canDownload).toBe(false);
     expect(getCollectionActionAvailability({ type: "folder", lockedFile: true }).canDownload).toBe(false);
@@ -246,8 +273,7 @@ describe("fileCollectionViewModel", () => {
   });
 
   it("exposes favorite status chip and toggle availability while blocking trashed or incoming shared items", () => {
-    expect(getCollectionStatusChips({ favorite: true }).map((chip) => chip.key))
-      .toContain("favorite");
+    expect(getCollectionStatusChips({ favorite: true }).map((chip) => chip.key)).toContain("favorite");
 
     expect(getCollectionActionAvailability({ id: 1, type: "folder" })).toMatchObject({
       canToggleFavorite: true,

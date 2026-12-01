@@ -138,7 +138,7 @@ public class FeaterService {
         try {
             minioClient.removeObject(
                     RemoveObjectArgs.builder()
-                            .bucket(minioProperties.getBucket_cloud())
+                            .bucket(minioProperties.getBucketCloud())
                             .object(objectKey)
                             .build()
             );
@@ -358,7 +358,7 @@ public class FeaterService {
             try (ByteArrayInputStream inputStream = new ByteArrayInputStream(imageBytes)) {
                 minioClient.putObject(
                         PutObjectArgs.builder()
-                                .bucket(minioProperties.getBucket_cloud())
+                                .bucket(minioProperties.getBucketCloud())
                                 .object(objectKey)
                                 .stream(inputStream, imageBytes.length, -1)
                                 .contentType("image/png")
@@ -392,7 +392,7 @@ public class FeaterService {
                 return minioPresignedUrlService.getPresignedObjectUrl(
                         GetPresignedObjectUrlArgs.builder()
                                 .method(Method.GET)
-                                .bucket(minioProperties.getBucket_cloud())
+                                .bucket(minioProperties.getBucketCloud())
                                 .object(storedValue)
                                 .expiry(minioProperties.getPresignedUrlExpirySeconds())
                                 .build()

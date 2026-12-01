@@ -18,11 +18,11 @@ const VIEW_MODE_SET = new Set(["table", "grid", "icon"]);
 const ITEM_SIZE_SET = new Set(["small", "medium", "large"]);
 const LAYOUT_PRESET_SET = new Set(["10", "20", "30", "40", "50"]);
 const LAYOUT_PRESETS = {
-  "10": { columns: 5, rows: 2 },
-  "20": { columns: 5, rows: 4 },
-  "30": { columns: 5, rows: 6 },
-  "40": { columns: 5, rows: 8 },
-  "50": { columns: 5, rows: 10 },
+  10: { columns: 5, rows: 2 },
+  20: { columns: 5, rows: 4 },
+  30: { columns: 5, rows: 6 },
+  40: { columns: 5, rows: 8 },
+  50: { columns: 5, rows: 10 },
 };
 
 const LEGACY_LAYOUT_PRESET_MAP = {
@@ -31,9 +31,9 @@ const LEGACY_LAYOUT_PRESET_MAP = {
   medium: "30",
   large: "30",
   custom: "30",
-  "5": "10",
-  "10": "20",
-  "15": "30",
+  5: "10",
+  10: "20",
+  15: "30",
   "5x10": "30",
   "10x10": "30",
   "15x15": "30",
@@ -52,7 +52,9 @@ const normalizeViewMode = (mode) => {
 };
 
 const normalizeItemSize = (value) => {
-  const normalized = String(value ?? "").trim().toLowerCase();
+  const normalized = String(value ?? "")
+    .trim()
+    .toLowerCase();
   return ITEM_SIZE_SET.has(normalized) ? normalized : DEFAULT_ITEM_SIZE;
 };
 
@@ -82,27 +84,16 @@ const normalizeLayoutCount = (value, fallback) => {
 const viewMode = ref(normalizeViewMode(readStorageValue(VIEW_MODE_KEY, DEFAULT_VIEW_MODE)));
 const itemSize = ref(normalizeItemSize(readStorageValue(ITEM_SIZE_KEY, DEFAULT_ITEM_SIZE)));
 const layoutPreset = ref(
-  normalizeLayoutPreset(
-    readStorageValue(
-      LAYOUT_PRESET_KEY,
-      readStorageValue(GRID_SIZE_KEY, DEFAULT_LAYOUT_PRESET),
-    ),
-  ),
+  normalizeLayoutPreset(readStorageValue(LAYOUT_PRESET_KEY, readStorageValue(GRID_SIZE_KEY, DEFAULT_LAYOUT_PRESET)))
 );
 const customLayoutColumns = ref(
   normalizeLayoutCount(
-    readStorageValue(
-      LAYOUT_COLUMNS_KEY,
-      readStorageValue(GRID_CUSTOM_COLUMNS_KEY, DEFAULT_LAYOUT_COLUMNS),
-    ),
-    DEFAULT_LAYOUT_COLUMNS,
-  ),
+    readStorageValue(LAYOUT_COLUMNS_KEY, readStorageValue(GRID_CUSTOM_COLUMNS_KEY, DEFAULT_LAYOUT_COLUMNS)),
+    DEFAULT_LAYOUT_COLUMNS
+  )
 );
 const customLayoutRows = ref(
-  normalizeLayoutCount(
-    readStorageValue(LAYOUT_ROWS_KEY, DEFAULT_LAYOUT_ROWS),
-    DEFAULT_LAYOUT_ROWS,
-  ),
+  normalizeLayoutCount(readStorageValue(LAYOUT_ROWS_KEY, DEFAULT_LAYOUT_ROWS), DEFAULT_LAYOUT_ROWS)
 );
 
 const resolvedLayout = computed(() => {
@@ -146,10 +137,7 @@ watch(customLayoutColumns, (value) => {
 
 watch(customLayoutRows, (value) => {
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      LAYOUT_ROWS_KEY,
-      String(normalizeLayoutCount(value, DEFAULT_LAYOUT_ROWS)),
-    );
+    window.localStorage.setItem(LAYOUT_ROWS_KEY, String(normalizeLayoutCount(value, DEFAULT_LAYOUT_ROWS)));
   }
 });
 

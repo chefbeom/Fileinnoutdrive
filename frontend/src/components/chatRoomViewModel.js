@@ -28,12 +28,12 @@ const defaultNow = () => new Date().toISOString();
 const defaultIdFactory = () => `${Date.now()}${Math.random()}`;
 
 export function isDeletedChatMessagePayload(payload = {}) {
-  return Boolean(payload.deleted) ||
-    (
-      String(payload.contents ?? payload.text ?? "").trim() === DELETED_MESSAGE_TEXT &&
+  return (
+    Boolean(payload.deleted) ||
+    (String(payload.contents ?? payload.text ?? "").trim() === DELETED_MESSAGE_TEXT &&
       !payload.fileUrl &&
-      !payload.fileName
-    );
+      !payload.fileName)
+  );
 }
 
 export function toChatMessage(payload = {}, options = {}) {
@@ -54,7 +54,7 @@ export function toChatMessage(payload = {}, options = {}) {
     fileName: deleted ? null : (payload.fileName ?? null),
     fileType: deleted ? null : (payload.fileType ?? null),
     fileSize: deleted ? null : (payload.fileSize ?? null),
-    messageType: deleted ? "TEXT" : (payload.messageType || "TEXT"),
+    messageType: deleted ? "TEXT" : payload.messageType || "TEXT",
   };
 }
 
@@ -167,7 +167,9 @@ export function normalizeChatParticipant(participant = {}, currentUserIdx = null
 }
 
 export const participantInitial = (participant = {}) =>
-  String(participant.nickname || participant.email || "?").charAt(0).toUpperCase();
+  String(participant.nickname || participant.email || "?")
+    .charAt(0)
+    .toUpperCase();
 
 export function getLatestChatMessageId(messages = []) {
   return messages.reduce((latest, message) => {
@@ -193,9 +195,9 @@ export function getChatReadersForMessage(message = {}, participants = []) {
   const messageId = Number(message.id);
   if (!message.isMe || !Number.isFinite(messageId)) return [];
 
-  return participants.filter((participant) => (
-    !participant.isMe && Number(participant.lastReadMessageId || 0) >= messageId
-  ));
+  return participants.filter(
+    (participant) => !participant.isMe && Number(participant.lastReadMessageId || 0) >= messageId
+  );
 }
 
 export function formatChatReadPeople(readers = []) {
@@ -204,8 +206,7 @@ export function formatChatReadPeople(readers = []) {
   return `${readers[0].nickname} 외 ${readers.length - 1}명 읽음`;
 }
 
-export const buildChatReadPeopleTitle = (readers = []) =>
-  readers.map((reader) => reader.nickname).join(", ");
+export const buildChatReadPeopleTitle = (readers = []) => readers.map((reader) => reader.nickname).join(", ");
 
 export function getChatMessageUnreadCount(message = {}, participants = []) {
   if (!message.isMe) return 0;
@@ -215,9 +216,9 @@ export function getChatMessageUnreadCount(message = {}, participants = []) {
     return Number(message.messageUnreadCount || 0);
   }
 
-  return participants.filter((participant) => (
-    !participant.isMe && Number(participant.lastReadMessageId || 0) < messageId
-  )).length;
+  return participants.filter(
+    (participant) => !participant.isMe && Number(participant.lastReadMessageId || 0) < messageId
+  ).length;
 }
 
 export function participantReadLabel(participant = {}) {
@@ -230,11 +231,17 @@ export function sortChatMessages(messages = []) {
     const leftTime = new Date(left.time).getTime();
     const rightTime = new Date(right.time).getTime();
     if (leftTime !== rightTime) return leftTime - rightTime;
-    return (left.id > right.id) ? 1 : -1;
+    return left.id > right.id ? 1 : -1;
   });
 }
 
-export function buildPendingChatTextMessage({ text = "", sender = "Guest", profileImageUrl = null, now = defaultNow, idFactory = defaultIdFactory } = {}) {
+export function buildPendingChatTextMessage({
+  text = "",
+  sender = "Guest",
+  profileImageUrl = null,
+  now = defaultNow,
+  idFactory = defaultIdFactory,
+} = {}) {
   return {
     id: `temp-${idFactory()}`,
     sender,
@@ -274,7 +281,11 @@ export function validateChatUploadFile(file = null) {
   return { valid: true, message: "", meta };
 }
 
-export function buildChatFileMessagePayload({ file = {}, fileUrl = "", messageType = getChatUploadMeta(file).messageType } = {}) {
+export function buildChatFileMessagePayload({
+  file = {},
+  fileUrl = "",
+  messageType = getChatUploadMeta(file).messageType,
+} = {}) {
   return {
     contents: "",
     fileUrl,
@@ -285,7 +296,14 @@ export function buildChatFileMessagePayload({ file = {}, fileUrl = "", messageTy
   };
 }
 
-export function buildPendingChatFileMessage({ file = {}, fileUrl = "", sender = "Guest", profileImageUrl = null, now = defaultNow, idFactory = defaultIdFactory } = {}) {
+export function buildPendingChatFileMessage({
+  file = {},
+  fileUrl = "",
+  sender = "Guest",
+  profileImageUrl = null,
+  now = defaultNow,
+  idFactory = defaultIdFactory,
+} = {}) {
   return {
     ...buildPendingChatTextMessage({
       text: "",

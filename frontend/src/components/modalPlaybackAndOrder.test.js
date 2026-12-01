@@ -183,13 +183,16 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
     expect(wrapper.emitted("select-file")?.[0]?.[0]?.id).toBe(12);
 
     // Handoff to MediaTheater passes only ordered video IDs [11, 13] + vaultScope
-    await wrapper.findAll("button").find((b) => b.text().includes("미디어 시어터")).trigger("click");
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text().includes("미디어 시어터"))
+      .trigger("click");
     expect(storeState.openTheater).toHaveBeenCalledWith(
       v1,
       expect.objectContaining({
         playlistIds: ["11", "13"],
         vaultScope: true,
-      }),
+      })
     );
 
     // Error state exposes retry button
@@ -334,7 +337,7 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
     });
     expect(storeState.openPhotoLightbox).toHaveBeenCalledWith(
       "302",
-      expect.objectContaining({ poolIds: ["301", "302"] }),
+      expect.objectContaining({ poolIds: ["301", "302"] })
     );
 
     // 4. Image error shows retry button
@@ -585,48 +588,66 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
       await previewWrapper.get("video").trigger("playing");
       vi.advanceTimersByTime(3500);
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       // Enter fullscreen -> visible up to 2900ms, hidden at 3000ms
       Object.defineProperty(document, "fullscreenElement", { value: previewShell, configurable: true });
       document.dispatchEvent(new Event("fullscreenchange"));
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       vi.advanceTimersByTime(2900);
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       vi.advanceTimersByTime(100);
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("true");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "true"
+      );
 
       // First click on hidden fullscreen video reveals bar without pausing playback
       await previewWrapper.get("video").trigger("click");
       await nextTick();
       expect(previewPauseSpy).not.toHaveBeenCalled();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       vi.advanceTimersByTime(3000);
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("true");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "true"
+      );
 
       // Pausing keeps fullscreen controls visible indefinitely
       await previewWrapper.get("video").trigger("pause");
       await nextTick();
       vi.advanceTimersByTime(3500);
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       // Exiting fullscreen restores controls visibility
       await previewWrapper.get("video").trigger("playing");
       vi.advanceTimersByTime(3000);
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("true");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "true"
+      );
       Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
       document.dispatchEvent(new Event("fullscreenchange"));
       await nextTick();
-      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(previewWrapper.get("[data-testid='preview-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
       previewWrapper.unmount();
 
       // 2. MediaTheaterModal
@@ -645,36 +666,50 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
       Object.defineProperty(document, "fullscreenElement", { value: theaterShell, configurable: true });
       document.dispatchEvent(new Event("fullscreenchange"));
       await nextTick();
-      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       vi.advanceTimersByTime(2900);
       await nextTick();
-      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       vi.advanceTimersByTime(100);
       await nextTick();
-      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("true");
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe(
+        "true"
+      );
 
       // Click on video reveals controls without pausing
       await theaterWrapper.get("video").trigger("click");
       await nextTick();
       expect(theaterPauseSpy).not.toHaveBeenCalled();
-      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       vi.advanceTimersByTime(3000);
       await nextTick();
-      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("true");
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe(
+        "true"
+      );
 
       await theaterWrapper.get("video").trigger("pause");
       await nextTick();
       vi.advanceTimersByTime(3500);
       await nextTick();
-      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
 
       Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
       document.dispatchEvent(new Event("fullscreenchange"));
       await nextTick();
-      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe("false");
+      expect(theaterWrapper.get("[data-testid='theater-video-controls']").attributes("data-controls-hidden")).toBe(
+        "false"
+      );
       theaterWrapper.unmount();
     } finally {
       Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
@@ -723,7 +758,7 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
 
         expect(volumeWrap.attributes("data-open")).toBe("false");
         expect(
-          Boolean(volumeSlider.element.compareDocumentPosition(muteBtn.element) & Node.DOCUMENT_POSITION_FOLLOWING),
+          Boolean(volumeSlider.element.compareDocumentPosition(muteBtn.element) & Node.DOCUMENT_POSITION_FOLLOWING)
         ).toBe(true);
 
         await volumeControl.trigger("mouseenter");
@@ -862,7 +897,7 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
           volumeSlider: "preview-volume-slider",
           muteBtn: "preview-mute-btn",
           centerPause: "preview-center-pause",
-        },
+        }
       );
 
       await verifyPlayerInteractions(
@@ -880,7 +915,7 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
           volumeSlider: "theater-volume-slider",
           muteBtn: "theater-mute-btn",
           centerPause: "theater-center-pause",
-        },
+        }
       );
     } finally {
       Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });

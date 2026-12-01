@@ -157,17 +157,13 @@ const STATUS_OPTIONS = [
   { value: "completed", label: "완료" },
 ];
 
-const totalManualSources = computed(
-  () => props.areaCount + props.folderCount + props.fileCount,
-);
+const totalManualSources = computed(() => props.areaCount + props.folderCount + props.fileCount);
 
 const sourceStatusText = computed(() => {
   if (props.mediaSourceMode === "all") {
     return `전체 자동 (${props.candidateVideoCount})`;
   }
-  return totalManualSources.value > 0
-    ? `지정 항목 (${totalManualSources.value})`
-    : "지정 항목 미설정";
+  return totalManualSources.value > 0 ? `지정 항목 (${totalManualSources.value})` : "지정 항목 미설정";
 });
 
 const activeFilterCount = computed(() => {
@@ -200,10 +196,10 @@ const statusChipLabel = computed(() => {
 const hasActiveFilterChips = computed(() =>
   Boolean(
     props.searchQuery.trim() ||
-      (!props.vaultOnly && props.scopeFilter !== "all") ||
-      props.statusFilter !== "all" ||
-      props.activeAreaLabel,
-  ),
+    (!props.vaultOnly && props.scopeFilter !== "all") ||
+    props.statusFilter !== "all" ||
+    props.activeAreaLabel
+  )
 );
 
 const toggleAddMenu = () => {
@@ -242,7 +238,9 @@ onBeforeUnmount(() => {
       <div class="flex items-center gap-3">
         <div
           class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white shadow-md"
-          :class="vaultOnly ? 'bg-gradient-to-br from-amber-500 to-rose-600' : 'bg-gradient-to-br from-purple-600 to-blue-600'"
+          :class="
+            vaultOnly ? 'bg-gradient-to-br from-amber-500 to-rose-600' : 'bg-gradient-to-br from-purple-600 to-blue-600'
+          "
         >
           <i :class="vaultOnly ? 'fa-solid fa-user-shield text-lg' : 'fa-solid fa-clapperboard text-lg'"></i>
         </div>
@@ -255,13 +253,21 @@ onBeforeUnmount(() => {
               type="button"
               data-testid="media-source-status-chip"
               class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition"
-              :class="mediaSourceMode === 'all'
-                ? 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25'
-                : 'bg-blue-500/15 text-blue-500 hover:bg-blue-500/25'"
+              :class="
+                mediaSourceMode === 'all'
+                  ? 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25'
+                  : 'bg-blue-500/15 text-blue-500 hover:bg-blue-500/25'
+              "
               title="클릭해 미디어 표시 기준 및 영역·폴더를 관리합니다"
               @click="handleAction(() => emit('open-source-picker', 'areas'))"
             >
-              <i :class="mediaSourceMode === 'all' ? 'fa-solid fa-wand-magic-sparkles text-[10px]' : 'fa-solid fa-folder-tree text-[10px]'"></i>
+              <i
+                :class="
+                  mediaSourceMode === 'all'
+                    ? 'fa-solid fa-wand-magic-sparkles text-[10px]'
+                    : 'fa-solid fa-folder-tree text-[10px]'
+                "
+              ></i>
               <span>{{ sourceStatusText }}</span>
             </button>
           </div>
@@ -292,9 +298,7 @@ onBeforeUnmount(() => {
             data-testid="media-add-menu"
             class="absolute right-0 top-12 z-40 w-72 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-2 shadow-2xl max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-auto max-sm:bottom-[calc(4.65rem+env(safe-area-inset-bottom,0px))] max-sm:z-[130] max-sm:w-auto max-sm:max-h-[62dvh] max-sm:overflow-y-auto"
           >
-            <p class="px-3 py-1.5 text-[11px] font-extrabold text-[var(--text-muted)]">
-              미디어 등록 · 업로드
-            </p>
+            <p class="px-3 py-1.5 text-[11px] font-extrabold text-[var(--text-muted)]">미디어 등록 · 업로드</p>
 
             <button
               type="button"
@@ -302,7 +306,9 @@ onBeforeUnmount(() => {
               class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-[var(--bg-input)]"
               @click="handleAction(() => emit('trigger-upload'))"
             >
-              <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500">
+              <span
+                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500"
+              >
                 <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
               </span>
               <span class="min-w-0">
@@ -317,7 +323,9 @@ onBeforeUnmount(() => {
               class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-[var(--bg-input)]"
               @click="handleAction(() => emit('open-source-picker', 'areas'))"
             >
-              <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-500">
+              <span
+                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-500"
+              >
                 <i class="fa-solid fa-folder-tree text-xs"></i>
               </span>
               <span class="min-w-0">
@@ -332,12 +340,18 @@ onBeforeUnmount(() => {
               class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-[var(--bg-input)]"
               @click="handleAction(() => emit('open-source-picker', 'folders'))"
             >
-              <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500">
+              <span
+                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-500"
+              >
                 <i class="fa-solid fa-folder-plus text-xs"></i>
               </span>
               <span class="min-w-0">
-                <span class="block text-xs font-extrabold text-[var(--text-main)]">{{ vaultOnly ? "비밀 폴더·파일 지정" : "저장소 폴더·파일 지정" }}</span>
-                <span class="block text-[11px] text-[var(--text-muted)]">{{ vaultOnly ? "비밀 공간의 특정 폴더나 영상만 골라 표시" : "드라이브의 특정 폴더나 영상만 골라 표시" }}</span>
+                <span class="block text-xs font-extrabold text-[var(--text-main)]">{{
+                  vaultOnly ? "비밀 폴더·파일 지정" : "저장소 폴더·파일 지정"
+                }}</span>
+                <span class="block text-[11px] text-[var(--text-muted)]">{{
+                  vaultOnly ? "비밀 공간의 특정 폴더나 영상만 골라 표시" : "드라이브의 특정 폴더나 영상만 골라 표시"
+                }}</span>
               </span>
             </button>
 
@@ -349,7 +363,9 @@ onBeforeUnmount(() => {
               class="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-[var(--bg-input)]"
               @click="handleAction(() => emit('create-collection'))"
             >
-              <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-purple-500">
+              <span
+                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-purple-500/15 text-purple-500"
+              >
                 <i class="fa-solid fa-layer-group text-xs"></i>
               </span>
               <span class="min-w-0">
@@ -375,7 +391,9 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- Second Row: Section Navigation Tabs + Minimal Browsing Controls -->
-    <div class="mt-4 flex flex-col gap-3 border-t border-[var(--border-color)] pt-3.5 xl:flex-row xl:items-center xl:justify-between">
+    <div
+      class="mt-4 flex flex-col gap-3 border-t border-[var(--border-color)] pt-3.5 xl:flex-row xl:items-center xl:justify-between"
+    >
       <!-- Navigation Tabs -->
       <div class="flex flex-wrap items-center gap-1.5">
         <button
@@ -383,9 +401,11 @@ onBeforeUnmount(() => {
           :key="tab.key"
           type="button"
           class="inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-extrabold transition"
-          :class="activeSection === tab.key && !selectedCollectionId
-            ? 'bg-blue-600 text-white shadow-sm'
-            : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+          :class="
+            activeSection === tab.key && !selectedCollectionId
+              ? 'bg-blue-600 text-white shadow-sm'
+              : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+          "
           @click="emit('set-section', tab.key)"
         >
           <i :class="tab.icon"></i>
@@ -396,7 +416,9 @@ onBeforeUnmount(() => {
       <!-- Browsing Essentials: Search + Filter/Display Popover + View Toggle -->
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative min-w-0 w-full flex-1 sm:w-60 sm:flex-none">
-          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]"></i>
+          <i
+            class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[var(--text-muted)]"
+          ></i>
           <input
             :value="searchQuery"
             type="text"
@@ -421,9 +443,11 @@ onBeforeUnmount(() => {
             type="button"
             data-testid="media-filter-trigger"
             class="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition"
-            :class="activeFilterCount > 0 || isFilterPopoverOpen
-              ? 'border-blue-500/40 bg-blue-500/15 text-blue-500'
-              : 'border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+            :class="
+              activeFilterCount > 0 || isFilterPopoverOpen
+                ? 'border-blue-500/40 bg-blue-500/15 text-blue-500'
+                : 'border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+            "
             :aria-expanded="isFilterPopoverOpen"
             @click="toggleFilterPopover"
           >
@@ -450,9 +474,11 @@ onBeforeUnmount(() => {
                   :key="opt.value"
                   type="button"
                   class="rounded-lg py-1.5 text-[11px] font-bold transition"
-                  :class="scopeFilter === opt.value
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+                  :class="
+                    scopeFilter === opt.value
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  "
                   @click="emit('update:scopeFilter', opt.value)"
                 >
                   {{ opt.label }}
@@ -468,9 +494,11 @@ onBeforeUnmount(() => {
                   :key="opt.value"
                   type="button"
                   class="rounded-lg py-1.5 text-[11px] font-bold transition"
-                  :class="statusFilter === opt.value
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+                  :class="
+                    statusFilter === opt.value
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  "
                   @click="emit('update:statusFilter', opt.value)"
                 >
                   {{ opt.label }}
@@ -517,24 +545,31 @@ onBeforeUnmount(() => {
                   :key="opt.value"
                   type="button"
                   class="rounded-lg py-1 text-[11px] font-bold transition"
-                  :class="gridDensity === opt.value
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+                  :class="
+                    gridDensity === opt.value
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  "
                   @click="emit('set-grid-density', opt.value)"
                 >
                   {{ opt.label }}
                 </button>
               </div>
 
-              <div v-if="showThumbnails && viewMode === 'card'" class="grid grid-cols-4 gap-1 rounded-xl bg-[var(--bg-input)] p-1">
+              <div
+                v-if="showThumbnails && viewMode === 'card'"
+                class="grid grid-cols-4 gap-1 rounded-xl bg-[var(--bg-input)] p-1"
+              >
                 <button
                   v-for="opt in ASPECT_OPTIONS"
                   :key="opt.value"
                   type="button"
                   class="rounded-lg py-1 text-[11px] font-bold transition"
-                  :class="thumbAspect === opt.value
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'"
+                  :class="
+                    thumbAspect === opt.value
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-main)]'
+                  "
                   @click="emit('set-thumb-aspect', opt.value)"
                 >
                   {{ opt.label }}
@@ -577,7 +612,9 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="rounded-lg px-2.5 py-1.5 text-xs font-bold transition"
-            :class="viewMode === 'card' ? 'bg-blue-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'"
+            :class="
+              viewMode === 'card' ? 'bg-blue-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+            "
             title="카드 보기"
             @click="emit('set-view-mode', 'card')"
           >
@@ -586,7 +623,9 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="rounded-lg px-2.5 py-1.5 text-xs font-bold transition"
-            :class="viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'"
+            :class="
+              viewMode === 'list' ? 'bg-blue-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+            "
             title="리스트 보기"
             @click="emit('set-view-mode', 'list')"
           >

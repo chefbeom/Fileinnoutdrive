@@ -58,9 +58,7 @@ const frameRefreshKey = ref(Date.now());
 const isExpandedView = ref(true);
 const isSidebarCollapsed = ref(false);
 
-const selectedGame = computed(() => (
-  gameCatalog.find((game) => game.id === selectedGameId.value) || gameCatalog[0]
-));
+const selectedGame = computed(() => gameCatalog.find((game) => game.id === selectedGameId.value) || gameCatalog[0]);
 
 const selectedGameFrameSrc = computed(() => {
   if (selectedGame.value.type !== "iframe") {
@@ -78,7 +76,7 @@ watch(
     frameRefreshKey.value = Date.now();
     isExpandedView.value = true;
     isSidebarCollapsed.value = false;
-  },
+  }
 );
 
 const selectGame = (gameId) => {
@@ -320,7 +318,10 @@ const handleBackdropClick = (event) => {
   border-radius: 18px;
   background: rgba(8, 19, 33, 0.84);
   color: #eef7ff;
-  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .games-sidebar__item:hover,

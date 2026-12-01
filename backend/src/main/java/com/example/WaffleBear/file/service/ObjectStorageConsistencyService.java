@@ -75,7 +75,7 @@ public class ObjectStorageConsistencyService {
     ListedObjectKeys listCloudObjectKeys(int maxScan) {
         int scanLimit = maxScan > 0 ? maxScan : DEFAULT_MAX_SCAN;
         List<String> objectKeys = new ArrayList<>();
-        String bucketName = minioProperties.getBucket_cloud();
+        String bucketName = minioProperties.getBucketCloud();
         if (!StringUtils.hasText(bucketName)) {
             return new ListedObjectKeys(List.of(), false);
         }

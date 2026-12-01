@@ -1,9 +1,6 @@
 <script setup>
 import { computed } from "vue";
-import {
-  DOWNLOAD_LIMIT_PRESET_OPTIONS,
-  DURATION_PRESET_OPTIONS,
-} from "@/components/useDownloadShareLinkDialog.js";
+import { DOWNLOAD_LIMIT_PRESET_OPTIONS, DURATION_PRESET_OPTIONS } from "@/components/useDownloadShareLinkDialog.js";
 
 const props = defineProps({
   open: {
@@ -97,19 +94,17 @@ const emit = defineEmits([
   "update:password",
 ]);
 
-const fileDisplayName = computed(
-  () => props.targetFile?.name || props.targetFile?.fileOriginName || "선택한 파일",
-);
+const fileDisplayName = computed(() => props.targetFile?.name || props.targetFile?.fileOriginName || "선택한 파일");
 
 const policyPreviewText = computed(() => {
   const durationLabel =
     props.durationMode === "custom_datetime"
-      ? (props.customExpiresAt ? `${props.customExpiresAt.replace("T", " ")}까지 유효` : "지정 만료 시각까지 유효")
+      ? props.customExpiresAt
+        ? `${props.customExpiresAt.replace("T", " ")}까지 유효`
+        : "지정 만료 시각까지 유효"
       : `발급 시점부터 ${props.resolvedDurationMinutes || 0}분간 유효`;
   const countLabel =
-    props.resolvedMaxDownloads === null
-      ? "다운로드 횟수 무제한"
-      : `최대 ${props.resolvedMaxDownloads}회 다운로드 가능`;
+    props.resolvedMaxDownloads === null ? "다운로드 횟수 무제한" : `최대 ${props.resolvedMaxDownloads}회 다운로드 가능`;
   const passwordLabel = String(props.password || "").trim() ? "비밀번호 보호 적용" : "비밀번호 없음";
   return `${durationLabel} · ${countLabel} · ${passwordLabel}`;
 });
@@ -154,12 +149,16 @@ const resolveStatusBadge = (status) =>
       class="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
       @click.self="emit('close')"
     >
-      <div class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-main)] shadow-2xl">
+      <div
+        class="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-main)] shadow-2xl"
+      >
         <!-- Header -->
         <div class="flex items-start justify-between gap-3 border-b border-[var(--border-color)] px-6 py-4">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-500">
+              <span
+                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-500"
+              >
                 <i class="fa-solid fa-link"></i>
               </span>
               <h2 class="truncate text-lg font-extrabold tracking-tight">다운로드 링크 공유 (Presigned URL)</h2>
@@ -281,7 +280,9 @@ const resolveStatusBadge = (status) =>
           </section>
 
           <!-- Summary + Issue Button -->
-          <div class="flex flex-col gap-3 rounded-2xl border border-sky-500/25 bg-sky-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            class="flex flex-col gap-3 rounded-2xl border border-sky-500/25 bg-sky-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
             <div class="space-y-0.5">
               <p class="text-[11px] font-extrabold text-sky-600 dark:text-sky-300">발급 정책 미리보기</p>
               <p class="text-xs font-bold text-[var(--text-main)]">{{ policyPreviewText }}</p>
@@ -306,17 +307,20 @@ const resolveStatusBadge = (status) =>
           </div>
 
           <!-- Newly Issued Result -->
-          <section
-            v-if="issuedLink"
-            class="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4"
-          >
+          <section v-if="issuedLink" class="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-xs font-extrabold text-emerald-600 dark:text-emerald-300">
                 <i class="fa-solid fa-circle-check"></i>
                 <span>새 다운로드 링크가 발급되었습니다</span>
               </div>
-              <span class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-200">
-                {{ issuedLink.maxDownloads == null ? "무제한" : `남은 ${issuedLink.remainingDownloads} / ${issuedLink.maxDownloads}회` }}
+              <span
+                class="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-200"
+              >
+                {{
+                  issuedLink.maxDownloads == null
+                    ? "무제한"
+                    : `남은 ${issuedLink.remainingDownloads} / ${issuedLink.maxDownloads}회`
+                }}
                 · {{ formatDateTime(issuedLink.expiresAt) }} 만료
               </span>
             </div>
@@ -334,7 +338,11 @@ const resolveStatusBadge = (status) =>
                   class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-emerald-500"
                   @click="emit('copy', issuedLink.token, 'page', 'issued')"
                 >
-                  <i :class="copiedKey === `issued:page:${issuedLink.token}` ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                  <i
+                    :class="
+                      copiedKey === `issued:page:${issuedLink.token}` ? 'fa-solid fa-check' : 'fa-regular fa-copy'
+                    "
+                  ></i>
                   <span>{{ copiedKey === `issued:page:${issuedLink.token}` ? "복사됨" : "공유 링크 복사" }}</span>
                 </button>
               </div>
@@ -347,7 +355,9 @@ const resolveStatusBadge = (status) =>
                     class="font-bold text-sky-500 hover:underline"
                     @click="emit('copy', issuedLink.token, 'direct', 'issued')"
                   >
-                    {{ copiedKey === `issued:direct:${issuedLink.token}` ? "직접 URL 복사됨 ✓" : "직접 다운로드 URL 복사" }}
+                    {{
+                      copiedKey === `issued:direct:${issuedLink.token}` ? "직접 URL 복사됨 ✓" : "직접 다운로드 URL 복사"
+                    }}
                   </button>
                   <a
                     :href="getSharePageUrl(issuedLink.token)"
@@ -368,7 +378,9 @@ const resolveStatusBadge = (status) =>
               <h3 class="text-xs font-extrabold uppercase tracking-wide text-[var(--text-muted)]">
                 이 파일에 발급된 링크 ({{ existingLinks.length }})
               </h3>
-              <span v-if="isLoadingLinks" class="text-[11px] font-semibold text-[var(--text-muted)]">불러오는 중...</span>
+              <span v-if="isLoadingLinks" class="text-[11px] font-semibold text-[var(--text-muted)]"
+                >불러오는 중...</span
+              >
             </div>
 
             <div
@@ -408,7 +420,9 @@ const resolveStatusBadge = (status) =>
                   </div>
                   <p class="truncate text-[11px] text-[var(--text-muted)]">
                     만료: {{ formatDateTime(link.expiresAt) }}
-                    <span v-if="link.lastDownloadedAt"> · 최근 다운로드: {{ formatDateTime(link.lastDownloadedAt) }}</span>
+                    <span v-if="link.lastDownloadedAt">
+                      · 최근 다운로드: {{ formatDateTime(link.lastDownloadedAt) }}</span
+                    >
                   </p>
                 </div>
 
