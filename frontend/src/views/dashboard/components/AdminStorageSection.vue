@@ -411,7 +411,7 @@ const saveCapacity = () => {
           <div>
             <h3 class="admin-panel__title">현재 저장 데이터 분포</h3>
             <p class="admin-panel__description">
-              드라이브, 워크스페이스 첨부, 채팅 첨부 기준으로 현재 보관 중인 데이터입니다.
+              드라이브, 채팅 첨부 기준으로 현재 보관 중인 데이터입니다.
             </p>
           </div>
         </div>

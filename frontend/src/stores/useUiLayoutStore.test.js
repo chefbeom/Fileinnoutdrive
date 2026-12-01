@@ -52,16 +52,16 @@ describe("useUiLayoutStore", () => {
     expect(store.headerNavItems.map((i) => i.id)).toEqual(["photos", "media"]);
   });
 
-  it("supports hiding personal and shared pages and syncs sidebar recent section", () => {
+  it("supports hiding sidebar utilities and syncs sidebar recent section", () => {
     const store = useUiLayoutStore();
     const sidebarPrefs = useSidebarPrefsStore();
 
-    store.setLayoutOption("showPersonalPages", false);
-    store.setLayoutOption("showSharedPages", false);
+    store.setLayoutOption("showSidebarUtilitiesSection", false);
+    store.setLayoutOption("showStorageWidget", false);
     store.setLayoutOption("showSidebarRecentSection", false);
 
-    expect(store.layout.showPersonalPages).toBe(false);
-    expect(store.layout.showSharedPages).toBe(false);
+    expect(store.layout.showSidebarUtilitiesSection).toBe(false);
+    expect(store.layout.showStorageWidget).toBe(false);
     expect(sidebarPrefs.showRecentUploaded.value).toBe(false);
     expect(sidebarPrefs.showRecentAccessed.value).toBe(false);
 
@@ -82,7 +82,7 @@ describe("useUiLayoutStore", () => {
     store.resetToDefaults();
     expect(store.layout.presetId).toBe("default");
     expect(store.headerNavItems).toHaveLength(0);
-    expect(store.layout.showPersonalPages).toBe(true);
+    expect(store.layout.showSidebarRecentSection).toBe(true);
   });
 
   it("hydrates remote preferences when server copy is newer than local cache and normalizes legacy stacked position", async () => {
@@ -90,7 +90,7 @@ describe("useUiLayoutStore", () => {
       updatedAt: "2026-11-12T05:00:00Z",
       layout: {
         headerNavPosition: "above-search-right",
-        showPersonalPages: false,
+        showSidebarRecentSection: false,
         navPlacements: { media: "both", photos: "header" },
       },
     });
@@ -99,7 +99,7 @@ describe("useUiLayoutStore", () => {
     await store.hydrateForCurrentUser({ forceRemote: true });
 
     expect(store.layout.headerNavPosition).toBe("after-search");
-    expect(store.layout.showPersonalPages).toBe(false);
+    expect(store.layout.showSidebarRecentSection).toBe(false);
     expect(store.headerNavItems.map((i) => i.id)).toEqual(["media", "photos"]);
     expect(store.sidebarPrimaryNavItems.map((i) => i.id)).toContain("media");
     expect(store.sidebarPrimaryNavItems.map((i) => i.id)).not.toContain("photos");
@@ -132,7 +132,7 @@ describe("useUiLayoutStore", () => {
       layout: {
         presetId: "media-header",
         navPlacements: { media: "header", photos: "header" },
-        showPersonalPages: false,
+        showStorageWidget: false,
       },
     });
 
@@ -141,7 +141,7 @@ describe("useUiLayoutStore", () => {
 
     expect(mockApi.fetchUiLayoutPreferences).toHaveBeenCalledTimes(1);
     expect(store.headerNavItems.map((i) => i.id)).toEqual(["media", "photos"]);
-    expect(store.layout.showPersonalPages).toBe(false);
+    expect(store.layout.showStorageWidget).toBe(false);
   });
 
   it("migrates existing local customizations to backend when server copy is empty", async () => {
@@ -173,7 +173,7 @@ describe("useUiLayoutStore", () => {
         presetId: "custom",
         clientUpdatedAt: "2026-11-12T12:00:00.000Z",
         _pendingServerSync: false,
-        showPersonalPages: true,
+        showStorageWidget: true,
         navPlacements: { media: "sidebar", photos: "sidebar" },
       })
     );
@@ -182,7 +182,7 @@ describe("useUiLayoutStore", () => {
       layout: {
         presetId: "media-header",
         clientUpdatedAt: "2026-11-12T02:00:00.000Z",
-        showPersonalPages: false,
+        showStorageWidget: false,
         navPlacements: { media: "header", photos: "header" },
       },
     });
@@ -190,7 +190,7 @@ describe("useUiLayoutStore", () => {
     const store = useUiLayoutStore();
     await store.hydrateForCurrentUser({ forceRemote: true });
 
-    expect(store.layout.showPersonalPages).toBe(false);
+    expect(store.layout.showStorageWidget).toBe(false);
     expect(store.headerNavItems.map((i) => i.id)).toEqual(["media", "photos"]);
   });
 
@@ -212,21 +212,21 @@ describe("useUiLayoutStore", () => {
     mockApi.fetchUiLayoutPreferences.mockResolvedValue({
       updatedAt: "2026-11-12T06:00:00Z",
       layout: {
-        showSharedPages: false,
+        showSidebarUtilitiesSection: false,
         navPlacements: { media: "header" },
       },
     });
 
     await store.hydrateForCurrentUser();
     expect(mockApi.fetchUiLayoutPreferences).toHaveBeenCalledTimes(2);
-    expect(store.layout.showSharedPages).toBe(false);
+    expect(store.layout.showSidebarUtilitiesSection).toBe(false);
     expect(store.headerNavItems.map((i) => i.id)).toEqual(["media"]);
   });
 
   it("throws from flushServerSave when throwOnError is true and backend fails", async () => {
     mockApi.updateUiLayoutPreferences.mockRejectedValueOnce(new Error("network down"));
     const store = useUiLayoutStore();
-    store.setLayoutOption("showPersonalPages", false);
+    store.setLayoutOption("showStorageWidget", false);
 
     await expect(store.flushServerSave({ throwOnError: true })).rejects.toThrow();
     expect(store.syncPending).toBe(true);

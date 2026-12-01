@@ -2,7 +2,6 @@ package com.example.WaffleBear.file.service;
 
 import com.example.WaffleBear.file.FileUpDownloadRepository;
 import com.example.WaffleBear.file.version.FileVersionRepository;
-import com.example.WaffleBear.workspace.asset.WorkspaceAssetRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,14 +21,12 @@ class ObjectStorageConsistencyServiceTest {
 
     private FileUpDownloadRepository fileUpDownloadRepository;
     private FileVersionRepository fileVersionRepository;
-    private WorkspaceAssetRepository workspaceAssetRepository;
     private FileObjectDeletionService fileObjectDeletionService;
 
     @BeforeEach
     void setUp() {
         fileUpDownloadRepository = mock(FileUpDownloadRepository.class);
         fileVersionRepository = mock(FileVersionRepository.class);
-        workspaceAssetRepository = mock(WorkspaceAssetRepository.class);
         fileObjectDeletionService = mock(FileObjectDeletionService.class);
     }
 
@@ -37,28 +34,26 @@ class ObjectStorageConsistencyServiceTest {
     void loadReferencedCloudObjectKeysMergesAndNormalizesDatabaseKeys() {
         when(fileUpDownloadRepository.findStoredObjectKeys()).thenReturn(Arrays.asList(" 1/report.txt ", "", null));
         when(fileVersionRepository.findStoredObjectKeys()).thenReturn(List.of("1/report-v1.txt", "1/report.txt"));
-        when(workspaceAssetRepository.findAllObjectKeys()).thenReturn(List.of("file/workspace/a.png", " "));
         ObjectStorageConsistencyService service = serviceWithCloudObjects(List.of(), false);
 
         Set<String> referencedKeys = service.loadReferencedCloudObjectKeys();
 
-        assertThat(referencedKeys).containsExactly("1/report.txt", "1/report-v1.txt", "file/workspace/a.png");
+        assertThat(referencedKeys).containsExactly("1/report.txt", "1/report-v1.txt");
     }
 
     @Test
     void findCloudOrphanObjectsReportsOnlyObjectsNotReferencedByDatabase() {
         when(fileUpDownloadRepository.findStoredObjectKeys()).thenReturn(List.of("1/report.txt"));
         when(fileVersionRepository.findStoredObjectKeys()).thenReturn(List.of("1/report-v1.txt"));
-        when(workspaceAssetRepository.findAllObjectKeys()).thenReturn(List.of("file/workspace/a.png"));
         ObjectStorageConsistencyService service = serviceWithCloudObjects(
-                List.of("1/report.txt", "1/orphan.tmp", "file/workspace/a.png", "unused.bin"),
+                List.of("1/report.txt", "1/orphan.tmp", "1/report-v1.txt", "unused.bin"),
                 true
         );
 
         ObjectStorageConsistencyService.StorageObjectCleanupReport report = service.findCloudOrphanObjects(10);
 
         assertThat(report.scannedCount()).isEqualTo(4);
-        assertThat(report.referencedCount()).isEqualTo(3);
+        assertThat(report.referencedCount()).isEqualTo(2);
         assertThat(report.orphanObjectKeys()).containsExactly("1/orphan.tmp", "unused.bin");
         assertThat(report.orphanCount()).isEqualTo(2);
         assertThat(report.truncated()).isTrue();
@@ -71,7 +66,6 @@ class ObjectStorageConsistencyServiceTest {
     void cleanupCloudOrphanObjectsKeepsDryRunNonDestructive() {
         when(fileUpDownloadRepository.findStoredObjectKeys()).thenReturn(List.of("1/report.txt"));
         when(fileVersionRepository.findStoredObjectKeys()).thenReturn(List.of());
-        when(workspaceAssetRepository.findAllObjectKeys()).thenReturn(List.of());
         ObjectStorageConsistencyService service = serviceWithCloudObjects(List.of("1/report.txt", "1/orphan.tmp"), false);
 
         ObjectStorageConsistencyService.StorageObjectCleanupReport report = service.cleanupCloudOrphanObjects(10, true);
@@ -86,7 +80,6 @@ class ObjectStorageConsistencyServiceTest {
     void cleanupCloudOrphanObjectsDeletesOrphansOnlyWhenDryRunIsDisabled() {
         when(fileUpDownloadRepository.findStoredObjectKeys()).thenReturn(List.of("1/report.txt"));
         when(fileVersionRepository.findStoredObjectKeys()).thenReturn(List.of());
-        when(workspaceAssetRepository.findAllObjectKeys()).thenReturn(List.of());
         ObjectStorageConsistencyService service = serviceWithCloudObjects(List.of("1/report.txt", "1/orphan.tmp"), false);
 
         ObjectStorageConsistencyService.StorageObjectCleanupReport report = service.cleanupCloudOrphanObjects(10, false);
@@ -101,7 +94,6 @@ class ObjectStorageConsistencyServiceTest {
     void cleanupCloudOrphanObjectsPropagatesDeletionFailuresForRetry() {
         when(fileUpDownloadRepository.findStoredObjectKeys()).thenReturn(List.of("1/report.txt"));
         when(fileVersionRepository.findStoredObjectKeys()).thenReturn(List.of());
-        when(workspaceAssetRepository.findAllObjectKeys()).thenReturn(List.of());
         doThrow(new IllegalStateException("delete failed"))
                 .when(fileObjectDeletionService).deleteObjects(List.of("1/orphan.tmp"));
         ObjectStorageConsistencyService service = serviceWithCloudObjects(List.of("1/report.txt", "1/orphan.tmp"), false);
@@ -119,7 +111,6 @@ class ObjectStorageConsistencyServiceTest {
                 null,
                 fileUpDownloadRepository,
                 fileVersionRepository,
-                workspaceAssetRepository,
                 fileObjectDeletionService
         ) {
             @Override

@@ -5,8 +5,6 @@ import com.example.WaffleBear.user.model.AuthUserDetails;
 import com.example.WaffleBear.user.model.TokenDto;
 import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.repository.UserRepository;
-import com.example.WaffleBear.workspace.repository.UserPostRepository;
-import com.example.WaffleBear.workspace.service.PostService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,7 +14,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,13 +29,7 @@ class DemoAccountServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private UserPostRepository userPostRepository;
-
-    @Mock
     private FileUpDownloadMinioService fileUpDownloadMinioService;
-
-    @Mock
-    private PostService postService;
 
     @Mock
     private AuthService authService;
@@ -62,7 +53,6 @@ class DemoAccountServiceTest {
         TokenDto.AuthTokenResponse expected = new TokenDto.AuthTokenResponse("access", "refresh");
         when(userRepository.findByEmail(DEMO_EMAIL)).thenReturn(Optional.of(demoUser));
         when(userRepository.save(demoUser)).thenReturn(demoUser);
-        when(userPostRepository.findAllByUser_IdxOrderByWorkspaceUpdatedAtDesc(11L)).thenReturn(List.of());
         when(authService.issueTokens(11L, DEMO_EMAIL, DEMO_EMAIL, "FileInNOut 체험 계정", "ROLE_USER"))
                 .thenReturn(expected);
 
@@ -76,7 +66,6 @@ class DemoAccountServiceTest {
 
     @Test
     void demoLogoutResetsOwnedDataAndInvalidatesSessions() {
-        when(userPostRepository.findAllByUser_IdxOrderByWorkspaceUpdatedAtDesc(11L)).thenReturn(List.of());
         AuthUserDetails principal = AuthUserDetails.builder()
                 .idx(11L)
                 .email(DEMO_EMAIL)

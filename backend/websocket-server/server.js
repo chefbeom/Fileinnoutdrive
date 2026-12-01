@@ -1,33 +1,8 @@
 import http from 'node:http'
 import https from 'node:https'
-import { randomUUID } from 'node:crypto'
-import Redis from 'ioredis'
-import * as Y from '@y/y'
-import * as awarenessProtocol from '@y/protocols/awareness'
-import {
-  getYDoc,
-  setContentInitializor,
-  setPersistence,
-  setupWSConnection,
-} from '@y/websocket-server/utils'
-import { WebSocketServer } from 'ws'
 
 const HOST = process.env.HOST || '0.0.0.0'
 const PORT = Number.parseInt(process.env.PORT || '1234', 10)
-const REDIS_HOST = process.env.REDIS_HOST || 'redis'
-const REDIS_PORT = Number.parseInt(process.env.REDIS_PORT || '6379', 10)
-const REDIS_NAME = String(process.env.REDIS_NAME || '').trim()
-const REDIS_SENTINEL_MASTER = String(process.env.REDIS_SENTINEL_MASTER || '').trim()
-const REDIS_SENTINEL_NODES = String(process.env.REDIS_SENTINEL_NODES || '').trim()
-const REDIS_USERNAME = String(process.env.REDIS_USERNAME || '').trim()
-const REDIS_PASSWORD = String(process.env.REDIS_PASSWORD || '').trim()
-const REDIS_PREFIX = process.env.YJS_REDIS_PREFIX || 'wafflebear:yjs'
-let redisPubSubEnabled = String(process.env.YJS_REDIS_PUBSUB_ENABLED || 'true').trim().toLowerCase() !== 'false'
-const SNAPSHOT_SAVE_DELAY_MS = Number.parseInt(
-  process.env.YJS_SNAPSHOT_SAVE_DELAY_MS || '150',
-  10,
-)
-const NODE_ID = process.env.POD_NAME || process.env.HOSTNAME || randomUUID()
 const BACKEND_PROTOCOL = String(process.env.BACKEND_PROTOCOL || 'http')
   .trim()
   .toLowerCase()
@@ -68,145 +43,6 @@ const BACKEND_HOST = resolveBackendHost()
 const BACKEND_PORT = resolveBackendPort()
 const BACKEND_UPSTREAM = `${BACKEND_HOST}:${BACKEND_PORT}`
 const BACKEND_CLIENT = BACKEND_PROTOCOL === 'https:' ? https : http
-const YJS_AUTH_REQUIRED = String(process.env.YJS_AUTH_REQUIRED || 'true').trim().toLowerCase() !== 'false'
-const YJS_AUTH_TIMEOUT_MS = Number.parseInt(process.env.YJS_AUTH_TIMEOUT_MS || '3000', 10)
-
-const REDIS_ORIGIN = Symbol('redis-origin')
-const SNAPSHOT_ORIGIN = Symbol('snapshot-origin')
-const REDIS_RETRY_DELAY_MS = Number.parseInt(process.env.REDIS_RETRY_DELAY_MS || '1000', 10)
-let redisChannelsSubscribed = false
-
-const delay = (ms) => new Promise((resolve) => {
-  setTimeout(resolve, ms)
-})
-
-const parseSentinelNodes = (rawValue) =>
-  String(rawValue || '')
-    .split(/[, \n\t]+/)
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const [host, rawPort] = entry.split(':')
-      return {
-        host: host.trim(),
-        port: Number.parseInt(rawPort || '26379', 10) || 26379,
-      }
-    })
-
-const buildRedisOptions = () => {
-  const sentinels = parseSentinelNodes(REDIS_SENTINEL_NODES)
-
-  if (sentinels.length > 0 && REDIS_SENTINEL_MASTER) {
-    const options = {
-      sentinels,
-      name: REDIS_SENTINEL_MASTER,
-      role: 'master',
-      enableReadyCheck: false,
-      maxRetriesPerRequest: null,
-      retryStrategy: (times) => Math.min(times * 500, 5000),
-      sentinelRetryStrategy: (times) => Math.min(times * 500, 5000),
-    }
-
-    if (REDIS_USERNAME) {
-      options.username = REDIS_USERNAME
-    }
-
-    if (REDIS_PASSWORD) {
-      options.password = REDIS_PASSWORD
-    }
-
-    return options
-  }
-
-  const options = {
-    host: REDIS_HOST,
-    port: REDIS_PORT,
-    enableReadyCheck: false,
-    maxRetriesPerRequest: null,
-    retryStrategy: (times) => Math.min(times * 500, 5000),
-  }
-
-  if (REDIS_USERNAME) {
-    options.username = REDIS_USERNAME
-  }
-
-  if (REDIS_PASSWORD) {
-    options.password = REDIS_PASSWORD
-  }
-
-  return options
-}
-
-const createRedisClient = () => new Redis(buildRedisOptions())
-
-const redisPub = createRedisClient()
-const redisSub = createRedisClient()
-
-const attachRedisEventLogging = (client, label) => {
-  client.on('error', (error) => {
-    console.error(`[REDIS:${label}]`, error)
-  })
-
-  client.on('close', () => {
-    if (label === 'sub') {
-      redisChannelsSubscribed = false
-    }
-  })
-
-  client.on('end', () => {
-    if (label === 'sub') {
-      redisChannelsSubscribed = false
-    }
-  })
-
-  client.on('reconnecting', () => {
-    if (label === 'sub') {
-      redisChannelsSubscribed = false
-    }
-  })
-}
-
-attachRedisEventLogging(redisPub, 'pub')
-attachRedisEventLogging(redisSub, 'sub')
-
-const docStates = new Map()
-const REDIS_SENTINELS = parseSentinelNodes(REDIS_SENTINEL_NODES)
-
-const updateChannel = (docName) => `${REDIS_PREFIX}:update:${encodeURIComponent(docName)}`
-const awarenessChannel = (docName) => `${REDIS_PREFIX}:awareness:${encodeURIComponent(docName)}`
-const snapshotKey = (docName) => `${REDIS_PREFIX}:snapshot:${encodeURIComponent(docName)}`
-
-const isRedisReady = () =>
-  redisPub.status === 'ready' &&
-  (!redisPubSubEnabled || (redisSub.status === 'ready' && redisChannelsSubscribed))
-
-const redisDisplayName = () => {
-  if (REDIS_NAME) {
-    return REDIS_NAME
-  }
-
-  if (REDIS_SENTINEL_MASTER) {
-    return REDIS_SENTINEL_MASTER
-  }
-
-  return REDIS_HOST
-}
-
-const redisEndpointLabel = () => {
-  if (REDIS_SENTINELS.length > 0 && REDIS_SENTINEL_MASTER) {
-    return REDIS_SENTINELS.map(({ host, port }) => `${host}:${port}`).join(', ')
-  }
-
-  return `${REDIS_HOST}:${REDIS_PORT}`
-}
-
-const normalizeDocName = (rawValue) => {
-  const decoded = decodeURIComponent(String(rawValue || '').trim())
-  const normalized = decoded
-    .replace(/^\/+|\/+$/g, '')
-    .replace(/^wss(?:\/|$)/, '')
-  return normalized || 'default'
-}
 
 const isRealtimeProxyPath = (pathname) =>
   pathname.startsWith('/api/sse') || pathname.startsWith('/api/ws-stomp')
@@ -214,114 +50,6 @@ const isRealtimeProxyPath = (pathname) =>
 // Backend app is mounted under the /api context path, so keep the original path intact
 // when proxying realtime HTTP and websocket upgrade traffic.
 const rewriteProxyPath = (pathname, search = '') => `${pathname}${search}`
-const parseWorkspaceIdFromDocName = (docName) => {
-  const match = /^notion-room-(\d+)$/.exec(String(docName || '').trim())
-  if (!match) {
-    return null
-  }
-
-  const workspaceIdx = Number.parseInt(match[1], 10)
-  return Number.isFinite(workspaceIdx) && workspaceIdx > 0 ? workspaceIdx : null
-}
-
-const extractYjsAccessToken = (requestUrl, req) => {
-  const rawToken =
-    requestUrl.searchParams.get('accessToken') ||
-    requestUrl.searchParams.get('token') ||
-    req.headers.authorization ||
-    ''
-  const token = String(rawToken || '').trim()
-  return token.toLowerCase().startsWith('bearer ') ? token.slice('bearer '.length).trim() : token
-}
-
-const sanitizeYjsRequestUrl = (req, docName) => {
-  req.url = `/${encodeURIComponent(docName)}`
-}
-
-const verifyYjsWorkspaceAccess = (workspaceIdx, accessToken) => new Promise((resolve) => {
-  const query = new URLSearchParams({
-    workspaceIdx: String(workspaceIdx),
-    write: 'false',
-  })
-
-  const authReq = BACKEND_CLIENT.request(
-    {
-      hostname: BACKEND_HOST,
-      port: BACKEND_PORT,
-      method: 'GET',
-      path: `/api/workspace/realtime/authorize?${query.toString()}`,
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-    },
-    (authRes) => {
-      const allowed = authRes.statusCode >= 200 && authRes.statusCode < 300
-      const chunks = []
-      authRes.on('data', (chunk) => chunks.push(chunk))
-      authRes.on('end', () => {
-        if (!allowed) {
-          resolve({ allowed: false, writable: false })
-          return
-        }
-        try {
-          const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'))
-          resolve({
-            allowed: true,
-            writable: Boolean(parsed?.writable),
-          })
-        } catch {
-          resolve({ allowed: true, writable: false })
-        }
-      })
-    },
-  )
-
-  authReq.setTimeout(YJS_AUTH_TIMEOUT_MS, () => {
-    authReq.destroy(new Error('authorization timeout'))
-  })
-
-  authReq.on('error', (error) => {
-    console.warn('[YJS] authorization request failed', error.message)
-    resolve({ allowed: false, writable: false })
-  })
-
-  authReq.end()
-})
-
-const isMutatingYjsSyncFrame = (rawMessage) => {
-  const bytes = rawMessage instanceof Uint8Array
-    ? rawMessage
-    : ArrayBuffer.isView(rawMessage)
-      ? new Uint8Array(rawMessage.buffer, rawMessage.byteOffset, rawMessage.byteLength)
-      : Buffer.isBuffer(rawMessage)
-        ? rawMessage
-        : null
-
-  if (!bytes || bytes.length < 2) {
-    return false
-  }
-
-  // Yjs websocket framing:
-  // byte[0] = messageType (0 = sync, 1 = awareness)
-  // byte[1] = syncMessageType (0 = SyncStep1 read request, 1 = SyncStep2 state write, 2 = Update write)
-  return bytes[0] === 0 && (bytes[1] === 1 || bytes[1] === 2)
-}
-
-const enforceReadOnlyYjsSocket = (ws) => {
-  const originalOn = ws.on.bind(ws)
-  ws.on = (event, listener) => {
-    if (event === 'message' && typeof listener === 'function') {
-      return originalOn(event, (data, isBinary) => {
-        if (isMutatingYjsSyncFrame(data)) {
-          return
-        }
-        listener(data, isBinary)
-      })
-    }
-    return originalOn(event, listener)
-  }
-}
 
 const HOP_BY_HOP_HEADERS = new Set([
   'connection',
@@ -469,301 +197,6 @@ const proxyUpgradeRequest = (req, socket, head, upstreamPath) => {
   proxyReq.end()
 }
 
-const ensureState = (docName, doc) => {
-  let state = docStates.get(docName)
-  if (!state) {
-    state = {
-      docName,
-      doc,
-      ready: false,
-      readyPromise: null,
-      snapshotTimer: null,
-      pendingMessages: [],
-      docUpdateHandler: null,
-      awarenessUpdateHandler: null,
-      listenersAttached: false,
-    }
-    docStates.set(docName, state)
-  } else {
-    state.doc = doc
-  }
-  return state
-}
-
-const serializeEnvelope = (docName, kind, data) => ({
-  sourceNode: NODE_ID,
-  docName,
-  kind,
-  data: Buffer.from(data).toString('base64'),
-})
-
-const publishEnvelope = async (docName, kind, data) => {
-  if (!redisPubSubEnabled) {
-    return
-  }
-  await redisPub.publish(
-    kind === 'awareness' ? awarenessChannel(docName) : updateChannel(docName),
-    JSON.stringify(serializeEnvelope(docName, kind, data)),
-  )
-}
-
-const persistSnapshot = async (state) => {
-  if (!state?.doc || !state.doc.name) {
-    return
-  }
-
-  const encoded = Y.encodeStateAsUpdate(state.doc)
-  await redisPub.set(snapshotKey(state.doc.name), Buffer.from(encoded))
-}
-
-const scheduleSnapshotSave = (state) => {
-  if (!state?.doc || !state.doc.name) {
-    return
-  }
-
-  if (state.snapshotTimer) {
-    clearTimeout(state.snapshotTimer)
-  }
-
-  state.snapshotTimer = setTimeout(async () => {
-    state.snapshotTimer = null
-    try {
-      await persistSnapshot(state)
-    } catch (error) {
-      console.error('[YJS] snapshot save failed', error)
-    }
-  }, SNAPSHOT_SAVE_DELAY_MS)
-}
-
-const attachListeners = (state) => {
-  if (!state?.doc || state.listenersAttached) {
-    return
-  }
-
-  state.docUpdateHandler = (update, origin) => {
-    if (origin !== SNAPSHOT_ORIGIN) {
-      scheduleSnapshotSave(state)
-    }
-
-    if (origin === SNAPSHOT_ORIGIN || origin === REDIS_ORIGIN) {
-      return
-    }
-
-    void publishEnvelope(state.docName, 'update', update).catch((error) => {
-      console.error('[YJS] failed to publish update', error)
-    })
-  }
-
-  state.awarenessUpdateHandler = ({ added, updated, removed }, origin) => {
-    if (origin === SNAPSHOT_ORIGIN || origin === REDIS_ORIGIN) {
-      return
-    }
-
-    const changedClients = added.concat(updated, removed)
-    if (changedClients.length === 0) {
-      return
-    }
-
-    const encoded = awarenessProtocol.encodeAwarenessUpdate(state.doc.awareness, changedClients)
-    void publishEnvelope(state.docName, 'awareness', encoded).catch((error) => {
-      console.error('[YJS] failed to publish awareness', error)
-    })
-  }
-
-  state.doc.on('update', state.docUpdateHandler)
-  state.doc.awareness.on('update', state.awarenessUpdateHandler)
-  state.listenersAttached = true
-}
-
-const applyRedisMessage = (state, envelope) => {
-  if (!state?.doc || !envelope) {
-    return
-  }
-
-  if (envelope.sourceNode === NODE_ID) {
-    return
-  }
-
-  const payload = new Uint8Array(Buffer.from(envelope.data || '', 'base64'))
-
-  if (envelope.kind === 'awareness') {
-    awarenessProtocol.applyAwarenessUpdate(state.doc.awareness, payload, REDIS_ORIGIN)
-    return
-  }
-
-  Y.applyUpdate(state.doc, payload, REDIS_ORIGIN)
-}
-
-const flushPendingMessages = (state) => {
-  if (!state?.pendingMessages?.length) {
-    return
-  }
-
-  const pending = state.pendingMessages.splice(0, state.pendingMessages.length)
-  for (const envelope of pending) {
-    applyRedisMessage(state, envelope)
-  }
-}
-
-setContentInitializor(async (doc) => {
-  const state = ensureState(doc.name, doc)
-  if (state.readyPromise) {
-    return state.readyPromise
-  }
-
-  state.readyPromise = (async () => {
-    try {
-      attachListeners(state)
-
-      const snapshot = await redisPub.getBuffer(snapshotKey(doc.name))
-
-      if (snapshot && snapshot.length > 0) {
-        Y.applyUpdate(doc, new Uint8Array(snapshot), SNAPSHOT_ORIGIN)
-      }
-
-      if (state.pendingMessages.length > 0) {
-        flushPendingMessages(state)
-      }
-
-      state.ready = true
-    } catch (error) {
-      console.error(`[YJS] initialization failed for ${doc.name}`, error)
-      throw error
-    }
-  })()
-
-  return state.readyPromise
-})
-
-setPersistence({
-  bindState: (docName, doc) => {
-    ensureState(docName, doc)
-  },
-  writeState: async (docName, doc) => {
-    const state = docStates.get(docName) || ensureState(docName, doc)
-
-    if (state.snapshotTimer) {
-      clearTimeout(state.snapshotTimer)
-      state.snapshotTimer = null
-    }
-
-    if (doc) {
-      state.doc = doc
-    }
-
-    try {
-      if (state.doc) {
-        await persistSnapshot(state)
-      }
-    } finally {
-      if (state.listenersAttached && state.docUpdateHandler) {
-        state.doc.off('update', state.docUpdateHandler)
-      }
-      if (state.listenersAttached && state.awarenessUpdateHandler && state.doc?.awareness) {
-        state.doc.awareness.off('update', state.awarenessUpdateHandler)
-      }
-      state.listenersAttached = false
-      state.docUpdateHandler = null
-      state.awarenessUpdateHandler = null
-      state.pendingMessages = []
-      state.ready = false
-      state.readyPromise = null
-      docStates.delete(docName)
-    }
-  },
-})
-
-redisSub.on('pmessageBuffer', (pattern, channel, message) => {
-  try {
-    const channelName = channel.toString('utf8')
-    const rawDocName = channelName.slice(channelName.lastIndexOf(':') + 1)
-    const docName = normalizeDocName(rawDocName)
-    const state = docStates.get(docName)
-    if (!state) {
-      return
-    }
-
-    const envelope = JSON.parse(message.toString('utf8'))
-    if (envelope.sourceNode === NODE_ID) {
-      return
-    }
-
-    if (!state.ready) {
-      state.pendingMessages.push(envelope)
-      return
-    }
-
-    applyRedisMessage(state, envelope)
-  } catch (error) {
-    console.error('[YJS] failed to handle redis message', error)
-  }
-})
-
-const subscribeToRedisChannels = async () => {
-  if (!redisPubSubEnabled) {
-    redisChannelsSubscribed = true
-    console.log('[REDIS:sub] Pub/Sub disabled; running in single-node snapshot mode')
-    return
-  }
-  while (true) {
-    try {
-      await redisSub.psubscribe(
-        `${REDIS_PREFIX}:update:*`,
-        `${REDIS_PREFIX}:awareness:*`,
-      )
-      redisChannelsSubscribed = true
-      console.log('[REDIS:sub] subscribed to YJS channels')
-      return
-    } catch (error) {
-      if (String(error?.message || '').toUpperCase().includes('NOPERM')) {
-        redisPubSubEnabled = false
-        redisChannelsSubscribed = true
-        console.warn('[REDIS:sub] Pub/Sub not permitted by Redis ACL; falling back to single-node snapshot mode')
-        return
-      }
-      console.error('[REDIS:sub] subscribe failed', error)
-      await delay(REDIS_RETRY_DELAY_MS)
-    }
-  }
-}
-
-const handleConnection = async (ws, req) => {
-  const requestUrl = new URL(req.url || '/', 'http://localhost')
-  const docName = normalizeDocName(requestUrl.pathname.slice(1))
-
-  if (YJS_AUTH_REQUIRED) {
-    const workspaceIdx = parseWorkspaceIdFromDocName(docName)
-    const accessToken = extractYjsAccessToken(requestUrl, req)
-    const authResult = workspaceIdx && accessToken
-      ? await verifyYjsWorkspaceAccess(workspaceIdx, accessToken)
-      : { allowed: false, writable: false }
-
-    if (!authResult.allowed) {
-      ws.close(1008, 'Unauthorized realtime workspace')
-      return
-    }
-
-    if (!authResult.writable) {
-      enforceReadOnlyYjsSocket(ws)
-    }
-  }
-
-  sanitizeYjsRequestUrl(req, docName)
-  const doc = getYDoc(docName, true)
-
-  try {
-    await doc.whenInitialized
-    setupWSConnection(ws, req, { docName, gc: true })
-  } catch (error) {
-    console.error(`[YJS] failed to initialize doc ${docName}`, error)
-    try {
-      ws.close()
-    } catch (closeError) {
-      console.error('[YJS] websocket close failed', closeError)
-    }
-  }
-}
-
 const server = http.createServer((req, res) => {
   const requestUrl = new URL(req.url || '/', 'http://localhost')
 
@@ -774,9 +207,8 @@ const server = http.createServer((req, res) => {
   }
 
   if (requestUrl.pathname === '/readyz' || requestUrl.pathname.endsWith('/readyz')) {
-    const statusCode = isRedisReady() ? 200 : 503
-    res.writeHead(statusCode, { 'Content-Type': 'text/plain' })
-    res.end(isRedisReady() ? 'ready' : 'redis not ready')
+    res.writeHead(200, { 'Content-Type': 'text/plain' })
+    res.end('ready')
     return
   }
 
@@ -785,7 +217,8 @@ const server = http.createServer((req, res) => {
     res.end(
       JSON.stringify({
         status: 'ok',
-        redisAvailable: isRedisReady(),
+        mode: 'realtime-proxy',
+        workspaceRealtimeRemoved: true,
       }),
     )
     return
@@ -800,12 +233,6 @@ const server = http.createServer((req, res) => {
   res.end('WaffleBear realtime gateway')
 })
 
-const wss = new WebSocketServer({ noServer: true })
-
-wss.on('connection', (ws, req) => {
-  void handleConnection(ws, req)
-})
-
 server.on('upgrade', (request, socket, head) => {
   const requestUrl = new URL(request.url || '/', 'http://localhost')
 
@@ -814,12 +241,11 @@ server.on('upgrade', (request, socket, head) => {
     return
   }
 
-  wss.handleUpgrade(request, socket, head, (ws) => {
-    wss.emit('connection', ws, request)
-  })
+  socket.write(
+    'HTTP/1.1 410 Gone\r\nConnection: close\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nWorkspace realtime collaboration has been removed',
+  )
+  socket.destroy()
 })
-
-void subscribeToRedisChannels()
 
 console.log(`[REALTIME] backend upstream ${BACKEND_UPSTREAM}`)
 server.listen(PORT, HOST, () => {

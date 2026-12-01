@@ -68,7 +68,7 @@ vi.mock("@/api/groupApi.js", () => ({
   rejectRelationshipInvite: vi.fn(),
 }));
 
-vi.mock("@/api/postApi.js", () => ({
+vi.mock("@/api/notificationApi.js", () => ({
   default: {
     getNotifications: vi.fn().mockResolvedValue({ data: { result: [] } }),
   },

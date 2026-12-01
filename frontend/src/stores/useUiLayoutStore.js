@@ -436,8 +436,6 @@ export const useUiLayoutStore = defineStore("uiLayout", () => {
       "headerSearchCompact",
       "showSidebarNavSection",
       "showSidebarRecentSection",
-      "showPersonalPages",
-      "showSharedPages",
       "showSidebarUtilitiesSection",
       "showSidebarUploadButton",
       "showMediaSubmenu",

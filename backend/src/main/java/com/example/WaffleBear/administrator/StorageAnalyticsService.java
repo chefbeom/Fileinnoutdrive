@@ -19,7 +19,6 @@ import com.example.WaffleBear.file.upload.UploadService;
 import com.example.WaffleBear.user.model.AuthUserDetails;
 import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.repository.UserRepository;
-import com.example.WaffleBear.workspace.asset.WorkspaceAssetRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.AccessDeniedException;
@@ -43,7 +42,6 @@ public class StorageAnalyticsService {
 
     private final UserRepository userRepository;
     private final FileUpDownloadRepository fileUpDownloadRepository;
-    private final WorkspaceAssetRepository workspaceAssetRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final StoragePlanService storagePlanService;
     private final StorageAnalyticsConfigRepository storageAnalyticsConfigRepository;
@@ -66,13 +64,11 @@ public class StorageAnalyticsService {
         Map<Long, StoragePlanService.StorageQuota> quotasByUser = storagePlanService.resolveQuotas(trackedUsers);
 
         Map<Long, Long> driveStoredBytesByUser = new HashMap<>();
-        Map<Long, Long> workspaceStoredBytesByUser = new HashMap<>();
         Map<Long, Long> chatStoredBytesByUser = new HashMap<>();
 
         long driveStoredBytes = accumulateDriveStorage(driveStoredBytesByUser);
-        long workspaceStoredBytes = accumulateWorkspaceStorage(workspaceStoredBytesByUser);
         long chatStoredBytes = accumulateChatStorage(chatStoredBytesByUser);
-        long providerUsedBytes = driveStoredBytes + workspaceStoredBytes + chatStoredBytes;
+        long providerUsedBytes = driveStoredBytes + chatStoredBytes;
 
         long allocatedUserQuotaBytes = quotasByUser.values().stream()
                 .mapToLong(StoragePlanService.StorageQuota::totalQuotaBytes)
@@ -81,7 +77,6 @@ public class StorageAnalyticsService {
                 .mapToLong(user -> resolveUserStoredBytes(
                         user.getIdx(),
                         driveStoredBytesByUser,
-                        workspaceStoredBytesByUser,
                         chatStoredBytesByUser
                 ))
                 .sum();
@@ -144,11 +139,6 @@ public class StorageAnalyticsService {
                                 .storedBytes(driveStoredBytes)
                                 .build(),
                         AdministratorDto.StorageBreakdownRes.builder()
-                                .source("WORKSPACE")
-                                .label("워크스페이스")
-                                .storedBytes(workspaceStoredBytes)
-                                .build(),
-                        AdministratorDto.StorageBreakdownRes.builder()
                                 .source("CHAT")
                                 .label("채팅")
                                 .storedBytes(chatStoredBytes)
@@ -159,7 +149,6 @@ public class StorageAnalyticsService {
                         trackedUsers,
                         quotasByUser,
                         driveStoredBytesByUser,
-                        workspaceStoredBytesByUser,
                         chatStoredBytesByUser,
                         transferAccumulator.byUser
                 ))
@@ -258,19 +247,6 @@ public class StorageAnalyticsService {
         return total;
     }
 
-    private long accumulateWorkspaceStorage(Map<Long, Long> storedBytesByUser) {
-        long total = 0L;
-        for (WorkspaceAssetRepository.UserStoredBytesProjection row : workspaceAssetRepository.aggregateStoredBytesByUploader()) {
-            Long userIdx = row.getUserIdx();
-            long storedBytes = Math.max(0L, row.getStoredBytes() == null ? 0L : row.getStoredBytes());
-            if (userIdx != null) {
-                storedBytesByUser.put(userIdx, storedBytes);
-            }
-            total += storedBytes;
-        }
-        return total;
-    }
-
     private long accumulateChatStorage(Map<Long, Long> storedBytesByUser) {
         long total = 0L;
         for (ChatMessageRepository.UserStoredBytesProjection row : chatMessageRepository.aggregateStoredBytesBySender()) {
@@ -288,7 +264,6 @@ public class StorageAnalyticsService {
             List<User> users,
             Map<Long, StoragePlanService.StorageQuota> quotasByUser,
             Map<Long, Long> driveStoredBytesByUser,
-            Map<Long, Long> workspaceStoredBytesByUser,
             Map<Long, Long> chatStoredBytesByUser,
             Map<Long, UserTransferAccumulator> transferByUser
     ) {
@@ -309,7 +284,6 @@ public class StorageAnalyticsService {
                             .currentStoredBytes(resolveUserStoredBytes(
                                     user.getIdx(),
                                     driveStoredBytesByUser,
-                                    workspaceStoredBytesByUser,
                                     chatStoredBytesByUser
                             ))
                             .totalIngressBytes(transfer.totalIngressBytes)
@@ -325,7 +299,6 @@ public class StorageAnalyticsService {
     private long resolveUserStoredBytes(
             Long userIdx,
             Map<Long, Long> driveStoredBytesByUser,
-            Map<Long, Long> workspaceStoredBytesByUser,
             Map<Long, Long> chatStoredBytesByUser
     ) {
         if (userIdx == null) {
@@ -333,7 +306,6 @@ public class StorageAnalyticsService {
         }
 
         return driveStoredBytesByUser.getOrDefault(userIdx, 0L)
-                + workspaceStoredBytesByUser.getOrDefault(userIdx, 0L)
                 + chatStoredBytesByUser.getOrDefault(userIdx, 0L);
     }
 

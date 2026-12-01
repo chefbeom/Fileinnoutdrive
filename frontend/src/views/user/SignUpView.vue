@@ -162,7 +162,7 @@ const getInputClass = (field) => {
           </h1>
         </router-link>
 
-        <p class="text-gray-500 mt-2 font-medium">나만의 워크스페이스를 시작하세요</p>
+        <p class="text-gray-500 mt-2 font-medium">나만의 클라우드 드라이브를 시작하세요</p>
       </div>
 
       <!-- Success State -->
@@ -205,7 +205,7 @@ const getInputClass = (field) => {
               {{ signupInputError.email.errorMessage }}
             </span>
           </label>
-          <input v-model="signupForm.email" @blur="validateEmail" type="email" placeholder="workspace@example.com"
+          <input v-model="signupForm.email" @blur="validateEmail" type="email" placeholder="name@example.com"
             :class="['w-full bg-gray-50 border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4', getInputClass('email')]">
         </div>
 

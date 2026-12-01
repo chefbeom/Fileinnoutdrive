@@ -9,9 +9,7 @@ import com.example.WaffleBear.user.model.AuthUserDetails;
 import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.model.UserDto;
 import com.example.WaffleBear.user.repository.UserRepository;
-import com.example.WaffleBear.workspace.repository.PostRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -30,9 +28,6 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final EmailVerifyRepository emailVerifyRepository;
     private final EmailVerifyService emailVerifyService;
-
-    @Autowired(required = false)
-    private PostRepository postRepository;
 
     @Value("${spring.mail.username:}")
     private String mailUsername;
@@ -70,8 +65,7 @@ public class UserService implements UserDetailsService {
     @Transactional
     public void verifyEmail(String token) {
         String normalizedToken = token == null ? "" : token.trim();
-        if (normalizedToken.isEmpty()
-                || (postRepository != null && postRepository.findByUUID(normalizedToken).isPresent())) {
+        if (normalizedToken.isEmpty()) {
             throw new RuntimeException("invalid verify token");
         }
 

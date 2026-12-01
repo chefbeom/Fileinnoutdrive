@@ -219,7 +219,7 @@ describe("Mobile responsiveness improvements", () => {
     expect(profileCss).toContain("88dvh");
 
     const sidebar = readFrontendFile("src/components/Sidebar.vue");
-    expect(sidebar).toContain("max-md:opacity-100");
+    expect(sidebar).toContain("max-md:opacity-75");
     expect(sidebar).toContain("pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))]");
 
     const chatVue = readFrontendFile("src/components/Chat.vue");

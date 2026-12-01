@@ -6,10 +6,6 @@ import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.model.UserAccountStatus;
 import com.example.WaffleBear.user.model.AuthUserDetails;
 import com.example.WaffleBear.user.repository.UserRepository;
-import com.example.WaffleBear.workspace.model.relation.AccessRole;
-import com.example.WaffleBear.workspace.model.relation.UserPost;
-import com.example.WaffleBear.workspace.repository.UserPostRepository;
-import com.example.WaffleBear.workspace.service.PostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -22,9 +18,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DemoAccountService {
     private final UserRepository userRepository;
-    private final UserPostRepository userPostRepository;
     private final FileUpDownloadMinioService fileUpDownloadMinioService;
-    private final PostService postService;
     private final AuthService authService;
     private final PasswordEncoder passwordEncoder;
 
@@ -93,16 +87,6 @@ public class DemoAccountService {
         }
 
         fileUpDownloadMinioService.resetOwnedData(userIdx);
-        for (UserPost relation : userPostRepository.findAllByUser_IdxOrderByWorkspaceUpdatedAtDesc(userIdx)) {
-            if (relation.getWorkspace() == null || relation.getWorkspace().getIdx() == null) {
-                continue;
-            }
-            if (AccessRole.ADMIN.equals(relation.getLevel())) {
-                postService.delete(relation.getWorkspace().getIdx(), userIdx);
-            } else {
-                postService.list_delete(relation.getWorkspace().getIdx(), userIdx);
-            }
-        }
     }
 
     private void requireEnabled() {

@@ -29,7 +29,7 @@ const authMethods = [
 ];
 
 const pageTitle = computed(() => {
-  if (currentStep.value === 'main') return '나만의 워크스페이스를 다시 찾으세요';
+  if (currentStep.value === 'main') return '내 계정을 다시 찾으세요';
   return mode.value === 'id' ? '아이디 찾기' : '비밀번호 변경';
 });
 

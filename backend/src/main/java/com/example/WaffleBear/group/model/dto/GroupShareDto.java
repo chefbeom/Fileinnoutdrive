@@ -19,15 +19,6 @@ public class GroupShareDto {
     ) {
     }
 
-    public record WorkspaceShareRequest(
-            Long workspaceId,
-            List<Long> userIds,
-            List<Long> groupIds,
-            List<String> emails,
-            String role
-    ) {
-    }
-
     public record ChatShareRequest(
             Long roomId,
             List<Long> userIds,

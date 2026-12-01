@@ -43,12 +43,6 @@ public enum BaseResponseStatus {
     WITHDRAW_CONFIRMATION_MISMATCH(false, 6005, "탈퇴 확인 문구가 일치하지 않습니다."),
     WITHDRAW_PROTECTED_ACCOUNT(false, 6006, "관리자 또는 체험 계정은 회원 탈퇴할 수 없습니다."),
 
-    WORKSPACE_NOT_FOUND(false, 6010, "해당 워크스페이스를 찾을 수 없습니다."),
-    WORKSPACE_ACCESS_DENIED(false, 6011, "워크스페이스 접근 권한이 없습니다."),
-    WORKSPACE_SHARE_NOT_ALLOWED(false, 6012, "이 워크스페이스는 공유할 수 없습니다."),
-    WORKSPACE_SHARE_ENDED(false, 6013, "워크스페이스 공유가 종료되었습니다."),
-    WORKSPACE_NOT_ACCESSIBLE(false, 6014, "접근 가능한 워크스페이스가 아닙니다."),
-
     EMAIL_VERIFY_TOKEN_INVALID(false, 6020, "유효하지 않은 토큰입니다."),
     EMAIL_VERIFY_TOKEN_EXPIRED(false, 6021, "토큰이 만료되었습니다."),
     INVITE_REJECTED(false, 6022, "초대를 거절했습니다."),

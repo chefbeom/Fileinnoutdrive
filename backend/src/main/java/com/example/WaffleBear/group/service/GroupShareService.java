@@ -19,8 +19,6 @@ import com.example.WaffleBear.group.repository.RelationshipGroupRepository;
 import com.example.WaffleBear.group.repository.RelationshipRepository;
 import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.repository.UserRepository;
-import com.example.WaffleBear.workspace.model.relation.AccessRole;
-import com.example.WaffleBear.workspace.service.PostService;
 import com.example.WaffleBear.chat.ChatRoomService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -50,7 +48,6 @@ public class GroupShareService {
     private final RelationshipRepository relationshipRepository;
     private final UserRepository userRepository;
     private final ShareService shareService;
-    private final PostService postService;
     private final ChatRoomService chatRoomService;
 
     @Transactional
@@ -75,29 +72,6 @@ public class GroupShareService {
                 request.expiresAt(),
                 request.downloadLimit(),
                 request.sharePassword()
-        );
-        return new GroupShareDto.ShareResult(affectedCount, resolution.recipients(), resolution.pendingInvites());
-    }
-
-    @Transactional
-    public GroupShareDto.ShareResult shareWorkspace(Long userId, GroupShareDto.WorkspaceShareRequest request) {
-        if (request == null || request.workspaceId() == null) {
-            throw BaseException.from(REQUEST_ERROR);
-        }
-
-        RecipientResolution resolution = resolveRecipients(
-                userId,
-                request.userIds(),
-                request.groupIds(),
-                request.emails(),
-                InviteType.WORKSPACE
-        );
-
-        int affectedCount = postService.shareWithUsers(
-                request.workspaceId(),
-                userId,
-                resolution.userIds(),
-                resolveWorkspaceShareRole(request.role())
         );
         return new GroupShareDto.ShareResult(affectedCount, resolution.recipients(), resolution.pendingInvites());
     }
@@ -398,13 +372,6 @@ public class GroupShareService {
                 user.getIdx(),
                 new GroupShareDto.ShareRecipient(user.getIdx(), user.getName(), user.getEmail(), source)
         );
-    }
-
-    private AccessRole resolveWorkspaceShareRole(String rawRole) {
-        if ("READ".equalsIgnoreCase(String.valueOf(rawRole).trim())) {
-            return AccessRole.READ;
-        }
-        return AccessRole.WRITE;
     }
 
     private List<Long> normalizeGroupIds(List<Long> groupIds) {

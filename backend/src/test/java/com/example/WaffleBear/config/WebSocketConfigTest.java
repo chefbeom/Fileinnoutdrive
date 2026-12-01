@@ -6,7 +6,6 @@ import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.model.UserAccountStatus;
 import com.example.WaffleBear.user.repository.UserRepository;
 import com.example.WaffleBear.utils.JwtUtil;
-import com.example.WaffleBear.workspace.repository.UserPostRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
@@ -29,7 +28,6 @@ class WebSocketConfigTest {
     private final WebSocketConfig config = new WebSocketConfig(
             chatRoomService,
             jwtUtil,
-            mock(UserPostRepository.class),
             userRepository
     );
 

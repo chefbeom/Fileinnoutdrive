@@ -1,4 +1,4 @@
-import postApi from '@/api/postApi.js'
+import notificationApi from '@/api/notificationApi.js'
 
 let registerPushNotificationPromise = null
 
@@ -9,7 +9,7 @@ export const registerPushNotification = async () => {
 
   registerPushNotificationPromise = (async () => {
     try {
-      const result = await postApi.subscribeWebPush()
+      const result = await notificationApi.subscribeWebPush()
       if (!result) {
         console.info('Web push registration skipped.')
         return null

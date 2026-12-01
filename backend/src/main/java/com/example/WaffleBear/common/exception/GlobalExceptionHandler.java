@@ -179,11 +179,7 @@ public class GlobalExceptionHandler {
         if (status == BaseResponseStatus.JWT_EXPIRED || status == BaseResponseStatus.JWT_INVALID) {
             return HttpStatus.UNAUTHORIZED;
         }
-        if (status == BaseResponseStatus.WORKSPACE_ACCESS_DENIED
-                || status == BaseResponseStatus.WORKSPACE_SHARE_NOT_ALLOWED
-                || status == BaseResponseStatus.WORKSPACE_SHARE_ENDED
-                || status == BaseResponseStatus.WORKSPACE_NOT_ACCESSIBLE
-                || status == BaseResponseStatus.ADMIN_ONLY_ACTION
+        if (status == BaseResponseStatus.ADMIN_ONLY_ACTION
                 || status == BaseResponseStatus.GROUP_ACCESS_DENIED
                 || status == BaseResponseStatus.SHARE_LINK_PASSWORD_REQUIRED
                 || status == BaseResponseStatus.SHARE_LINK_PASSWORD_INVALID) {
@@ -196,7 +192,6 @@ public class GlobalExceptionHandler {
             return HttpStatus.GONE;
         }
         if (status == BaseResponseStatus.USER_NOT_FOUND
-                || status == BaseResponseStatus.WORKSPACE_NOT_FOUND
                 || status == BaseResponseStatus.GROUP_RELATIONSHIP_NOT_FOUND
                 || status == BaseResponseStatus.GROUP_NOT_FOUND
                 || status == BaseResponseStatus.GROUP_INVITE_NOT_FOUND

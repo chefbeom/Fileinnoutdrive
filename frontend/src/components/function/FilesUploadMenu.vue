@@ -82,13 +82,8 @@ function updateUploadConcurrency(event) {
       <div
         class="absolute left-full top-0 ml-1 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl hidden group-hover/sub:block"
       >
-        <RouterLink :to="{ name: 'workspace' }">
-          <div class="px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer rounded-t-xl text-gray-800 dark:text-gray-200">
-            문서 작성
-          </div>
-        </RouterLink>
         <div
-          class="px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer rounded-b-xl text-gray-800 dark:text-gray-200"
+          class="px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer rounded-xl text-gray-800 dark:text-gray-200"
           @click="emit('create-folder')"
         >
           새 폴더 만들기

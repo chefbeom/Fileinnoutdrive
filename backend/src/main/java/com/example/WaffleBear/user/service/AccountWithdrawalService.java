@@ -32,16 +32,9 @@ import com.example.WaffleBear.storageshare.service.SharedStorageService;
 import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.model.UserDto;
 import com.example.WaffleBear.user.repository.UserRepository;
-import com.example.WaffleBear.workspace.asset.WorkspaceAssetService;
-import com.example.WaffleBear.workspace.comment.WorkspaceCommentRepository;
-import com.example.WaffleBear.workspace.model.relation.AccessRole;
-import com.example.WaffleBear.workspace.model.relation.UserPost;
-import com.example.WaffleBear.workspace.preference.WorkspacePreferenceRepository;
-import com.example.WaffleBear.workspace.repository.UserPostRepository;
-import com.example.WaffleBear.workspace.revision.WorkspaceRevisionRepository;
-import com.example.WaffleBear.workspace.service.PostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,12 +61,6 @@ public class AccountWithdrawalService {
     private final FileUpDownloadRepository fileUpDownloadRepository;
     private final ShareRepository shareRepository;
     private final FileVersionRepository fileVersionRepository;
-    private final WorkspacePreferenceRepository workspacePreferenceRepository;
-    private final UserPostRepository userPostRepository;
-    private final PostService postService;
-    private final WorkspaceAssetService workspaceAssetService;
-    private final WorkspaceCommentRepository workspaceCommentRepository;
-    private final WorkspaceRevisionRepository workspaceRevisionRepository;
 
     @Autowired(required = false)
     private FileDownloadShareLinkRepository fileDownloadShareLinkRepository;
@@ -100,6 +87,9 @@ public class AccountWithdrawalService {
 
     @Autowired(required = false)
     private MediaPhotoLibraryRepository mediaPhotoLibraryRepository;
+
+    @Autowired(required = false)
+    private JdbcTemplate jdbcTemplate;
 
     @Transactional
     public UserDto.WithdrawRes withdrawAccount(Long userIdx, UserDto.WithdrawReq request) {
@@ -130,8 +120,8 @@ public class AccountWithdrawalService {
             mediaPhotoLibraryRepository.deleteAllByUser_Idx(userIdx);
         }
 
-        // 2. 개인/협업 워크스페이스 및 관련 에셋/댓글/리비전/설정 삭제
-        cleanupWorkspaces(userIdx);
+        // 2. 기존 워크스페이스 테이블 외래키 레코드 방어적 정리
+        cleanupLegacyWorkspaceForeignKeys(userIdx);
 
         // 3. 그룹 및 관계 데이터 삭제
         cleanupGroupsAndRelationships(userIdx, email);
@@ -227,34 +217,24 @@ public class AccountWithdrawalService {
         fileVersionRepository.deleteAllByUser_Idx(userIdx);
     }
 
-    private void cleanupWorkspaces(Long userIdx) {
-        workspacePreferenceRepository.deleteAllByUser_Idx(userIdx);
-
-        List<UserPost> relations = userPostRepository.findAllByUser_IdxOrderByWorkspaceUpdatedAtDesc(userIdx);
-        for (UserPost relation : relations) {
-            if (relation.getWorkspace() == null || relation.getWorkspace().getIdx() == null) {
-                continue;
-            }
-            Long workspaceIdx = relation.getWorkspace().getIdx();
-            if (AccessRole.ADMIN.equals(relation.getLevel())) {
-                boolean hasOtherAdmin = userPostRepository.findAllByWorkspace_idx(workspaceIdx).stream()
-                        .anyMatch(member -> member.getUser() != null
-                                && !Objects.equals(member.getUser().getIdx(), userIdx)
-                                && AccessRole.ADMIN.equals(member.getLevel()));
-                if (hasOtherAdmin) {
-                    postService.list_delete(workspaceIdx, userIdx);
-                } else {
-                    postService.delete(workspaceIdx, userIdx);
-                }
-            } else {
-                postService.list_delete(workspaceIdx, userIdx);
+    private void cleanupLegacyWorkspaceForeignKeys(Long userIdx) {
+        if (jdbcTemplate == null || userIdx == null) {
+            return;
+        }
+        List<String> legacyCleanupQueries = List.of(
+                "DELETE FROM workspace_preference WHERE user_idx = ?",
+                "DELETE FROM workspace_comment WHERE author_idx = ?",
+                "DELETE FROM workspace_revision WHERE actor_idx = ?",
+                "DELETE FROM workspace_asset WHERE uploader_idx = ?",
+                "DELETE FROM user_post WHERE user_id = ?"
+        );
+        for (String sql : legacyCleanupQueries) {
+            try {
+                jdbcTemplate.update(sql, userIdx);
+            } catch (Exception ignored) {
+                // Legacy table may not exist in fresh/test databases
             }
         }
-
-        workspaceCommentRepository.deleteAllByAuthor_Idx(userIdx);
-        workspaceRevisionRepository.deleteAllByActor_Idx(userIdx);
-        workspaceAssetService.deleteAllUploaderAssets(userIdx);
-        userPostRepository.deleteAllByUser_Idx(userIdx);
     }
 
     private void cleanupGroupsAndRelationships(Long userIdx, String email) {

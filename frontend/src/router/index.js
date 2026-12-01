@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/useAuthStore.js'
 import NotFound from '@/views/NotFound.vue'
-import loadpost from '@/components/workspace/loadpost.js'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -115,33 +114,6 @@ const router = createRouter({
           component: () => import('../views/dashboard/AdministratorView.vue'),
           meta: { title: '관리자 페이지', requiresAuth: true, requiresAdmin: true },
         },
-        {
-          path: '/workspace', 
-          name: 'workspace',
-          component: () => import('@/views/workspace/WorkSpace.vue'),
-          meta: { title: '워크스페이스', requiresAuth: true },
-          children: [
-            {
-              // 추가된 부분: /invite 로 들어와도 WorkSpace 컴포넌트를 연결해줌
-              path: 'invite',
-              name: 'workspace_invite',
-              component: () => import('@/views/workspace/WorkSpace.vue'),
-              meta: { title: '초대 링크 이동 중', requiresAuth: true },
-            },
-            {
-              // :id 뒤에 (\\d+)를 붙여 숫자만 매칭되도록 설정
-              path: 'read/:id(\\d+)', 
-              name: 'workspace_read',
-              component: () => import('@/views/workspace/WorkSpace.vue'),
-              meta: { title: '읽기 전용 ', requiresAuth: true },
-
-              // 페이지 진입 전 실행되는 가드
-              beforeEnter: (to, from, next) => {
-                fetchWorkspaceData(to, next);
-              }
-            },
-          ],
-        },
         // /main/* 하위의 잘못된 경로도 404로 보내기
         {
           path: ':pathMatch(.*)*',
@@ -164,17 +136,12 @@ const router = createRouter({
       meta: { title: '회원 찾기', requiresAuth: false },
     },
     {
-      path: '/workspace/verify',
-      name: 'WorkspaceVerify',
-      component: () => import('@/views/workspace/InviteVerify.vue'),
-      // postIdx가 꼭 경로에 필요하다면 아래처럼 쓸 수도 있지만, 
-      // 이메일 링크의 token 방식을 쓰려면 /workspace/verify 가 가장 깔끔합니다.
+      path: '/workspace/:pathMatch(.*)*',
+      redirect: '/main/home',
     },
     {
-      path: '/workspace/readonly/:id',
-      name: 'workspace_readonly',
-      component: () => import('@/views/workspace/WorkSpaceReadOnly.vue'),
-      meta : { requiresAuth: true},
+      path: '/invite/:pathMatch(.*)*',
+      redirect: '/main/home',
     },
     {
       path: '/share-link/:token',
@@ -264,64 +231,7 @@ router.beforeEach(async (to, from, next) => {
     return next({ name: isAuthenticated ? 'home' : 'login' })
   }
 
-  // 4. 워크스페이스 데이터 로드 로직 (기존 코드 유지 및 type 보강)
-  if (to.name === 'workspace_read' && to.params.id) {
-    // 이전 페이지와 ID가 다르거나, 아예 처음 진입하는 경우 데이터 호출
-    if (to.params.id !== from.params.id) {
-      try {
-        const result = await loadpost.read_post(to.params.id);
-        
-        if (result && result.title !== undefined) {
-          // 데이터를 meta에 저장하여 컴포넌트에서 쓸 수 있게 함
-          to.meta.initialData = {
-            idx: result.idx,
-            title: result.title,
-            contents: result.contents,
-            type: result.type,
-            status: result.status,
-            uuid: result.uuid,
-            accessRole: result.accessRole || result.level,
-            level: result.level || result.accessRole,
-          };
-          return next(); // 데이터 로드 성공 시 이동
-        } else {
-          return next({ name: 'not_found' });
-        }
-      } catch (error) {
-        console.error('워크스페이스 로드 중 에러:', error);
-        return next({ name: 'not_found' });
-      }
-    }
-  }
-
-  // 위 조건들에 해당하지 않는 일반적인 이동은 그대로 진행
   next()
 })
-
-// ✨ 데이터 로드 로직 함수 수정 (type 필드 추가)
-const fetchWorkspaceData = async (to, next) => {
-  try {
-    const result = await loadpost.read_post(to.params.id);
-    if (import.meta.env.DEV) console.debug('라우터 가드에서 받은 데이터:', result);
-    if (result && result.title !== undefined) {
-      to.meta.initialData = {
-        idx: result.idx,
-        title: result.title,
-        contents: result.contents,
-        type: result.type,
-        status: result.status,
-        uuid: result.uuid,
-        accessRole: result.accessRole || result.level,
-        level: result.level || result.accessRole,
-      };
-      next();
-    } else {
-      next({ name: 'not_found' });
-    }
-  } catch (error) {
-    console.error('데이터 로드 에러:', error);
-    next({ name: 'not_found' });
-  }
-};
 
 export default router

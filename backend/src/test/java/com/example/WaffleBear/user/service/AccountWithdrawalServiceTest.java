@@ -25,12 +25,6 @@ import com.example.WaffleBear.order.repository.OrderRepository;
 import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.model.UserDto;
 import com.example.WaffleBear.user.repository.UserRepository;
-import com.example.WaffleBear.workspace.asset.WorkspaceAssetService;
-import com.example.WaffleBear.workspace.comment.WorkspaceCommentRepository;
-import com.example.WaffleBear.workspace.preference.WorkspacePreferenceRepository;
-import com.example.WaffleBear.workspace.repository.UserPostRepository;
-import com.example.WaffleBear.workspace.revision.WorkspaceRevisionRepository;
-import com.example.WaffleBear.workspace.service.PostService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -71,18 +65,6 @@ class AccountWithdrawalServiceTest {
     private ShareRepository shareRepository;
     @Mock
     private FileVersionRepository fileVersionRepository;
-    @Mock
-    private WorkspacePreferenceRepository workspacePreferenceRepository;
-    @Mock
-    private UserPostRepository userPostRepository;
-    @Mock
-    private PostService postService;
-    @Mock
-    private WorkspaceAssetService workspaceAssetService;
-    @Mock
-    private WorkspaceCommentRepository workspaceCommentRepository;
-    @Mock
-    private WorkspaceRevisionRepository workspaceRevisionRepository;
     @Mock
     private RelationshipGroupMappingRepository relationshipGroupMappingRepository;
     @Mock
@@ -132,7 +114,6 @@ class AccountWithdrawalServiceTest {
         when(passwordEncoder.matches("CorrectPassword1!", "$2a$10$encodedPassword")).thenReturn(true);
         when(shareRepository.findAllByRecipient_IdxOrderByCreatedAtDesc(42L)).thenReturn(List.of());
         when(shareRepository.findAllByOwner_IdxOrderByCreatedAtDesc(42L)).thenReturn(List.of());
-        when(userPostRepository.findAllByUser_IdxOrderByWorkspaceUpdatedAtDesc(42L)).thenReturn(List.of());
         when(participantsRepository.findAllByUsersIdx(42L)).thenReturn(List.of());
 
         UserDto.WithdrawRes response = accountWithdrawalService.withdrawAccount(
@@ -192,7 +173,6 @@ class AccountWithdrawalServiceTest {
         when(demoAccountService.isDemoEmail("googleuser@example.com")).thenReturn(false);
         when(shareRepository.findAllByRecipient_IdxOrderByCreatedAtDesc(77L)).thenReturn(List.of());
         when(shareRepository.findAllByOwner_IdxOrderByCreatedAtDesc(77L)).thenReturn(List.of());
-        when(userPostRepository.findAllByUser_IdxOrderByWorkspaceUpdatedAtDesc(77L)).thenReturn(List.of());
         when(participantsRepository.findAllByUsersIdx(77L)).thenReturn(List.of());
 
         UserDto.WithdrawRes response = accountWithdrawalService.withdrawAccount(

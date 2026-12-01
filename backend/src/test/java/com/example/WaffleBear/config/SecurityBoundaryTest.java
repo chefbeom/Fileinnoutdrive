@@ -30,8 +30,6 @@ class SecurityBoundaryTest {
     @ValueSource(strings = {
             "/api/file/list",
             "/api/file/share/shared/list",
-            "/api/workspace/list",
-            "/api/workspace/realtime/authorize?workspaceIdx=42",
             "/api/sse/connect",
             "/api/notification/list",
             "/api/group/relationships",
@@ -58,6 +56,7 @@ class SecurityBoundaryTest {
                         .with(user("member@example.com").roles("USER")))
                 .andExpect(status().isForbidden());
     }
+
     @Test
     void actuatorHealthEndpointRemainsPublic() throws Exception {
         mockMvc.perform(get("/api/actuator/health").contextPath("/api"))

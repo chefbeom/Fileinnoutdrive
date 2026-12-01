@@ -101,14 +101,6 @@ public class SwaggerConfig {
     }
 
     @Bean
-    public GroupedOpenApi workspaceApi() {
-        return GroupedOpenApi.builder()
-                .group("workspace")
-                .pathsToMatch("/workspace/**")
-                .build();
-    }
-
-    @Bean
     public GroupedOpenApi groupApi() {
         return GroupedOpenApi.builder()
                 .group("group")

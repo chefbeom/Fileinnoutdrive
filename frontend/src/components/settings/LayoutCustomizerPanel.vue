@@ -99,28 +99,6 @@
                 </div>
 
                 <div
-                  v-else-if="section.id === 'personalPages'"
-                  class="lc-preview-section"
-                  :class="{ 'is-hidden-sec': !layout.showPersonalPages }"
-                >
-                  <div class="lc-preview-sec-title">
-                    개인 페이지
-                    <em v-if="!layout.showPersonalPages">숨김</em>
-                  </div>
-                </div>
-
-                <div
-                  v-else-if="section.id === 'sharedPages'"
-                  class="lc-preview-section"
-                  :class="{ 'is-hidden-sec': !layout.showSharedPages }"
-                >
-                  <div class="lc-preview-sec-title">
-                    협업 페이지
-                    <em v-if="!layout.showSharedPages">숨김</em>
-                  </div>
-                </div>
-
-                <div
                   v-else-if="section.id === 'utilities'"
                   class="lc-preview-section"
                   :class="{ 'is-hidden-sec': !layout.showSidebarUtilitiesSection }"
@@ -450,26 +428,10 @@
     <div class="settings-card lc-card">
       <h3 class="settings-section__title">왼쪽 사이드바 표시 항목 &amp; 섹션 순서</h3>
       <p class="settings-help">
-        개인 페이지, 협업 페이지, 최근 파일 등 원하지 않는 항목을 사이드바에서 숨기거나 위아래 순서를 바꿀 수 있습니다.
+        주 메뉴, 최근 파일, 휴지통·저장용량 등 원하지 않는 항목을 사이드바에서 숨기거나 위아래 순서를 바꿀 수 있습니다.
       </p>
 
       <div class="lc-check-grid lc-check-grid--sidebar">
-        <label class="settings-check lc-check-highlight">
-          <input
-            type="checkbox"
-            :checked="layout.showPersonalPages"
-            @change="uiLayoutStore.setLayoutOption('showPersonalPages', $event.target.checked)"
-          />
-          <span>개인 페이지 섹션 표시 (끄면 숨기기)</span>
-        </label>
-        <label class="settings-check lc-check-highlight">
-          <input
-            type="checkbox"
-            :checked="layout.showSharedPages"
-            @change="uiLayoutStore.setLayoutOption('showSharedPages', $event.target.checked)"
-          />
-          <span>협업 페이지 섹션 표시 (끄면 숨기기)</span>
-        </label>
         <label class="settings-check">
           <input
             type="checkbox"
@@ -712,8 +674,6 @@ const onDrop = (group, targetId) => {
 const isSectionVisible = (sectionId) => {
   if (sectionId === "nav") return layout.value.showSidebarNavSection;
   if (sectionId === "recentFiles") return layout.value.showSidebarRecentSection;
-  if (sectionId === "personalPages") return layout.value.showPersonalPages;
-  if (sectionId === "sharedPages") return layout.value.showSharedPages;
   if (sectionId === "utilities") return layout.value.showSidebarUtilitiesSection;
   return true;
 };

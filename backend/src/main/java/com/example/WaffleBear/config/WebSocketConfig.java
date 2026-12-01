@@ -6,7 +6,6 @@ import com.example.WaffleBear.user.model.User;
 import com.example.WaffleBear.user.model.UserAccountStatus;
 import com.example.WaffleBear.user.repository.UserRepository;
 import com.example.WaffleBear.utils.JwtUtil;
-import com.example.WaffleBear.workspace.repository.UserPostRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -40,7 +39,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final ChatRoomService chatRoomService;
     private final JwtUtil jwtUtil;
-    private final UserPostRepository userPostRepository;
     private final UserRepository userRepository;
 
     @Override
@@ -147,22 +145,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             Long roomId = parseDestinationTargetId(destination, "/sub/chat/room/");
             if (!chatRoomService.isMember(roomId, user.getIdx())) {
                 throw new RuntimeException("No chat room access");
-            }
-            return;
-        }
-
-        if (destination.startsWith("/sub/workspace/assets/")) {
-            Long workspaceId = parseDestinationTargetId(destination, "/sub/workspace/assets/");
-            if (userPostRepository.findByUser_IdxAndWorkspace_Idx(user.getIdx(), workspaceId).isEmpty()) {
-                throw new RuntimeException("No workspace access");
-            }
-            return;
-        }
-
-        if (destination.startsWith("/sub/workspace/comments/")) {
-            Long workspaceId = parseDestinationTargetId(destination, "/sub/workspace/comments/");
-            if (userPostRepository.findByUser_IdxAndWorkspace_Idx(user.getIdx(), workspaceId).isEmpty()) {
-                throw new RuntimeException("No workspace access");
             }
             return;
         }

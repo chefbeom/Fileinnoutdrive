@@ -42,13 +42,11 @@ describe('sseApi', () => {
       onConnect: vi.fn(),
       onNotification: vi.fn(),
       onNewMessage: vi.fn(),
-      onTitleUpdated: vi.fn(),
-      onRoleChanged: vi.fn(),
       onChatPreviewUpdated: vi.fn(),
       onError: vi.fn(),
     }
 
-    const connection = sseApi.connectWorkspaceSse({
+    const connection = sseApi.connectRealtimeSse({
       userId: 7,
       accessToken: 'access-token',
       ...handlers,
@@ -60,21 +58,17 @@ describe('sseApi', () => {
     connection.onopen({ type: 'open' })
     connection.emitJson('notification', { id: 'notification' })
     connection.emitJson('new-message', { id: 'message' })
-    connection.emitJson('title-updated', { id: 'title' })
-    connection.emitJson('role-changed', { id: 'role' })
     connection.emitJson('chat-preview-update', { id: 'preview' })
 
     expect(handlers.onConnect).toHaveBeenCalledTimes(1)
     expect(handlers.onNotification).toHaveBeenCalledWith({ id: 'notification' })
     expect(handlers.onNewMessage).toHaveBeenCalledWith({ id: 'message' })
-    expect(handlers.onTitleUpdated).toHaveBeenCalledWith({ id: 'title' })
-    expect(handlers.onRoleChanged).toHaveBeenCalledWith({ id: 'role' })
     expect(handlers.onChatPreviewUpdated).toHaveBeenCalledWith({ id: 'preview' })
   })
 
   it('hands fatal errors to the owner after closing the connection', () => {
     const onError = vi.fn()
-    const connection = sseApi.connectWorkspaceSse({ onError })
+    const connection = sseApi.connectRealtimeSse({ onError })
     const error = new Error('connection closed')
     connection.readyState = 2
 
@@ -86,7 +80,7 @@ describe('sseApi', () => {
 
   it('lets the EventSource polyfill handle non-fatal reconnects', () => {
     const onError = vi.fn()
-    const connection = sseApi.connectWorkspaceSse({ onError })
+    const connection = sseApi.connectRealtimeSse({ onError })
     connection.readyState = 0
 
     connection.onerror(new Error('reconnecting'))
@@ -97,7 +91,7 @@ describe('sseApi', () => {
 
   it('closes immediately and reports fatal error on 401/403 status even if readyState is connecting', () => {
     const onError = vi.fn()
-    const connection = sseApi.connectWorkspaceSse({ onError })
+    const connection = sseApi.connectRealtimeSse({ onError })
     connection.readyState = 0
     const authError = Object.assign(new Error('Unauthorized'), { status: 401 })
 

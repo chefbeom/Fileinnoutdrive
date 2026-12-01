@@ -90,10 +90,6 @@ const resolveDownloadLinkPath = (fileOrUrl) => {
   const fileId = fileOrUrl?.idx ?? fileOrUrl?.id ?? null;
   if (fileId == null) return "";
 
-  if (fileOrUrl?.workspaceId != null) {
-    return `/workspace/${fileOrUrl.workspaceId}/assets/${fileId}/download-link`;
-  }
-
   if (fileOrUrl?.sharedWithMe) {
     return `/file/share/shared/${fileId}/download-link`;
   }

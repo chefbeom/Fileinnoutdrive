@@ -97,17 +97,6 @@ export const shareFilesWithTargets = async ({ fileIds, userIds = [], groupIds = 
   return unwrapResult(response);
 };
 
-export const shareWorkspacesWithTargets = async ({ workspaceId, userIds = [], groupIds = [], emails = [], role = "WRITE" }) => {
-  const response = await api.post("/group/share/workspaces", {
-    workspaceId,
-    userIds,
-    groupIds,
-    emails,
-    role,
-  });
-  return unwrapResult(response);
-};
-
 export const shareChatsWithTargets = async ({ roomId, userIds = [], groupIds = [], emails = [] }) => {
   const response = await api.post("/group/share/chats", {
     roomId,

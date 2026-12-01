@@ -251,10 +251,6 @@ vi.mock("@/api/filesApi.js", () => ({
   downloadFileAsset: vi.fn(),
 }));
 
-vi.mock("@/api/postApi.js", () => ({
-  default: { getWorkspaceList: vi.fn().mockResolvedValue([]) },
-}));
-
 vi.mock("@/utils/fileThumbnailCache.js", () => ({
   getCachedFileThumbnailUrl: () => null,
   loadFileThumbnailUrl: vi.fn().mockResolvedValue(null),

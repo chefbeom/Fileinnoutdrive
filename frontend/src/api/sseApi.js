@@ -26,14 +26,12 @@ const addJsonEventListener = (eventSource, eventName, callback) => {
   })
 }
 
-const connectWorkspaceSse = ({
+const connectRealtimeSse = ({
   userId,
   accessToken,
   onConnect,
   onNotification,
   onNewMessage,
-  onTitleUpdated,
-  onRoleChanged,
   onChatPreviewUpdated,
   onError,
 } = {}) => {
@@ -44,19 +42,17 @@ const connectWorkspaceSse = ({
   })
 
   eventSource.onopen = (event) => {
-    if (import.meta.env.DEV) console.debug('[SSE] 워크스페이스 연결 성공 (userId:', userId, ')')
+    if (import.meta.env.DEV) console.debug('[SSE] 실시간 연결 성공 (userId:', userId, ')')
     if (onConnect) onConnect(event)
   }
 
   addJsonEventListener(eventSource, 'notification', onNotification)
   addJsonEventListener(eventSource, 'new-message', onNewMessage)
-  addJsonEventListener(eventSource, 'title-updated', onTitleUpdated)
-  addJsonEventListener(eventSource, 'role-changed', onRoleChanged)
   addJsonEventListener(eventSource, 'chat-preview-update', onChatPreviewUpdated)
 
   eventSource.onerror = (error) => {
     if (!isFatalError(eventSource, error)) return
-    console.error('[SSE] 워크스페이스 연결 오류 (fatal):', error)
+    console.error('[SSE] 실시간 연결 오류 (fatal):', error)
     eventSource.close()
     if (onError) onError(error)
   }
@@ -72,6 +68,6 @@ const closeSse = (eventSource) => {
 }
 
 export default {
-  connectWorkspaceSse,
+  connectRealtimeSse,
   closeSse,
 }

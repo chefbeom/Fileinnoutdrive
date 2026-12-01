@@ -4,7 +4,6 @@ import com.example.WaffleBear.config.MinioProperties;
 import com.example.WaffleBear.file.FileUpDownloadRepository;
 import com.example.WaffleBear.file.version.FileVersionRepository;
 import com.example.WaffleBear.storageshare.repository.SharedStorageNodeRepository;
-import com.example.WaffleBear.workspace.asset.WorkspaceAssetRepository;
 import io.minio.ListObjectsArgs;
 import io.minio.MinioClient;
 import io.minio.Result;
@@ -31,7 +30,6 @@ public class ObjectStorageConsistencyService {
     private final MinioProperties minioProperties;
     private final FileUpDownloadRepository fileUpDownloadRepository;
     private final FileVersionRepository fileVersionRepository;
-    private final WorkspaceAssetRepository workspaceAssetRepository;
     private final FileObjectDeletionService fileObjectDeletionService;
 
     @Autowired(required = false)
@@ -68,7 +66,6 @@ public class ObjectStorageConsistencyService {
         Set<String> referencedObjectKeys = new LinkedHashSet<>();
         addNormalizedObjectKeys(referencedObjectKeys, fileUpDownloadRepository.findStoredObjectKeys());
         addNormalizedObjectKeys(referencedObjectKeys, fileVersionRepository.findStoredObjectKeys());
-        addNormalizedObjectKeys(referencedObjectKeys, workspaceAssetRepository.findAllObjectKeys());
         if (sharedStorageNodeRepository != null) {
             addNormalizedObjectKeys(referencedObjectKeys, sharedStorageNodeRepository.findAllStoredObjectKeys());
         }

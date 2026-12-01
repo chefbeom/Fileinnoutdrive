@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { logoutSession, refreshAccessToken } from '@/api/authSession.js'
-import postApi from '@/api/postApi.js'
+import notificationApi from '@/api/notificationApi.js'
 import sseApi from '@/api/sseApi.js'
 import { clearAllSecretTokens } from '@/stores/secretSessionHeaders.js'
 import { clearVaultThumbnails } from '@/utils/fileThumbnailCache.js'
@@ -133,7 +133,7 @@ export const useAuthStore = defineStore('auth', () => {
     activeSseUserId = userId
     activeSseAccessToken = accessToken
 
-    sseInstance.value = sseApi.connectWorkspaceSse({
+    sseInstance.value = sseApi.connectRealtimeSse({
       userId,
       accessToken,
       onConnect: () => {
@@ -144,8 +144,6 @@ export const useAuthStore = defineStore('auth', () => {
         dispatchSseEvent('sse-notification', payload)
         dispatchSseEvent('sse-new-message', payload)
       },
-      onTitleUpdated: (payload) => dispatchSseEvent('sse-title-updated', payload),
-      onRoleChanged: (payload) => dispatchSseEvent('sse-role-changed', payload),
       onChatPreviewUpdated: (payload) => dispatchSseEvent('sse-chat-preview-update', payload),
       onError: (error) => {
         if (connectionVersion !== sseConnectionVersion) return
@@ -279,7 +277,7 @@ export const useAuthStore = defineStore('auth', () => {
 
       if (unsubscribe && hadToken) {
         try {
-          await postApi.unsubscribeWebPush()
+          await notificationApi.unsubscribeWebPush()
         } catch (error) {
           console.error('Push unsubscribe failed:', error)
         }

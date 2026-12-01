@@ -165,10 +165,10 @@ onMounted(() => {
         </router-link>
 
         <div class="brand-copy">
-          <span class="brand-badge">Cloud Drive &amp; Realtime Workspace</span>
+          <span class="brand-badge">Cloud Drive &amp; Team Collaboration</span>
           <h1 id="login-title">하나의 공간에서 파일과 협업을 이어가세요</h1>
           <p>
-            안전한 클라우드 드라이브와 실시간 공동 문서 편집 워크스페이스를 지금 바로 시작하세요.
+            안전한 클라우드 드라이브와 공유 저장소, 실시간 팀 채팅을 지금 바로 시작하세요.
           </p>
         </div>
 
@@ -179,11 +179,11 @@ onMounted(() => {
           </li>
           <li>
             <span class="feature-dot"></span>
-            <span>실시간 블록 에디터 기반 다자간 동시 문서 협업</span>
+            <span>비밀 폴더·비밀 공간 이중 암호화 및 보안 다운로드 링크</span>
           </li>
           <li>
             <span class="feature-dot"></span>
-            <span>워크스페이스 채팅·알림 및 세밀한 접근 권한 제어</span>
+            <span>공유 저장소·실시간 채팅·알림 및 세밀한 접근 권한 제어</span>
           </li>
         </ul>
       </div>

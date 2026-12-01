@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/useAuthStore.js";
 import { fetchSettingsProfile } from "@/api/featerApi.js";
-import loadpost from "./workspace/loadpost.js";
 import {
   FILE_SIZE_OPTIONS,
   FILE_STATUS_OPTIONS,
@@ -47,7 +46,7 @@ import {
 import ProfileModal from "./ProfileModal.vue";
 import GamesHubModal from "@/components/games/GamesHubModal.vue";
 import HeaderCustomNavGroup from "./layout/HeaderCustomNavGroup.vue";
-import postApi from "@/api/postApi.js";
+import notificationApi from "@/api/notificationApi.js";
 
 const emit = defineEmits(["toggle-chat", "toggle-theme", "switch-view"]);
 
@@ -206,7 +205,7 @@ const fetchNotifications = async () => {
   }
 
   try {
-    const response = await postApi.getNotifications();
+    const response = await notificationApi.getNotifications();
     const items = extractNotificationListPayload(response);
     const mapped = items.map(toNotificationItem);
     const seen = new Map();
@@ -290,7 +289,7 @@ const markNotificationAsRead = async (notification) => {
   if (!notification?.serverRowId && !notification?.uuid) return;
 
   try {
-    await postApi.markNotificationAsRead({
+    await notificationApi.markNotificationAsRead({
       id: notification.serverRowId ?? null,
       uuid: notification.uuid ?? null,
     });
@@ -328,35 +327,6 @@ const getErrorMessage = (error) => {
   }
 
   return "";
-};
-
-const handleInviteVerify = async (notification, type) => {
-  if (!notification.uuid || notification.processed) return;
-
-  try {
-    await postApi.verifyEmail(notification.uuid, type);
-    await applyProcessedState(notification, type === "accept" ? "수락됨" : "거절됨");
-    await fetchNotifications();
-    await loadpost.side_list();
-  } catch (error) {
-    const message = getErrorMessage(error);
-
-    if (type === "reject" && (error?.response?.status === 500 || message.includes("거절"))) {
-      await applyProcessedState(notification, "거절됨");
-      await fetchNotifications();
-      return;
-    }
-
-    console.error(type === "accept" ? "초대 수락 실패:" : "초대 거절 실패:", error);
-    await fetchNotifications();
-
-    if (type === "accept" && message.includes("유효하지 않은 토큰")) {
-      alert("이미 처리되었거나 만료된 초대입니다.");
-      return;
-    }
-
-    alert(message || (type === "accept" ? "초대 수락에 실패했습니다." : "초대 거절에 실패했습니다."));
-  }
 };
 
 const handleGroupInviteAction = async (notification, type) => {
@@ -400,11 +370,6 @@ const handleRelationshipInviteAction = async (notification, type) => {
 };
 
 const handleNotificationAction = async (notification, type) => {
-  if (notification.type === "invite") {
-    await handleInviteVerify(notification, type);
-    return;
-  }
-
   if (notification.type === "group_invite") {
     await handleGroupInviteAction(notification, type);
     return;
@@ -444,7 +409,7 @@ const handleDeleteNotification = async (notification) => {
     }
 
     if (notification?.id || notification?.uuid) {
-      await postApi.deleteNotification({
+      await notificationApi.deleteNotification({
         id: notification.id ?? null,
         uuid: notification.uuid ?? null,
       });
@@ -951,7 +916,7 @@ watch(
                       <i class="fa-solid fa-xmark"></i>
                     </button>
                   </div>
-                  <div v-if="['invite', 'group_invite', 'relationship_invite'].includes(n.type)" class="notif-actions">
+                  <div v-if="['group_invite', 'relationship_invite'].includes(n.type)" class="notif-actions">
                     <template v-if="!n.processed">
                       <button type="button" class="notif-btn notif-btn--accept" @click.stop="handleNotificationAction(n, 'accept')">수락</button>
                       <button type="button" class="notif-btn notif-btn--reject" @click.stop="handleNotificationAction(n, 'reject')">거절</button>

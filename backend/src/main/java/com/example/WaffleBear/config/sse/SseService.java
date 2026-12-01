@@ -14,8 +14,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,24 +30,6 @@ public class SseService {
 
     @Value("${REDIS_KEY_PREFIX:}")
     private String redisKeyPrefix;
-
-    public void sendTitleUpdate(Long postId, String newTitle, List<Long> userIds) {
-        Map<String, Object> data = new HashMap<>();
-        data.put("postId", postId);
-        data.put("title", newTitle);
-
-        for (Long userId : userIds) {
-            sendEventToUser(userId, "title-updated", data);
-        }
-    }
-
-    public void sendRoleChanged(Long targetUserIdx, Long postIdx, String newRole) {
-        Map<String, Object> payload = Map.of(
-                "postIdx", postIdx,
-                "newRole", newRole
-        );
-        sendEventToUser(targetUserIdx, "role-changed", payload);
-    }
 
     public void sendEventToUser(Long userId, String eventName, Object data) {
         if (userId == null || !StringUtils.hasText(eventName)) {

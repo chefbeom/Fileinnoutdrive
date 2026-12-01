@@ -41,15 +41,6 @@ public class GroupShareController {
         return BaseResponse.success(groupShareService.shareFiles(user.getIdx(), request));
     }
 
-    @PostMapping("/workspaces")
-    @Operation(summary = "Share workspaces to group", description = "Shares workspaces with a group.")
-    public BaseResponse<?> shareWorkspaces(
-            @AuthenticationPrincipal AuthUserDetails user,
-            @RequestBody GroupShareDto.WorkspaceShareRequest request
-    ) {
-        return BaseResponse.success(groupShareService.shareWorkspace(user.getIdx(), request));
-    }
-
     @PostMapping("/chats")
     @Operation(summary = "Share chats to group", description = "Adds group members into a chat room.")
     public BaseResponse<?> shareChats(

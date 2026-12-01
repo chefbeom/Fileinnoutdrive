@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { logoutSession, refreshAccessToken } from '@/api/authSession.js'
-import postApi from '@/api/postApi.js'
+import notificationApi from '@/api/notificationApi.js'
 import sseApi from '@/api/sseApi.js'
 import {
   getSecretFolderTokensHeader,
@@ -18,7 +18,7 @@ vi.mock('@/api/authSession.js', () => ({
   refreshAccessToken: vi.fn(),
 }))
 
-vi.mock('@/api/postApi.js', () => ({
+vi.mock('@/api/notificationApi.js', () => ({
   default: {
     unsubscribeWebPush: vi.fn(),
   },
@@ -26,7 +26,7 @@ vi.mock('@/api/postApi.js', () => ({
 
 vi.mock('@/api/sseApi.js', () => ({
   default: {
-    connectWorkspaceSse: vi.fn(() => ({ id: 'sse-connection' })),
+    connectRealtimeSse: vi.fn(() => ({ id: 'sse-connection' })),
     closeSse: vi.fn(),
   },
 }))
@@ -65,7 +65,7 @@ describe('useAuthStore', () => {
     expect(store.user).toMatchObject({ idx: 7, email: 'user@example.com' })
     expect(localStorage.getItem('USERINFO')).toBeNull()
     expect(localStorage.getItem('ACCESS_TOKEN')).toBeNull()
-    expect(sseApi.connectWorkspaceSse).toHaveBeenCalledWith(
+    expect(sseApi.connectRealtimeSse).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: 7,
         accessToken,
@@ -95,6 +95,7 @@ describe('useAuthStore', () => {
       }
     }
   })
+
   it('clears an expired access token during login check and closes SSE', () => {
     const store = useAuthStore()
     store.login(createToken({ idx: 9, email: 'expired@example.com', exp: pastExp() }))
@@ -124,12 +125,12 @@ describe('useAuthStore', () => {
   it('logs out remotely, unsubscribes push, closes SSE, and clears local state', async () => {
     const store = useAuthStore()
     store.login(createToken({ idx: 13, email: 'logout@example.com', exp: futureExp() }))
-    postApi.unsubscribeWebPush.mockResolvedValueOnce({})
+    notificationApi.unsubscribeWebPush.mockResolvedValueOnce({})
     logoutSession.mockResolvedValueOnce({})
 
     await store.logout()
 
-    expect(postApi.unsubscribeWebPush).toHaveBeenCalledTimes(1)
+    expect(notificationApi.unsubscribeWebPush).toHaveBeenCalledTimes(1)
     expect(logoutSession).toHaveBeenCalledTimes(1)
     expect(sseApi.closeSse).toHaveBeenCalledWith({ id: 'sse-connection' })
     expect(store.isLogin).toBe(false)
@@ -138,39 +139,29 @@ describe('useAuthStore', () => {
     expect(store.user).toBeNull()
   })
 
-  it('routes notifications and workspace events through one SSE connection', () => {
+  it('routes notifications and chat events through one SSE connection', () => {
     const notificationListener = vi.fn()
     const messageListener = vi.fn()
-    const titleListener = vi.fn()
-    const roleListener = vi.fn()
     const previewListener = vi.fn()
     window.addEventListener('sse-notification', notificationListener)
     window.addEventListener('sse-new-message', messageListener)
-    window.addEventListener('sse-title-updated', titleListener)
-    window.addEventListener('sse-role-changed', roleListener)
     window.addEventListener('sse-chat-preview-update', previewListener)
 
     try {
       const store = useAuthStore()
       store.login(createToken({ idx: 21, email: 'events@example.com', exp: futureExp() }))
 
-      const options = sseApi.connectWorkspaceSse.mock.calls[0][0]
+      const options = sseApi.connectRealtimeSse.mock.calls[0][0]
       options.onNotification({ id: 'notification' })
       options.onNewMessage({ id: 'message' })
-      options.onTitleUpdated({ id: 'title' })
-      options.onRoleChanged({ id: 'role' })
       options.onChatPreviewUpdated({ id: 'preview' })
 
       expect(notificationListener).toHaveBeenCalledTimes(2)
       expect(messageListener).toHaveBeenCalledTimes(1)
-      expect(titleListener).toHaveBeenCalledTimes(1)
-      expect(roleListener).toHaveBeenCalledTimes(1)
       expect(previewListener).toHaveBeenCalledTimes(1)
     } finally {
       window.removeEventListener('sse-notification', notificationListener)
       window.removeEventListener('sse-new-message', messageListener)
-      window.removeEventListener('sse-title-updated', titleListener)
-      window.removeEventListener('sse-role-changed', roleListener)
       window.removeEventListener('sse-chat-preview-update', previewListener)
     }
   })
@@ -193,13 +184,13 @@ describe('useAuthStore', () => {
     store.login(firstToken)
     store.setToken(firstToken)
 
-    expect(sseApi.connectWorkspaceSse).toHaveBeenCalledTimes(1)
+    expect(sseApi.connectRealtimeSse).toHaveBeenCalledTimes(1)
 
     store.setToken(secondToken)
 
     expect(sseApi.closeSse).toHaveBeenCalledWith({ id: 'sse-connection' })
-    expect(sseApi.connectWorkspaceSse).toHaveBeenCalledTimes(2)
-    expect(sseApi.connectWorkspaceSse).toHaveBeenLastCalledWith(
+    expect(sseApi.connectRealtimeSse).toHaveBeenCalledTimes(2)
+    expect(sseApi.connectRealtimeSse).toHaveBeenLastCalledWith(
       expect.objectContaining({
         userId: 23,
         accessToken: secondToken,
@@ -214,22 +205,22 @@ describe('useAuthStore', () => {
       const store = useAuthStore()
       store.login(createToken({ idx: 25, email: 'retry@example.com', exp: futureExp() }))
 
-      const firstOptions = sseApi.connectWorkspaceSse.mock.calls[0][0]
+      const firstOptions = sseApi.connectRealtimeSse.mock.calls[0][0]
       firstOptions.onError()
       firstOptions.onError()
 
       vi.advanceTimersByTime(4_999)
-      expect(sseApi.connectWorkspaceSse).toHaveBeenCalledTimes(1)
+      expect(sseApi.connectRealtimeSse).toHaveBeenCalledTimes(1)
 
       vi.advanceTimersByTime(1)
-      expect(sseApi.connectWorkspaceSse).toHaveBeenCalledTimes(2)
+      expect(sseApi.connectRealtimeSse).toHaveBeenCalledTimes(2)
 
-      const secondOptions = sseApi.connectWorkspaceSse.mock.calls[1][0]
+      const secondOptions = sseApi.connectRealtimeSse.mock.calls[1][0]
       secondOptions.onError()
       await store.logout({ remote: false, unsubscribe: false })
       vi.runAllTimers()
 
-      expect(sseApi.connectWorkspaceSse).toHaveBeenCalledTimes(2)
+      expect(sseApi.connectRealtimeSse).toHaveBeenCalledTimes(2)
     } finally {
       vi.useRealTimers()
     }
@@ -245,16 +236,16 @@ describe('useAuthStore', () => {
       refreshAccessToken.mockResolvedValueOnce({ accessToken: refreshedToken })
 
       store.login(initialToken)
-      expect(sseApi.connectWorkspaceSse).toHaveBeenCalledTimes(1)
+      expect(sseApi.connectRealtimeSse).toHaveBeenCalledTimes(1)
 
-      const firstOptions = sseApi.connectWorkspaceSse.mock.calls[0][0]
+      const firstOptions = sseApi.connectRealtimeSse.mock.calls[0][0]
       firstOptions.onError({ status: 401 })
 
       await vi.advanceTimersByTimeAsync(5_000)
 
       expect(refreshAccessToken).toHaveBeenCalledTimes(1)
-      expect(sseApi.connectWorkspaceSse).toHaveBeenCalledTimes(2)
-      expect(sseApi.connectWorkspaceSse).toHaveBeenLastCalledWith(
+      expect(sseApi.connectRealtimeSse).toHaveBeenCalledTimes(2)
+      expect(sseApi.connectRealtimeSse).toHaveBeenLastCalledWith(
         expect.objectContaining({
           userId: 27,
           accessToken: refreshedToken,
@@ -276,7 +267,7 @@ describe('useAuthStore', () => {
     secretStore.showHiddenFolders = true
     secretStore.unlockedFolderIds = { '88': true }
 
-    postApi.unsubscribeWebPush.mockResolvedValueOnce({})
+    notificationApi.unsubscribeWebPush.mockResolvedValueOnce({})
     logoutSession.mockResolvedValueOnce({})
     await store.logout()
 
