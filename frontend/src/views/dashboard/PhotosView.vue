@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useFileStore } from "@/stores/useFileStore.js";
 import { useHeaderSearchStore } from "@/stores/useHeaderSearchStore.js";
@@ -8,11 +8,23 @@ import { downloadFileAsset } from "@/api/filesApi.js";
 import { getCachedFileThumbnailUrl, loadFileThumbnailUrl } from "@/utils/fileThumbnailCache.js";
 import { isEncryptedVaultFile, resolveFilePlaybackUrl, resolveFileThumbnailFallbackUrl } from "@/utils/fileMediaUrl.js";
 import { triggerDesktopUpload } from "@/utils/desktopDropUpload.js";
-import { matchesSearchItem } from "@/utils/fileSearch.js";
-import BaseFileShareDialog from "@/components/BaseFileShareDialog.vue";
-import DownloadShareLinkDialog from "@/components/DownloadShareLinkDialog.vue";
 import { BASE_SHARE_PERMISSION_OPTIONS, useBaseFileShareDialog } from "@/components/useBaseFileShareDialog.js";
 import { useDownloadShareLinkDialog } from "@/components/useDownloadShareLinkDialog.js";
+import {
+  PHOTO_DENSITY_LABELS,
+  PHOTO_DENSITY_ORDER,
+  filterPhotoItems,
+  getAlbumGridColumnsClass,
+  getPhotoGridColumnsClass,
+  getPhotoThumbAspectClass,
+  getPhotoThumbFitClass,
+  groupPhotosTimeline,
+  sortPhotoItems,
+} from "./photos/photosViewHelpers.js";
+
+const BaseFileShareDialog = defineAsyncComponent(() => import("@/components/BaseFileShareDialog.vue"));
+const DownloadShareLinkDialog = defineAsyncComponent(() => import("@/components/DownloadShareLinkDialog.vue"));
+const PhotosExcludedModal = defineAsyncComponent(() => import("@/components/photos/PhotosExcludedModal.vue"));
 
 const props = defineProps({
   vaultOnly: {
@@ -36,13 +48,6 @@ const localSearchQuery = ref("");
 const scopeFilter = ref("all"); // 'all' | 'owned' | 'shared'
 const categoryFilter = ref("all"); // 'all' | 'camera' | 'screenshot'
 const sortOrder = ref("date-desc"); // 'date-desc' | 'date-asc' | 'name-asc' | 'size-desc'
-const PHOTO_DENSITY_ORDER = ["compact", "normal", "large", "xlarge"];
-const PHOTO_DENSITY_LABELS = {
-  compact: "작게",
-  normal: "보통",
-  large: "크게",
-  xlarge: "특대",
-};
 const gridDensity = computed(() => {
   const val = mediaPhotoStore.preferences.photoGridDensity;
   return PHOTO_DENSITY_ORDER.includes(val) ? val : "normal";
@@ -258,46 +263,17 @@ const activeAlbum = computed(() => {
   return albums.value.find((a) => a.id === selectedAlbumId.value) || null;
 });
 
-const filterPhotoPool = (photos = []) => {
-  return photos.filter((photo) => {
-    if (!photo) return false;
-    if (!props.vaultOnly) {
-      if (scopeFilter.value === "owned" && photo.sharedWithMe) return false;
-      if (scopeFilter.value === "shared" && !photo.sharedWithMe) return false;
-    }
-    if (categoryFilter.value !== "all" && photo.photoCategory !== categoryFilter.value) return false;
-    if (activeMonthJump.value !== "all" && photo.yearMonthKey !== activeMonthJump.value) return false;
-
-    const matchesQueryAndExt = matchesSearchItem({
-      name: photo.name,
-      extension: photo.extension,
-      isFolder: false,
-      searchQuery: effectiveSearchQuery.value,
-      extensionFilter: headerSearchState.value?.extensionFilter || "all",
-      extraSearchText: [photo.displayTitle, photo.yearMonthLabel, photo.dayLabel, photo.folderPathLabel],
-    });
-    if (!matchesQueryAndExt) {
-      return false;
-    }
-
-    return true;
+const filterPhotoPool = (photos = []) =>
+  filterPhotoItems(photos, {
+    vaultOnly: props.vaultOnly,
+    scopeFilter: scopeFilter.value,
+    categoryFilter: categoryFilter.value,
+    activeMonthJump: activeMonthJump.value,
+    searchQuery: effectiveSearchQuery.value,
+    extensionFilter: headerSearchState.value?.extensionFilter || "all",
   });
-};
 
-const sortPhotoPool = (photos = []) => {
-  const copy = [...photos];
-  switch (sortOrder.value) {
-    case "date-asc":
-      return copy.sort((a, b) => a.effectiveDateMs - b.effectiveDateMs);
-    case "name-asc":
-      return copy.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ko-KR"));
-    case "size-desc":
-      return copy.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
-    case "date-desc":
-    default:
-      return copy.sort((a, b) => b.effectiveDateMs - a.effectiveDateMs);
-  }
-};
+const sortPhotoPool = (photos = []) => sortPhotoItems(photos, sortOrder.value);
 
 const basePhotoPool = computed(() => {
   if (activeAlbum.value) {
@@ -332,88 +308,16 @@ const visiblePhotos = computed(() => {
 });
 
 // Group photos by Year-Month -> Day for Timeline View
-const timelineGroups = computed(() => {
-  const monthMap = new Map();
-  for (const photo of visiblePhotos.value) {
-    if (!monthMap.has(photo.yearMonthKey)) {
-      monthMap.set(photo.yearMonthKey, {
-        yearMonthKey: photo.yearMonthKey,
-        yearMonthLabel: photo.yearMonthLabel,
-        daysMap: new Map(),
-        allPhotoIds: [],
-      });
-    }
-    const monthGroup = monthMap.get(photo.yearMonthKey);
-    monthGroup.allPhotoIds.push(String(photo.id));
-
-    if (!monthGroup.daysMap.has(photo.dayKey)) {
-      monthGroup.daysMap.set(photo.dayKey, {
-        dayKey: photo.dayKey,
-        dayLabel: photo.dayLabel,
-        photos: [],
-        photoIds: [],
-      });
-    }
-    const dayGroup = monthGroup.daysMap.get(photo.dayKey);
-    dayGroup.photos.push(photo);
-    dayGroup.photoIds.push(String(photo.id));
-  }
-
-  return Array.from(monthMap.values()).map((m) => ({
-    yearMonthKey: m.yearMonthKey,
-    yearMonthLabel: m.yearMonthLabel,
-    allPhotoIds: m.allPhotoIds,
-    days: Array.from(m.daysMap.values()),
-  }));
-});
+const timelineGroups = computed(() => groupPhotosTimeline(visiblePhotos.value));
 
 const displayedPhotos = computed(() =>
   timelineGroups.value.flatMap((monthGroup) => monthGroup.days.flatMap((dayGroup) => dayGroup.photos || []))
 );
 
-const gridColumnsClass = computed(() => {
-  switch (gridDensity.value) {
-    case "compact":
-      return "grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-1.5";
-    case "large":
-      return "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4";
-    case "xlarge":
-      return "grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-5";
-    case "normal":
-    default:
-      return "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2.5";
-  }
-});
-
-const albumGridColumnsClass = computed(() => {
-  switch (gridDensity.value) {
-    case "compact":
-      return "grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
-    case "large":
-      return "grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3";
-    case "xlarge":
-      return "grid-cols-1 gap-6 lg:grid-cols-2";
-    case "normal":
-    default:
-      return "grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
-  }
-});
-
-const photoThumbAspectClass = computed(() => {
-  switch (photoThumbAspect.value) {
-    case "portrait":
-      return "aspect-[3/4]";
-    case "landscape":
-      return "aspect-[4/3]";
-    case "square":
-    default:
-      return "aspect-square";
-  }
-});
-
-const photoThumbFitClass = computed(() =>
-  photoThumbFit.value === "contain" ? "object-contain bg-slate-950" : "object-cover"
-);
+const gridColumnsClass = computed(() => getPhotoGridColumnsClass(gridDensity.value));
+const albumGridColumnsClass = computed(() => getAlbumGridColumnsClass(gridDensity.value));
+const photoThumbAspectClass = computed(() => getPhotoThumbAspectClass(photoThumbAspect.value));
+const photoThumbFitClass = computed(() => getPhotoThumbFitClass(photoThumbFit.value));
 
 const setGridDensity = (density) => {
   const normalized = PHOTO_DENSITY_ORDER.includes(density) ? density : "normal";
@@ -2325,102 +2229,18 @@ onBeforeUnmount(() => {
     </Teleport>
 
     <!-- Excluded Photos & Folders Restore Modal -->
-    <Teleport to="body">
-      <div
-        v-if="isExcludedPhotosModalOpen"
-        class="fixed inset-0 z-[290] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
-        @click.self="isExcludedPhotosModalOpen = false"
-      >
-        <div
-          class="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
-        >
-          <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
-            <div>
-              <h3 class="text-base font-black text-[var(--text-main)]">사진첩 제외 항목 관리</h3>
-              <p class="mt-0.5 text-xs text-[var(--text-muted)]">
-                사진첩에서만 숨겨둔 항목입니다. {{ storageNoun }}의 원본 파일은 그대로 유지됩니다.
-              </p>
-            </div>
-            <button
-              type="button"
-              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              @click="isExcludedPhotosModalOpen = false"
-            >
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-
-          <div class="flex-1 space-y-2.5 overflow-y-auto p-5 text-xs">
-            <div
-              v-if="totalExcludedPhotosCount === 0"
-              class="rounded-2xl border border-dashed border-[var(--border-color)] py-10 text-center text-[var(--text-muted)]"
-            >
-              제외된 사진이나 폴더가 없습니다.
-            </div>
-
-            <div
-              v-for="folder in mediaPhotoStore.excludedPhotoFolders"
-              :key="'excluded-pfolder-' + folder.id"
-              class="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] px-4 py-3"
-            >
-              <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                <i class="fa-solid fa-folder text-amber-500"></i>
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-black text-[var(--text-main)]">{{ folder.name }}</p>
-                  <p class="truncate text-[11px] text-[var(--text-muted)]">{{ folder.pathLabel }}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                class="shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 font-extrabold text-white hover:bg-emerald-500"
-                @click="mediaPhotoStore.restoreExcludedPhotoFolder?.(folder.id)"
-              >
-                다시 표시
-              </button>
-            </div>
-
-            <div
-              v-for="photo in mediaPhotoStore.excludedPhotos"
-              :key="'excluded-photo-' + photo.id"
-              class="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] px-4 py-3"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-black text-[var(--text-main)]">{{ photo.name }}</p>
-                <p class="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
-                  {{ photo.folderPathLabel }} · {{ photo.dayLabel }}
-                </p>
-              </div>
-              <button
-                type="button"
-                class="shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 font-extrabold text-white hover:bg-emerald-500"
-                @click="mediaPhotoStore.restoreExcludedPhotoFiles?.([photo.id])"
-              >
-                다시 표시
-              </button>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between border-t border-[var(--border-color)] px-6 py-4 text-xs">
-            <button
-              v-if="totalExcludedPhotosCount >= 2"
-              type="button"
-              class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 font-extrabold text-emerald-500 hover:bg-emerald-500/20"
-              @click="handleRestoreAllExcludedPhotos"
-            >
-              모두 다시 표시 ({{ totalExcludedPhotosCount }}개)
-            </button>
-            <span v-else></span>
-            <button
-              type="button"
-              class="rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--text-secondary)] hover:text-[var(--text-main)]"
-              @click="isExcludedPhotosModalOpen = false"
-            >
-              닫기
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <PhotosExcludedModal
+      v-if="isExcludedPhotosModalOpen"
+      :open="isExcludedPhotosModalOpen"
+      :storage-noun="storageNoun"
+      :total-excluded-photos-count="totalExcludedPhotosCount"
+      :excluded-folders="mediaPhotoStore.excludedPhotoFolders || []"
+      :excluded-photos="mediaPhotoStore.excludedPhotos || []"
+      @close="isExcludedPhotosModalOpen = false"
+      @restore-folder="mediaPhotoStore.restoreExcludedPhotoFolder?.($event)"
+      @restore-photo="mediaPhotoStore.restoreExcludedPhotoFiles?.([$event])"
+      @restore-all="handleRestoreAllExcludedPhotos"
+    />
 
     <!-- Share Dialog -->
     <BaseFileShareDialog

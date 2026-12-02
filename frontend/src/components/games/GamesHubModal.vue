@@ -76,7 +76,8 @@ watch(
     frameRefreshKey.value = Date.now();
     isExpandedView.value = true;
     isSidebarCollapsed.value = false;
-  }
+  },
+  { immediate: true }
 );
 
 const selectGame = (gameId) => {

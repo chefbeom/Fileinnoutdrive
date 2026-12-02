@@ -66,12 +66,14 @@ public class FeaterService {
     @Value("${app.demo.email:demo@fileinnout.local}")
     private String demoEmail;
 
+    @Transactional
     public FeaterDto.SettingsRes getSettings(Long userIdx) {
         User user = getUser(userIdx);
         Feater settings = getOrCreateSettings(user);
         return toResponse(user, settings);
     }
 
+    @Transactional
     public FeaterDto.SettingsRes updateSettings(Long userIdx, FeaterDto.SettingsUpdateReq request) {
         if (request == null) {
             throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
@@ -441,6 +443,7 @@ public class FeaterService {
     }
 
     // 채팅에서 쓸 프로필사진
+    @Transactional(readOnly = true)
     public String resolveProfileImage(Long userIdx) {
         return featerRepository.findByUser_Idx(userIdx)
                 .map(f -> resolveProfileImagePreview(f.getProfileImageUrl()))

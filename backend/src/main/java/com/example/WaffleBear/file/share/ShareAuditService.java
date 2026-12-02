@@ -8,6 +8,7 @@ import com.example.WaffleBear.file.share.model.ShareDto;
 import com.example.WaffleBear.user.model.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
@@ -50,6 +51,7 @@ public class ShareAuditService {
                 .build());
     }
 
+    @Transactional(readOnly = true)
     public List<ShareDto.ShareAuditRes> listForUser(Long userIdx) {
         return shareAuditLogRepository
                 .findTop100ByOwnerIdxOrRecipientIdxOrActorIdxOrderByCreatedAtDesc(userIdx, userIdx, userIdx)
@@ -58,6 +60,7 @@ public class ShareAuditService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<ShareDto.ShareAuditRes> listForAdministrator() {
         return shareAuditLogRepository.findTop200ByOrderByCreatedAtDesc()
                 .stream()

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/useAuthStore.js";
 import { fetchSettingsProfile } from "@/api/featerApi.js";
@@ -39,8 +39,8 @@ import {
   supportsDirectorySearchScope,
   toHeaderNotificationItem,
 } from "./headerViewModel.js";
-import ProfileModal from "./ProfileModal.vue";
-import GamesHubModal from "@/components/games/GamesHubModal.vue";
+const ProfileModal = defineAsyncComponent(() => import("./ProfileModal.vue"));
+const GamesHubModal = defineAsyncComponent(() => import("@/components/games/GamesHubModal.vue"));
 import HeaderCustomNavGroup from "./layout/HeaderCustomNavGroup.vue";
 import notificationApi from "@/api/notificationApi.js";
 
@@ -675,6 +675,7 @@ watch(
 <template>
   <div>
     <ProfileModal
+      v-if="isProfileModalOpen"
       :is-open="isProfileModalOpen"
       :initial-tab="settingsTab"
       :settings-profile="settingsProfile"
@@ -682,7 +683,12 @@ watch(
       @close="handleCloseProfileModal"
       @saved="handleSavedProfile"
     />
-    <GamesHubModal :is-open="isGamesModalOpen" :can-access="canUseGames" @close="handleCloseGamesModal" />
+    <GamesHubModal
+      v-if="isGamesModalOpen"
+      :is-open="isGamesModalOpen"
+      :can-access="canUseGames"
+      @close="handleCloseGamesModal"
+    />
 
     <header class="header-container">
       <div class="header-main-row">

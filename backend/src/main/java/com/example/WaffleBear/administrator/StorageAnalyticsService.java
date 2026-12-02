@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -48,6 +49,7 @@ public class StorageAnalyticsService {
     private final DataTransferLedgerRepository dataTransferLedgerRepository;
     private final ObjectProvider<UploadService> uploadServiceProvider;
 
+    @Transactional
     public AdministratorDto.StorageAnalyticsRes getStorageAnalytics(AuthUserDetails adminUser, String rangeCode) {
         validateAdministrator(adminUser);
 
@@ -155,6 +157,7 @@ public class StorageAnalyticsService {
                 .build();
     }
 
+    @Transactional
     public AdministratorDto.StorageAnalyticsRes updateProviderCapacity(
             AuthUserDetails adminUser,
             AdministratorDto.StorageCapacityUpdateReq request,

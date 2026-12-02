@@ -14,6 +14,10 @@ import java.time.LocalDateTime;
 @Getter
 @AllArgsConstructor
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_chat_messages_room_created", columnList = "rooms_idx, created_at"),
+        @Index(name = "idx_chat_messages_sender", columnList = "users_idx")
+})
 @Builder
 @NoArgsConstructor
 public class ChatMessages {

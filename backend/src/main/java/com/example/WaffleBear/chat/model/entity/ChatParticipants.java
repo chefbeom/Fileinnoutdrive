@@ -11,6 +11,10 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_chat_participants_room_user", columnList = "chat_rooms_idx, users_idx"),
+        @Index(name = "idx_chat_participants_user", columnList = "users_idx")
+})
 public class ChatParticipants {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

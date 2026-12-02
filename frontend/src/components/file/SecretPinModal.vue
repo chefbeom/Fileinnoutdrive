@@ -184,7 +184,8 @@ watch(
     } else {
       pinInputRef.value?.focus();
     }
-  }
+  },
+  { immediate: true }
 );
 
 const handleSubmit = async () => {

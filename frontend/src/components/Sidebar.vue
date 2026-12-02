@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import BrandLogoIcon from "@/components/BrandLogoIcon.vue";
 import FileUpload from "@/components/function/FilesUploadWidget.vue";
@@ -10,8 +10,9 @@ import { useMediaPhotoStore } from "@/stores/useMediaPhotoStore.js";
 import { useSecretFolderStore } from "@/stores/useSecretFolderStore.js";
 import { useUiLayoutStore } from "@/stores/useUiLayoutStore.js";
 import { isItemInSidebar } from "@/stores/uiLayoutModel.js";
-import FilePreviewModal from "@/components/FilePreviewModal.vue";
-import StorageShareCenterModal from "@/components/StorageShareCenterModal.vue";
+import { formatBytes } from "@/utils/formatBytes.js";
+const FilePreviewModal = defineAsyncComponent(() => import("@/components/FilePreviewModal.vue"));
+const StorageShareCenterModal = defineAsyncComponent(() => import("@/components/StorageShareCenterModal.vue"));
 
 const authStore = useAuthStore();
 const fileStore = useFileStore();
@@ -197,20 +198,6 @@ const toggleSidebar = () => {
   isSidebarOpen.value = !isSidebarOpen.value;
 };
 
-const formatBytes = (bytes) => {
-  const size = Number(bytes || 0);
-  if (!Number.isFinite(size) || size <= 0) {
-    return "0 B";
-  }
-
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  const unitIndex = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
-  const value = size / 1024 ** unitIndex;
-  const fractionDigits = unitIndex === 0 ? 0 : value >= 100 ? 0 : value >= 10 ? 1 : 2;
-
-  return `${value.toFixed(fractionDigits)} ${units[unitIndex]}`;
-};
-
 const storageSummary = computed(() => fileStore.storageSummary);
 
 const storageUsageWidth = computed(() => {
@@ -317,6 +304,7 @@ const getSidebarFileIconClass = (file) => {
 <template>
   <div class="relative">
     <FilePreviewModal
+      v-if="Boolean(sidebarPreviewFile)"
       :file="sidebarPreviewFile"
       :files="sidebarPreviewPool"
       @close="
@@ -326,6 +314,7 @@ const getSidebarFileIconClass = (file) => {
       @select-file="sidebarPreviewFile = $event"
     />
     <StorageShareCenterModal
+      v-if="isStorageShareModalOpen"
       :is-open="isStorageShareModalOpen"
       :initial-page="storageShareModalInitialPage"
       :initial-target-parent-id="storageShareModalTargetParentId"

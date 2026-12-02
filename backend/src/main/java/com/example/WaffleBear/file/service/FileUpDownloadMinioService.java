@@ -161,13 +161,16 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
             }
         }
 
-        List<FileInfo> allFiles = fileUpDownloadRepository.findAllByUser_IdxOrderByLastModifyDateDescUploadDateDesc(userIdx);
-        Set<Long> secretSubtreeIds = SecretTreeRules.collectHiddenOrVaultSubtreeIds(allFiles);
+        List<FileCommonDto.FileListItemRes> items = transactionTemplate.execute(status -> {
+            List<FileInfo> allFiles = fileUpDownloadRepository.findAllByUser_IdxOrderByLastModifyDateDescUploadDateDesc(userIdx);
+            Set<Long> secretSubtreeIds = SecretTreeRules.collectHiddenOrVaultSubtreeIds(allFiles);
 
-        List<FileCommonDto.FileListItemRes> items = allFiles.stream()
-                .filter(file -> file.getIdx() == null || !secretSubtreeIds.contains(file.getIdx()))
-                .map(this::toFileListItemMetadata)
-                .toList();
+            return allFiles.stream()
+                    .filter(file -> file.getIdx() == null || !secretSubtreeIds.contains(file.getIdx()))
+                    .map(this::toFileListItemMetadata)
+                    .toList();
+        });
+        items = items == null ? List.of() : items;
         fileListItemUrlService.prepareThumbnailUrls(items);
         return items.stream()
                 .map(item -> attachItemUrl(userIdx, item))
@@ -179,17 +182,20 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
         Long normalizedUserIdx = userIdx == null ? 0L : userIdx;
         requireVaultUnlocked(normalizedUserIdx);
 
-        List<FileInfo> allFiles = fileUpDownloadRepository.findAllByUser_IdxOrderByLastModifyDateDescUploadDateDesc(normalizedUserIdx);
-        Map<Long, FileInfo> fileById = allFiles.stream()
-                .filter(file -> file.getIdx() != null)
-                .collect(HashMap::new, (map, file) -> map.put(file.getIdx(), file), HashMap::putAll);
+        List<FileCommonDto.FileListItemRes> items = transactionTemplate.execute(status -> {
+            List<FileInfo> allFiles = fileUpDownloadRepository.findAllByUser_IdxOrderByLastModifyDateDescUploadDateDesc(normalizedUserIdx);
+            Map<Long, FileInfo> fileById = allFiles.stream()
+                    .filter(file -> file.getIdx() != null)
+                    .collect(HashMap::new, (map, file) -> map.put(file.getIdx(), file), HashMap::putAll);
 
-        List<FileCommonDto.FileListItemRes> items = allFiles.stream()
-                .filter(FileInfo::isVaultSpace)
-                .filter(file -> !file.isTrashed() && !FileTreeRules.hasTrashedAncestor(file, fileById))
-                .filter(file -> isSecretNodeAccessibleForCatalog(normalizedUserIdx, file))
-                .map(this::toFileListItemMetadata)
-                .toList();
+            return allFiles.stream()
+                    .filter(FileInfo::isVaultSpace)
+                    .filter(file -> !file.isTrashed() && !FileTreeRules.hasTrashedAncestor(file, fileById))
+                    .filter(file -> isSecretNodeAccessibleForCatalog(normalizedUserIdx, file))
+                    .map(this::toFileListItemMetadata)
+                    .toList();
+        });
+        items = items == null ? List.of() : items;
         fileListItemUrlService.prepareThumbnailUrls(items);
         return items.stream()
                 .map(item -> attachItemUrl(normalizedUserIdx, item))
@@ -1967,7 +1973,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     private FileCommonDto.FileListItemRes toFileListItemMetadata(FileInfo entity) {
-        return toFileListItemMetadata(entity, null, entity != null && entity.isVaultSpace(), entity != null && entity.isTrashed());
+        return FileMetadataHelper.toFileListItemMetadata(entity);
     }
 
     private FileCommonDto.FileListItemRes toFileListItemMetadata(
@@ -1976,69 +1982,12 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
             boolean vaultMode,
             boolean trashedOnly
     ) {
-        FileNodeType nodeType = FileTreeRules.resolveNodeType(entity);
-
-        return FileCommonDto.FileListItemRes.builder()
-                .idx(entity.getIdx())
-                .fileOriginName(entity.getFileOriginName())
-                .fileSaveName(entity.getFileSaveName())
-                .fileSavePath(entity.getFileSavePath())
-                .fileFormat(entity.getFileFormat())
-                .fileSize(entity.getFileSize())
-                .nodeType(nodeType.name())
-                .parentId(entity.getParent() != null ? entity.getParent().getIdx() : null)
-                .vaultOriginParentId(entity.getVaultOriginParentId())
-                .lockedFile(entity.isLockedFile())
-                .sharedFile(entity.isSharedFile())
-                .favorite(entity.isFavorite())
-                .trashed(entity.isTrashed())
-                .spaceType(entity.resolveSpaceType().name())
-                .encrypted(entity.isEncrypted())
-                .encryptionMode(entity.resolveEncryptionMode().name())
-                .hiddenFolder(entity.isHiddenFolder())
-                .pinEnabled(entity.isFolderPinEnabled())
-                .pinRegistered(entity.hasFolderPin())
-                .deletedAt(entity.getDeletedAt())
-                .uploadDate(entity.getUploadDate())
-                .lastModifyDate(entity.getLastModifyDate())
-                .locationPath(resolveLocationPath(entity, folderTree, vaultMode, trashedOnly))
-                .build();
-    }
-
-    private String resolveLocationPath(
-            FileInfo entity,
-            FolderTreeSnapshot folderTree,
-            boolean vaultMode,
-            boolean trashedOnly
-    ) {
-        String rootLabel = (vaultMode && trashedOnly)
-                ? "비밀 휴지통"
-                : (vaultMode ? "비밀 폴더" : "홈");
-        if (entity == null || entity.getParent() == null) {
-            return rootLabel;
-        }
-        Map<Long, FileInfo> folderMap = folderTree != null ? folderTree.folderMap() : Map.of();
-        List<String> segments = new ArrayList<>();
-        Set<Long> visited = new HashSet<>();
-        FileInfo current = entity.getParent();
-        if (current.getIdx() != null) {
-            current = folderMap.getOrDefault(current.getIdx(), current);
-        }
-        while (current != null && visited.add(current.getIdx())) {
-            String folderName = current.getFileOriginName();
-            if (folderName != null && !folderName.isBlank()) {
-                segments.add(folderName);
-            }
-            FileInfo nextParent = current.getParent();
-            current = nextParent != null && nextParent.getIdx() != null
-                    ? folderMap.getOrDefault(nextParent.getIdx(), nextParent)
-                    : nextParent;
-        }
-        Collections.reverse(segments);
-        if (segments.isEmpty()) {
-            return rootLabel;
-        }
-        return rootLabel + " / " + String.join(" / ", segments);
+        return FileMetadataHelper.toFileListItemMetadata(
+                entity,
+                folderTree != null ? folderTree.folderMap() : null,
+                vaultMode,
+                trashedOnly
+        );
     }
 
     private void requireVaultUnlocked(Long userIdx) {

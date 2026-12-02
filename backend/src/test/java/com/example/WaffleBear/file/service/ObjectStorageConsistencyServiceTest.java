@@ -5,6 +5,8 @@ import com.example.WaffleBear.file.version.FileVersionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -105,6 +107,36 @@ class ObjectStorageConsistencyServiceTest {
         verify(fileObjectDeletionService).deleteObjects(List.of("1/orphan.tmp"));
     }
 
+    @Test
+    void findCloudOrphanObjectsExcludesProtectedPrefixesAndRecentObjects() {
+        when(fileUpDownloadRepository.findStoredObjectKeys()).thenReturn(List.of("1/report.txt"));
+        when(fileVersionRepository.findStoredObjectKeys()).thenReturn(List.of());
+
+        Instant now = Instant.parse("2026-12-03T00:00:00Z");
+        Instant recent = now.minus(Duration.ofHours(2));
+        Instant stale = now.minus(Duration.ofHours(30));
+
+        ObjectStorageConsistencyService service = serviceWithCloudEntries(
+                List.of(
+                        new ObjectStorageConsistencyService.ListedObjectEntry("1/report.txt", stale),
+                        new ObjectStorageConsistencyService.ListedObjectEntry("thumbnails/root.jpg", stale),
+                        new ObjectStorageConsistencyService.ListedObjectEntry("1/thumbnails/video.jpg", stale),
+                        new ObjectStorageConsistencyService.ListedObjectEntry("chat/12/1/170000_photo.png", stale),
+                        new ObjectStorageConsistencyService.ListedObjectEntry("userProfileImage/1/profile.png", stale),
+                        new ObjectStorageConsistencyService.ListedObjectEntry("1/tmp/uploading.part1", recent),
+                        new ObjectStorageConsistencyService.ListedObjectEntry("1/tmp/abandoned.part1", stale)
+                ),
+                false
+        );
+
+        ObjectStorageConsistencyService.StorageObjectCleanupReport report =
+                service.findCloudOrphanObjects(100, Duration.ofHours(24), now);
+
+        assertThat(report.scannedCount()).isEqualTo(7);
+        assertThat(report.orphanObjectKeys()).containsExactly("1/tmp/abandoned.part1");
+        assertThat(report.orphanCount()).isEqualTo(1);
+    }
+
     private ObjectStorageConsistencyService serviceWithCloudObjects(List<String> objectKeys, boolean truncated) {
         return new ObjectStorageConsistencyService(
                 null,
@@ -116,6 +148,27 @@ class ObjectStorageConsistencyServiceTest {
             @Override
             ObjectStorageConsistencyService.ListedObjectKeys listCloudObjectKeys(int maxScan) {
                 return new ObjectStorageConsistencyService.ListedObjectKeys(objectKeys, truncated);
+            }
+        };
+    }
+
+    private ObjectStorageConsistencyService serviceWithCloudEntries(
+            List<ObjectStorageConsistencyService.ListedObjectEntry> entries,
+            boolean truncated
+    ) {
+        List<String> keys = entries.stream()
+                .map(ObjectStorageConsistencyService.ListedObjectEntry::objectKey)
+                .toList();
+        return new ObjectStorageConsistencyService(
+                null,
+                null,
+                fileUpDownloadRepository,
+                fileVersionRepository,
+                fileObjectDeletionService
+        ) {
+            @Override
+            ObjectStorageConsistencyService.ListedObjectKeys listCloudObjectKeys(int maxScan) {
+                return new ObjectStorageConsistencyService.ListedObjectKeys(keys, entries, truncated);
             }
         };
     }

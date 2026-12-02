@@ -58,6 +58,7 @@ app:
       initial-delay-ms: ${APP_STORAGE_ORPHAN_CLEANUP_INITIAL_DELAY_MS:600000}
       fixed-delay-ms: ${APP_STORAGE_ORPHAN_CLEANUP_FIXED_DELAY_MS:86400000}
       max-scan: ${APP_STORAGE_ORPHAN_CLEANUP_MAX_SCAN:10000}
+      min-age-hours: ${APP_STORAGE_ORPHAN_CLEANUP_MIN_AGE_HOURS:24}
   vault:
     encryption:
       master-key: ${VAULT_ENCRYPTION_MASTER_KEY:}
@@ -171,6 +172,7 @@ spring:
       idle-timeout: ${DB_IDLE_TIMEOUT_MS:300000}
 
   jpa:
+    open-in-view: false
     database-platform: org.hibernate.dialect.MariaDBDialect
     hibernate:
       ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}

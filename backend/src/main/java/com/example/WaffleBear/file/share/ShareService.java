@@ -53,6 +53,7 @@ public class ShareService {
 
 
 
+    @Transactional(readOnly = true)
     public List<ShareDto.SharedFileRes> sharedFileList(Long userIdx) {
         requireAuthenticated(userIdx);
 
@@ -65,6 +66,7 @@ public class ShareService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<ShareDto.SharedFileRes> pendingSharedFileList(Long userIdx) {
         requireAuthenticated(userIdx);
 
@@ -89,6 +91,7 @@ public class ShareService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<ShareDto.SentSharedFileRes> sentSharedFileList(Long userIdx) {
         requireAuthenticated(userIdx);
 
@@ -107,11 +110,13 @@ public class ShareService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<ShareDto.ShareAuditRes> shareAuditList(Long userIdx) {
         requireAuthenticated(userIdx);
         return shareAuditService.listForUser(userIdx);
     }
 
+    @Transactional(readOnly = true)
     public List<ShareDto.ShareInfoRes> getShareInfo(Long userIdx, Long fileIdx) {
         FileInfo file = getOwnedFile(userIdx, fileIdx);
 

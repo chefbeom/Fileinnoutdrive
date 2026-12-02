@@ -44,6 +44,7 @@ public class AdministratorService {
     @Autowired(required = false)
     private JwtFilter jwtFilter;
 
+    @Transactional(readOnly = true)
     public AdministratorDto.DashboardRes getDashboard(AuthUserDetails adminUser) {
         validateAdministrator(adminUser);
 
@@ -83,6 +84,7 @@ public class AdministratorService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
     public List<ShareDto.ShareAuditRes> getShareAuditLogs(AuthUserDetails adminUser) {
         validateAdministrator(adminUser);
         return shareAuditService.listForAdministrator();

@@ -213,7 +213,8 @@ watch(
       errorMessage.value = "";
       progressState.value = { completed: 0, total: 0, currentName: "" };
     }
-  }
+  },
+  { immediate: true }
 );
 
 watch(destinationMode, (mode) => {

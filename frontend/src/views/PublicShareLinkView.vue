@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BrandLogoIcon from "@/components/BrandLogoIcon.vue";
 import { fetchPublicShareLinkMeta, issuePublicSharePresignedUrl } from "@/api/publicShareLinkApi.js";
+import { formatBytes } from "@/utils/formatBytes.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -119,11 +120,7 @@ const handleDownload = async () => {
 
 const formatFileSize = (bytes) => {
   const num = Number(bytes || 0);
-  if (!Number.isFinite(num) || num <= 0) return "크기 정보 없음";
-  if (num < 1024) return `${num} B`;
-  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
-  if (num < 1024 * 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(num / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  return Number.isFinite(num) && num > 0 ? formatBytes(num) : "크기 정보 없음";
 };
 
 const formattedCountdown = computed(() => {

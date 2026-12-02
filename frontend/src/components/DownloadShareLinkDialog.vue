@@ -1,6 +1,8 @@
 <script setup>
 import { computed } from "vue";
 import { DOWNLOAD_LIMIT_PRESET_OPTIONS, DURATION_PRESET_OPTIONS } from "@/components/useDownloadShareLinkDialog.js";
+import { formatBytes } from "@/utils/formatBytes.js";
+import { formatDate } from "@/utils/formatDate.js";
 
 const props = defineProps({
   open: {
@@ -109,25 +111,17 @@ const policyPreviewText = computed(() => {
   return `${durationLabel} · ${countLabel} · ${passwordLabel}`;
 });
 
-const formatDateTime = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString("ko-KR", {
+const formatDateTime = (value) =>
+  formatDate(value, {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
   });
-};
 
 const formatFileSize = (bytes) => {
   const num = Number(bytes || 0);
-  if (!Number.isFinite(num) || num <= 0) return "";
-  if (num < 1024) return `${num} B`;
-  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
-  if (num < 1024 * 1024 * 1024) return `${(num / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(num / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  return Number.isFinite(num) && num > 0 ? formatBytes(num) : "";
 };
 
 const statusLabelMap = {

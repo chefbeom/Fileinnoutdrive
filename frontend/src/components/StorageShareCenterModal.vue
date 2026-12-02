@@ -1,6 +1,17 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { useFileStore } from "@/stores/useFileStore.js";
+import { formatBytes } from "@/utils/formatBytes.js";
+import { formatDate } from "@/utils/formatDate.js";
+import {
+  GIGABYTE,
+  TERABYTE,
+  normalizeFolderIdValue,
+  parseEmailText,
+  resolveFolderPathLabel,
+  toBytesFromAmountUnit,
+  toLocalDatetimeInputValue,
+} from "./storageShareModalHelpers.js";
 import { fetchGroupOverview, fetchRelationships } from "@/api/groupApi.js";
 import {
   cancelCapacityGrant,
@@ -45,9 +56,6 @@ const props = defineProps({
 
 const emit = defineEmits(["close"]);
 
-const GIGABYTE = 1024 * 1024 * 1024;
-const TERABYTE = 1024 * GIGABYTE;
-
 const fileStore = useFileStore();
 
 // 모달 페이지 구성 (역할별 분리)
@@ -63,54 +71,6 @@ const showCreateSpaceDetail = ref(false);
 const showGrantDetail = ref(false);
 const grantHistoryRoleTab = ref("outgoing"); // outgoing | incoming
 const expandedGrantDetailMap = ref({});
-
-const formatBytes = (bytes) => {
-  const size = Number(bytes || 0);
-  if (!Number.isFinite(size) || size <= 0) {
-    return "0 B";
-  }
-
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  const unitIndex = Math.min(Math.floor(Math.log(size) / Math.log(1024)), units.length - 1);
-  const value = size / 1024 ** unitIndex;
-  const fractionDigits = unitIndex === 0 ? 0 : value >= 100 ? 0 : value >= 10 ? 1 : 2;
-
-  return `${value.toFixed(fractionDigits)} ${units[unitIndex]}`;
-};
-
-const formatDate = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-  return new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-};
-
-const toLocalDatetimeInputValue = (date) => {
-  const d = date instanceof Date ? date : new Date(date);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
-
-const parseEmailText = (rawText) => {
-  return String(rawText || "")
-    .split(/[\s,;]+/)
-    .map((item) => item.trim())
-    .filter(Boolean);
-};
-
-const toBytesFromAmountUnit = (amount, unit) => {
-  const num = Number(amount || 0);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.round(num * (unit === "TB" ? TERABYTE : GIGABYTE));
-};
 
 const summary = computed(() => fileStore.storageSummary);
 
@@ -281,34 +241,7 @@ const createStorageForm = ref({
   emailsText: "",
 });
 
-const normalizeFolderIdValue = (value) => {
-  if (value === null || value === undefined || value === "") {
-    return null;
-  }
-  const num = Number(value);
-  return Number.isFinite(num) && num > 0 ? num : null;
-};
-
-const formatFolderPathLabel = (folderId) => {
-  const normalizedId = normalizeFolderIdValue(folderId);
-  if (!normalizedId) {
-    return "홈 (최상위)";
-  }
-  const pathSegments = typeof fileStore.getFolderPath === "function" ? fileStore.getFolderPath(normalizedId) : [];
-  if (Array.isArray(pathSegments) && pathSegments.length > 0) {
-    return `홈 / ${pathSegments.map((item) => item.name).join(" / ")}`;
-  }
-  const matched = (fileStore.driveFiles || []).find(
-    (file) => file?.type === "folder" && Number(file?.id) === normalizedId
-  );
-  if (matched?.name) {
-    return `홈 / ${matched.name}`;
-  }
-  if (Number(fileStore.currentFolder?.id) === normalizedId && fileStore.currentFolder?.name) {
-    return `홈 / ${fileStore.currentFolder.name}`;
-  }
-  return `폴더 #${normalizedId}`;
-};
+const formatFolderPathLabel = (folderId) => resolveFolderPathLabel(folderId, fileStore);
 
 const currentDriveFolderId = computed(() => normalizeFolderIdValue(fileStore.currentFolderId));
 const currentDriveFolderPathLabel = computed(() => formatFolderPathLabel(currentDriveFolderId.value));

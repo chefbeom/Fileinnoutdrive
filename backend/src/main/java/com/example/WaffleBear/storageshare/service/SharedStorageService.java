@@ -40,14 +40,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -59,9 +57,9 @@ public class SharedStorageService {
 
     private static final int APPROVAL_EXPIRY_DAYS = 7;
     private static final int TRASH_RETENTION_DAYS = 30;
-    private static final long PARTITION_SIZE_BYTES = 100L * 1024 * 1024;
-    private static final long CHUNK_SIZE_BYTES = 80L * 1024 * 1024;
-    private static final long MIN_FINAL_PARTITION_SIZE_BYTES = 10L * 1024 * 1024;
+    private static final long PARTITION_SIZE_BYTES = SharedStorageRules.PARTITION_SIZE_BYTES;
+    private static final long CHUNK_SIZE_BYTES = SharedStorageRules.CHUNK_SIZE_BYTES;
+    private static final long MIN_FINAL_PARTITION_SIZE_BYTES = SharedStorageRules.MIN_FINAL_PARTITION_SIZE_BYTES;
 
     private final SharedStorageRepository sharedStorageRepository;
     private final SharedStorageMemberRepository sharedStorageMemberRepository;
@@ -1429,51 +1427,13 @@ public class SharedStorageService {
                 votesByApproval.computeIfAbsent(vote.getApproval().getIdx(), ignored -> new ArrayList<>()).add(vote);
             }
         }
-
-        List<StorageShareDto.ApprovalRes> result = new ArrayList<>();
-        for (SharedStorageApproval approval : approvals) {
-            List<SharedStorageApprovalVote> votes = votesByApproval.getOrDefault(approval.getIdx(), List.of());
-            int approvedCount = (int) votes.stream().filter(SharedStorageApprovalVote::isApproved).count();
-            Boolean myVote = votes.stream()
-                    .filter(v -> v.getVoter() != null && Objects.equals(v.getVoter().getIdx(), viewerUserIdx))
-                    .map(SharedStorageApprovalVote::isApproved)
-                    .findFirst()
-                    .orElse(null);
-
-            List<StorageShareDto.VoteRes> voteDtos = votes.stream()
-                    .map(v -> StorageShareDto.VoteRes.builder()
-                            .voterIdx(v.getVoter() != null ? v.getVoter().getIdx() : null)
-                            .voterName(displayName(v.getVoter()))
-                            .voterEmail(v.getVoter() != null ? v.getVoter().getEmail() : null)
-                            .approved(v.isApproved())
-                            .votedAt(v.getVotedAt())
-                            .build())
-                    .toList();
-
-            User reqUser = approval.getRequester();
-            result.add(StorageShareDto.ApprovalRes.builder()
-                    .approvalIdx(approval.getIdx())
-                    .storageIdx(storageIdx)
-                    .approvalType(approval.getApprovalType().name())
-                    .status(approval.getStatus().name())
-                    .requesterIdx(reqUser != null ? reqUser.getIdx() : null)
-                    .requesterName(displayName(reqUser))
-                    .requesterEmail(reqUser != null ? reqUser.getEmail() : null)
-                    .targetNodeIdx(approval.getTargetNodeIdx())
-                    .targetLabel(approval.getTargetLabel())
-                    .targetUserIdx(approval.getTargetUserIdx())
-                    .reason(approval.getReason())
-                    .resultMessage(approval.getResultMessage())
-                    .requiredVoteCount(activeMemberCount)
-                    .approvedVoteCount(approvedCount)
-                    .myVote(myVote)
-                    .createdAt(approval.getCreatedAt())
-                    .expiresAt(approval.getExpiresAt())
-                    .resolvedAt(approval.getResolvedAt())
-                    .votes(voteDtos)
-                    .build());
-        }
-        return result;
+        return SharedStorageMapper.toApprovalResList(
+                storageIdx,
+                viewerUserIdx,
+                activeMemberCount,
+                approvals,
+                votesByApproval
+        );
     }
 
     private StorageShareDto.SharedStorageSummaryRes buildStorageSummary(
@@ -1487,15 +1447,10 @@ public class SharedStorageService {
                 .mapToLong(SharedStorageMember::safeContributionBytes)
                 .sum();
         long usedBytes = sumStorageUsedBytes(storageIdx);
-        long remainingBytes = Math.max(0L, totalCapacityBytes - usedBytes);
-        int usagePercent = totalCapacityBytes > 0L
-                ? (int) Math.min(100, Math.round((usedBytes * 100.0) / totalCapacityBytes))
-                : 0;
         int pendingApprovalCount = sharedStorageApprovalRepository
                 .findAllByStorage_IdxAndStatus(storageIdx, ApprovalStatus.PENDING)
                 .size();
 
-        User creator = storage.getCreator();
         FileInfo driveFolder = null;
         if (myMembership != null && myMembership.getUser() != null && myMembership.getUser().getIdx() != null) {
             driveFolder = fileUpDownloadRepository
@@ -1505,72 +1460,23 @@ public class SharedStorageService {
                     )
                     .orElse(null);
         }
-        Long driveFolderIdx = driveFolder != null ? driveFolder.getIdx() : null;
-        Long parentFolderId = driveFolder != null && driveFolder.getParent() != null
-                ? driveFolder.getParent().getIdx()
-                : null;
-        return StorageShareDto.SharedStorageSummaryRes.builder()
-                .storageIdx(storageIdx)
-                .name(storage.getName())
-                .description(storage.getDescription())
-                .status(storage.getStatus().name())
-                .creatorIdx(creator != null ? creator.getIdx() : null)
-                .creatorName(displayName(creator))
-                .creatorEmail(creator != null ? creator.getEmail() : null)
-                .myRole(myMembership != null && myMembership.getRole() != null ? myMembership.getRole().name() : MemberRole.MEMBER.name())
-                .myStatus(myMembership != null && myMembership.getStatus() != null ? myMembership.getStatus().name() : MemberStatus.INVITED.name())
-                .myContributionBytes(myMembership != null ? myMembership.safeContributionBytes() : 0L)
-                .myProposedContributionBytes(
-                        myMembership != null && myMembership.getProposedContributionBytes() != null
-                                ? Math.max(0L, myMembership.getProposedContributionBytes())
-                                : 0L
-                )
-                .totalCapacityBytes(totalCapacityBytes)
-                .usedBytes(usedBytes)
-                .remainingBytes(remainingBytes)
-                .usagePercent(usagePercent)
-                .activeMemberCount(activeMembers.size())
-                .pendingApprovalCount(pendingApprovalCount)
-                .driveFolderIdx(driveFolderIdx)
-                .parentFolderId(parentFolderId)
-                .createdAt(storage.getCreatedAt())
-                .trashedAt(storage.getTrashedAt())
-                .purgeAt(storage.getPurgeAt())
-                .build();
+        return SharedStorageMapper.toSummaryRes(
+                storage,
+                myMembership,
+                totalCapacityBytes,
+                usedBytes,
+                activeMembers.size(),
+                pendingApprovalCount,
+                driveFolder
+        );
     }
 
     private StorageShareDto.MemberRes toMemberRes(SharedStorageMember member) {
-        User u = member.getUser();
-        return StorageShareDto.MemberRes.builder()
-                .memberIdx(member.getIdx())
-                .userIdx(u != null ? u.getIdx() : null)
-                .userName(displayName(u))
-                .userEmail(u != null ? u.getEmail() : null)
-                .role(member.getRole().name())
-                .status(member.getStatus().name())
-                .contributionBytes(member.safeContributionBytes())
-                .proposedContributionBytes(member.getProposedContributionBytes() != null ? Math.max(0L, member.getProposedContributionBytes()) : 0L)
-                .createdAt(member.getCreatedAt())
-                .joinedAt(member.getJoinedAt())
-                .build();
+        return SharedStorageMapper.toMemberRes(member);
     }
 
     private StorageShareDto.NodeRes toNodeRes(SharedStorageNode node) {
-        User uploader = node.getUploader();
-        return StorageShareDto.NodeRes.builder()
-                .idx(node.getIdx())
-                .storageIdx(node.getStorage() != null ? node.getStorage().getIdx() : null)
-                .parentIdx(node.getParent() != null ? node.getParent().getIdx() : null)
-                .nodeType(node.getNodeType().name().toLowerCase(Locale.ROOT))
-                .name(node.getName())
-                .fileFormat(node.getFileFormat())
-                .fileSize(node.safeFileSize())
-                .uploaderIdx(uploader != null ? uploader.getIdx() : null)
-                .uploaderName(displayName(uploader))
-                .uploaderEmail(uploader != null ? uploader.getEmail() : null)
-                .createdAt(node.getCreatedAt())
-                .updatedAt(node.getUpdatedAt())
-                .build();
+        return SharedStorageMapper.toNodeRes(node);
     }
 
     private long sumActiveMemberContributions(Long storageIdx) {
@@ -1620,119 +1526,35 @@ public class SharedStorageService {
     }
 
     private String normalizeStorageName(String raw) {
-        String name = raw == null ? "" : raw.trim();
-        if (name.isEmpty() || name.length() > 100) {
-            throw BaseException.from(BaseResponseStatus.SHARED_STORAGE_INVALID_NAME);
-        }
-        return name;
+        return SharedStorageRules.normalizeStorageName(raw);
     }
 
     private String normalizeNodeName(String raw) {
-        String name = raw == null ? "" : raw.trim();
-        if (name.isEmpty() || name.length() > 200) {
-            throw BaseException.from(BaseResponseStatus.FILE_NAME_WRONG);
-        }
-        return name;
+        return SharedStorageRules.normalizeNodeName(raw);
     }
 
     private String normalizeFormat(String rawFormat, String originName) {
-        String format = rawFormat;
-        if (format == null || format.isBlank()) {
-            int dot = originName.lastIndexOf('.');
-            format = (dot > 0 && dot < originName.length() - 1) ? originName.substring(dot + 1) : "bin";
-        }
-        format = format.trim().replace(".", "").toLowerCase(Locale.ROOT);
-        if (format.isEmpty() || format.length() > 20) {
-            return "bin";
-        }
-        return format;
+        return SharedStorageRules.normalizeFormat(rawFormat, originName);
     }
 
     private String buildSharedStorageObjectKey(Long storageIdx, Long uploaderIdx, String originName) {
-        String safeName = originName.replaceAll("[^A-Za-z0-9._-]", "_");
-        return "shared-storage/" + storageIdx + "/" + uploaderIdx + "_" + UUID.randomUUID() + "_" + safeName;
+        return SharedStorageRules.buildSharedStorageObjectKey(storageIdx, uploaderIdx, originName);
     }
 
     private String normalizeOwnedSharedStorageFinalObjectKey(Long storageIdx, Long userIdx, String rawFinalObjectKey) {
-        String normalized = rawFinalObjectKey == null ? "" : rawFinalObjectKey.trim();
-        String expectedPrefix = "shared-storage/" + storageIdx + "/" + userIdx + "_";
-        if (normalized.isEmpty()
-                || !normalized.startsWith(expectedPrefix)
-                || containsUnsafeObjectKeyToken(normalized)
-                || normalized.contains(".part.")) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-        String suffix = normalized.substring(expectedPrefix.length());
-        if (suffix.isEmpty() || suffix.contains("/")) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-        return normalized;
+        return SharedStorageRules.normalizeOwnedSharedStorageFinalObjectKey(storageIdx, userIdx, rawFinalObjectKey);
     }
 
     private List<String> normalizeOwnedSharedStorageChunkKeys(String finalObjectKey, List<String> rawChunkKeys) {
-        if (rawChunkKeys == null || rawChunkKeys.isEmpty()) {
-            return List.of();
-        }
-
-        String partPrefix = finalObjectKey + ".part.";
-        List<String> normalizedKeys = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        for (String rawKey : rawChunkKeys) {
-            if (rawKey == null) {
-                continue;
-            }
-            String trimmed = rawKey.trim();
-            if (trimmed.isEmpty()) {
-                continue;
-            }
-            if (!trimmed.startsWith(partPrefix) || containsUnsafeObjectKeyToken(trimmed)) {
-                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-            }
-            String partIndex = trimmed.substring(partPrefix.length());
-            if (!partIndex.matches("^[0-9]+$")) {
-                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-            }
-            if (seen.add(trimmed)) {
-                normalizedKeys.add(trimmed);
-            }
-        }
-        return normalizedKeys;
-    }
-
-    private boolean containsUnsafeObjectKeyToken(String key) {
-        if (key.contains("..") || key.contains("\\")) {
-            return true;
-        }
-        return key.chars().anyMatch(ch -> ch < 32 || ch == 127);
+        return SharedStorageRules.normalizeOwnedSharedStorageChunkKeys(finalObjectKey, rawChunkKeys);
     }
 
     private List<Long> calculateChunkSizes(long fileSize) {
-        if (fileSize <= PARTITION_SIZE_BYTES) {
-            return Collections.singletonList(fileSize);
-        }
-        List<Long> chunks = new ArrayList<>();
-        long remaining = fileSize;
-        while (remaining > 0L) {
-            if (remaining <= CHUNK_SIZE_BYTES + MIN_FINAL_PARTITION_SIZE_BYTES) {
-                chunks.add(remaining);
-                break;
-            }
-            chunks.add(CHUNK_SIZE_BYTES);
-            remaining -= CHUNK_SIZE_BYTES;
-        }
-        return chunks;
+        return SharedStorageRules.calculateChunkSizes(fileSize);
     }
 
     private ApprovalType parseApprovalType(String raw) {
-        if (raw == null || raw.isBlank()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-        return switch (raw.trim().toUpperCase(Locale.ROOT)) {
-            case "DELETE_STORAGE" -> ApprovalType.DELETE_STORAGE;
-            case "DELETE_NODE" -> ApprovalType.DELETE_NODE;
-            case "REMOVE_MEMBER" -> ApprovalType.REMOVE_MEMBER;
-            default -> throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        };
+        return SharedStorageRules.parseApprovalType(raw);
     }
 
     private void deleteObjectKeysAfterCommit(List<String> objectKeys) {
@@ -1761,12 +1583,6 @@ public class SharedStorageService {
     }
 
     private String displayName(User user) {
-        if (user == null) {
-            return "알 수 없음";
-        }
-        if (user.getName() != null && !user.getName().isBlank()) {
-            return user.getName();
-        }
-        return user.getEmail() != null ? user.getEmail() : "사용자 #" + user.getIdx();
+        return SharedStorageRules.displayName(user);
     }
 }

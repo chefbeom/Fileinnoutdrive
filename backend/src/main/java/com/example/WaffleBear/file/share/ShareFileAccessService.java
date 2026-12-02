@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -203,6 +204,7 @@ class ShareFileAccessService {
         return downloadUrl;
     }
 
+    @Transactional
     FileCommonDto.FileListItemRes createFolderInSharedFolder(
             Long actorUserIdx,
             Long folderIdx,
@@ -255,6 +257,7 @@ class ShareFileAccessService {
         }
     }
 
+    @Transactional
     FileCommonDto.FileActionRes moveSharedFileToTrash(Long actorUserIdx, Long fileIdx) {
         FileShare share = getSharedRecord(actorUserIdx, fileIdx);
         if (!share.getEffectivePermission().canWrite()) {

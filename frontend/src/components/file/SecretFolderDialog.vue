@@ -228,7 +228,8 @@ watch(
     if (dialog.value.mode === "create") {
       nameInputRef.value?.focus();
     }
-  }
+  },
+  { immediate: true }
 );
 
 const handleSubmit = async () => {

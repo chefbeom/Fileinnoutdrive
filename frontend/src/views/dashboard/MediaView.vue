@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useFileStore } from "@/stores/useFileStore.js";
 import { useHeaderSearchStore } from "@/stores/useHeaderSearchStore.js";
@@ -8,13 +8,24 @@ import { downloadFileAsset } from "@/api/filesApi.js";
 import { getCachedFileThumbnailUrl, loadFileThumbnailUrl } from "@/utils/fileThumbnailCache.js";
 import { resolveFileThumbnailFallbackUrl } from "@/utils/fileMediaUrl.js";
 import { triggerDesktopUpload } from "@/utils/desktopDropUpload.js";
-import { matchesSearchItem } from "@/utils/fileSearch.js";
-import BaseFileShareDialog from "@/components/BaseFileShareDialog.vue";
-import DownloadShareLinkDialog from "@/components/DownloadShareLinkDialog.vue";
 import MediaHeaderToolbar from "@/components/media/MediaHeaderToolbar.vue";
 import MediaSettingsModal from "@/components/media/MediaSettingsModal.vue";
 import { BASE_SHARE_PERMISSION_OPTIONS, useBaseFileShareDialog } from "@/components/useBaseFileShareDialog.js";
 import { useDownloadShareLinkDialog } from "@/components/useDownloadShareLinkDialog.js";
+import {
+  MEDIA_DENSITY_ORDER,
+  filterMediaItems,
+  getMediaGridColsClass,
+  getMediaListThumbSizeClass,
+  getMediaThumbAspectClass,
+  getSeriesGridColsClass,
+  sortMediaItems,
+} from "./media/mediaViewHelpers.js";
+
+const BaseFileShareDialog = defineAsyncComponent(() => import("@/components/BaseFileShareDialog.vue"));
+const DownloadShareLinkDialog = defineAsyncComponent(() => import("@/components/DownloadShareLinkDialog.vue"));
+const MediaMergeSeriesModal = defineAsyncComponent(() => import("@/components/media/MediaMergeSeriesModal.vue"));
+const MediaRemovedSeriesModal = defineAsyncComponent(() => import("@/components/media/MediaRemovedSeriesModal.vue"));
 
 const props = defineProps({
   vaultOnly: {
@@ -39,7 +50,6 @@ const scopeFilter = ref("all"); // 'all' | 'owned' | 'shared'
 const statusFilter = ref("all"); // 'all' | 'unwatched' | 'watching' | 'completed'
 const sortOption = ref("added-desc"); // 'added-desc' | 'watched-desc' | 'duration-desc' | 'name-asc' | 'size-desc'
 const seriesEpisodeSortOption = ref("episode-asc"); // 'episode-asc' | 'added-desc' | 'watched-desc' | 'duration-desc' | 'name-asc' | 'size-desc'
-const MEDIA_DENSITY_ORDER = ["compact", "normal", "large", "xlarge"];
 const viewMode = computed(() => (mediaPhotoStore.preferences.mediaViewMode === "list" ? "list" : "card"));
 const gridDensity = computed(() => {
   const val = mediaPhotoStore.preferences.mediaGridDensity;
@@ -68,61 +78,10 @@ const setThumbAspect = (aspect) => {
   });
 };
 
-const mediaGridColsClass = computed(() => {
-  switch (gridDensity.value) {
-    case "compact":
-      return "grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
-    case "large":
-      return "grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3";
-    case "xlarge":
-      return "grid-cols-1 gap-6 lg:grid-cols-2";
-    case "normal":
-    default:
-      return "grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
-  }
-});
-
-const seriesGridColsClass = computed(() => {
-  switch (gridDensity.value) {
-    case "compact":
-      return "grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
-    case "large":
-      return "grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3";
-    case "xlarge":
-      return "grid-cols-1 gap-6 lg:grid-cols-2";
-    case "normal":
-    default:
-      return "grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
-  }
-});
-
-const thumbAspectClass = computed(() => {
-  switch (thumbAspect.value) {
-    case "classic":
-      return "aspect-[4/3]";
-    case "square":
-      return "aspect-square";
-    case "poster":
-      return "aspect-[3/4]";
-    case "video":
-    default:
-      return "aspect-video";
-  }
-});
-
-const listThumbSizeClass = computed(() => {
-  switch (gridDensity.value) {
-    case "compact":
-      return "h-11 w-20";
-    case "large":
-      return "h-24 w-44 max-sm:h-20 max-sm:w-32";
-    case "xlarge":
-      return "h-32 w-56 max-sm:h-24 max-sm:w-40";
-    case "normal":
-    default:
-      return "h-16 w-28 max-sm:h-14 max-sm:w-24";
-  }
-});
+const mediaGridColsClass = computed(() => getMediaGridColsClass(gridDensity.value));
+const seriesGridColsClass = computed(() => getSeriesGridColsClass(gridDensity.value));
+const thumbAspectClass = computed(() => getMediaThumbAspectClass(thumbAspect.value));
+const listThumbSizeClass = computed(() => getMediaListThumbSizeClass(gridDensity.value));
 
 const selectedIds = ref([]);
 const lastSelectedAnchorId = ref(null);
@@ -360,51 +319,16 @@ const effectiveSearchQuery = computed(() => {
   return (localQ || headerQ).toLowerCase();
 });
 
-const filterMediaPool = (items = []) => {
-  return items.filter((item) => {
-    if (!item) return false;
-
-    if (!props.vaultOnly) {
-      if (scopeFilter.value === "owned" && item.sharedWithMe) return false;
-      if (scopeFilter.value === "shared" && !item.sharedWithMe) return false;
-    }
-
-    if (statusFilter.value !== "all" && item.mediaKind === "video") {
-      if (statusFilter.value !== item.watchState) return false;
-    }
-
-    const matchesQueryAndExt = matchesSearchItem({
-      name: item.name,
-      extension: item.extension,
-      isFolder: false,
-      searchQuery: effectiveSearchQuery.value,
-      extensionFilter: headerSearchState.value?.extensionFilter || "all",
-      extraSearchText: [item.displayTitle, item.folderPathLabel, item.ownerName],
-    });
-    if (!matchesQueryAndExt) {
-      return false;
-    }
-
-    return true;
+const filterMediaPool = (items = []) =>
+  filterMediaItems(items, {
+    vaultOnly: props.vaultOnly,
+    scopeFilter: scopeFilter.value,
+    statusFilter: statusFilter.value,
+    searchQuery: effectiveSearchQuery.value,
+    extensionFilter: headerSearchState.value?.extensionFilter || "all",
   });
-};
 
-const sortMediaPool = (items = [], option = sortOption.value) => {
-  const copy = [...items];
-  switch (option) {
-    case "watched-desc":
-      return copy.sort((a, b) => (b.lastWatchedAtMs || 0) - (a.lastWatchedAtMs || 0));
-    case "duration-desc":
-      return copy.sort((a, b) => (b.durationSeconds || 0) - (a.durationSeconds || 0));
-    case "name-asc":
-      return copy.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ko-KR"));
-    case "size-desc":
-      return copy.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
-    case "added-desc":
-    default:
-      return copy.sort((a, b) => (b.uploadedAtMs || b.lastModifiedMs || 0) - (a.uploadedAtMs || a.lastModifiedMs || 0));
-  }
-};
+const sortMediaPool = (items = [], option = sortOption.value) => sortMediaItems(items, option);
 
 const filteredAllVideos = computed(() => sortMediaPool(filterMediaPool(mediaPhotoStore.allVideos)));
 const filteredContinueWatching = computed(() => filterMediaPool(mediaPhotoStore.continueWatchingVideos));
@@ -717,14 +641,6 @@ const handleRestoreAllRemovedSeries = () => {
     mediaPhotoStore.restoreExcludedMediaFiles?.(excludedIds);
   }
   isRemovedSeriesModalOpen.value = false;
-};
-
-const formatRemovedTimestamp = (isoStr) => {
-  if (!isoStr) return "";
-  const d = new Date(isoStr);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (v) => String(v).padStart(2, "0");
-  return `${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 const openMergeSelectedSeriesModal = (preselectedSeriesIds = selectedSeriesIds.value) => {
@@ -4542,187 +4458,31 @@ onBeforeUnmount(() => {
     </Teleport>
 
     <!-- Merge Series Modal -->
-    <Teleport to="body">
-      <div
-        v-if="isMergeSeriesModalOpen"
-        class="fixed inset-0 z-[290] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
-        @click.self="isMergeSeriesModalOpen = false"
-      >
-        <div
-          class="w-full max-w-lg rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] p-6 shadow-2xl space-y-4 text-xs"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-black text-[var(--text-main)]">시리즈 하나로 합치기 (병합)</h3>
-            <button type="button" class="text-[var(--text-muted)]" @click="isMergeSeriesModalOpen = false">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-
-          <p class="text-[var(--text-muted)]">
-            제목 변형이 특이하여 따로 분류된 시즌·특별편·극장판 시리즈들을 하나의 작품으로 묶습니다.
-          </p>
-
-          <div>
-            <label class="font-bold text-[var(--text-main)]">통합 시리즈 대표 제목 *</label>
-            <input
-              v-model="mergeCustomTitle"
-              type="text"
-              placeholder="통합 후 표시할 시리즈 제목 입력"
-              class="mt-1.5 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-input)] px-3.5 py-2.5 text-xs font-bold text-[var(--text-main)]"
-            />
-          </div>
-
-          <div>
-            <label class="font-bold text-[var(--text-main)]">
-              합칠 시리즈 선택 ({{ selectedSeriesIds.length }}개 선택됨)
-            </label>
-            <div class="mt-2 max-h-60 space-y-1.5 overflow-y-auto rounded-2xl border border-[var(--border-color)] p-2">
-              <label
-                v-for="s in mediaPhotoStore.resolvedMediaSeries || []"
-                :key="'merge-opt-' + s.id"
-                class="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 hover:bg-[var(--bg-input)]"
-              >
-                <div class="flex min-w-0 flex-1 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 rounded text-indigo-600"
-                    :checked="selectedSeriesIds.includes(String(s.id))"
-                    @change="toggleSelectSeriesCard(s.id)"
-                  />
-                  <span class="truncate font-bold text-[var(--text-main)]">{{ s.title }}</span>
-                </div>
-                <span class="shrink-0 text-[11px] text-[var(--text-muted)]">
-                  폴더 {{ s.totalFolderCount }}개 · {{ s.episodeCount }}화
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              class="rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--text-secondary)]"
-              @click="isMergeSeriesModalOpen = false"
-            >
-              취소
-            </button>
-            <button
-              type="button"
-              class="rounded-xl bg-blue-600 px-5 py-2 font-extrabold text-white hover:bg-blue-500"
-              @click="confirmMergeSeries"
-            >
-              선택한 시리즈 하나로 합치기
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <MediaMergeSeriesModal
+      v-if="isMergeSeriesModalOpen"
+      :open="isMergeSeriesModalOpen"
+      :title="mergeCustomTitle"
+      :series-list="mediaPhotoStore.resolvedMediaSeries || []"
+      :selected-series-ids="selectedSeriesIds"
+      @close="isMergeSeriesModalOpen = false"
+      @update:title="mergeCustomTitle = $event"
+      @toggle-series="toggleSelectSeriesCard"
+      @confirm="confirmMergeSeries"
+    />
 
     <!-- Removed Series Restore Modal -->
-    <Teleport to="body">
-      <div
-        v-if="isRemovedSeriesModalOpen"
-        class="fixed inset-0 z-[290] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
-        @click.self="isRemovedSeriesModalOpen = false"
-      >
-        <div
-          class="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[var(--border-color)] bg-[var(--bg-elevated)] shadow-2xl"
-        >
-          <div class="flex items-center justify-between border-b border-[var(--border-color)] px-6 py-4">
-            <div>
-              <h3 class="text-base font-black text-[var(--text-main)]">제외 · 내린 미디어 관리</h3>
-              <p class="mt-0.5 text-xs text-[var(--text-muted)]">
-                미디어 목록에서만 숨긴 항목입니다. {{ storageNoun }}의 원본 파일과 시청 기록은 유지됩니다.
-              </p>
-            </div>
-            <button
-              type="button"
-              class="text-[var(--text-muted)] hover:text-[var(--text-main)]"
-              @click="isRemovedSeriesModalOpen = false"
-            >
-              <i class="fa-solid fa-xmark"></i>
-            </button>
-          </div>
-
-          <div class="flex-1 space-y-3 overflow-y-auto p-5 text-xs">
-            <div
-              v-if="totalExcludedMediaCount === 0"
-              class="rounded-2xl border border-dashed border-[var(--border-color)] py-10 text-center text-[var(--text-muted)]"
-            >
-              현재 미디어 목록에서 내리거나 제외한 항목이 없습니다.
-            </div>
-
-            <div
-              v-for="entry in mediaPhotoStore.removedMediaSeries"
-              :key="'removed-ser-' + entry.id"
-              class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] px-4 py-3"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-black text-[var(--text-main)]">
-                  {{ entry.title }}
-                </p>
-                <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                  시리즈 · 시즌 {{ entry.seasonCount || 1 }}개
-                  <template v-if="entry.specialCount > 0"> · 특별편 {{ entry.specialCount }}개</template>
-                  · 총 {{ entry.episodeCount || 0 }}화
-                  <template v-if="entry.removedAt"> · {{ formatRemovedTimestamp(entry.removedAt) }} 내림</template>
-                </p>
-              </div>
-              <button
-                type="button"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 font-extrabold text-white transition hover:bg-blue-500"
-                @click="handleRestoreRemovedSeries(entry)"
-              >
-                <i class="fa-solid fa-arrow-up-from-bracket text-[11px]"></i>
-                <span>다시 올리기</span>
-              </button>
-            </div>
-
-            <div
-              v-for="video in mediaPhotoStore.excludedIndividualMediaVideos || []"
-              :key="'excluded-video-' + video.id"
-              class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-input)] px-4 py-3"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-black text-[var(--text-main)]">
-                  {{ video.displayTitle || video.name }}
-                </p>
-                <p class="mt-0.5 truncate text-[11px] text-[var(--text-muted)]">
-                  개별 제외 · {{ video.folderPathLabel }}
-                </p>
-              </div>
-              <button
-                type="button"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 font-extrabold text-white transition hover:bg-emerald-500"
-                @click="handleRestoreExcludedSingleMedia(video)"
-              >
-                <i class="fa-solid fa-eye text-[11px]"></i>
-                <span>다시 표시</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between border-t border-[var(--border-color)] px-6 py-4 text-xs">
-            <button
-              v-if="totalExcludedMediaCount >= 2"
-              type="button"
-              class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 font-extrabold text-emerald-500 hover:bg-emerald-500/20"
-              @click="handleRestoreAllRemovedSeries"
-            >
-              모두 다시 표시 ({{ totalExcludedMediaCount }}개)
-            </button>
-            <span v-else></span>
-            <button
-              type="button"
-              class="rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--text-secondary)] hover:text-[var(--text-main)]"
-              @click="isRemovedSeriesModalOpen = false"
-            >
-              닫기
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <MediaRemovedSeriesModal
+      v-if="isRemovedSeriesModalOpen"
+      :open="isRemovedSeriesModalOpen"
+      :storage-noun="storageNoun"
+      :total-excluded-media-count="totalExcludedMediaCount"
+      :removed-series="mediaPhotoStore.removedMediaSeries || []"
+      :excluded-videos="mediaPhotoStore.excludedIndividualMediaVideos || []"
+      @close="isRemovedSeriesModalOpen = false"
+      @restore-series="handleRestoreRemovedSeries"
+      @restore-video="handleRestoreExcludedSingleMedia"
+      @restore-all="handleRestoreAllRemovedSeries"
+    />
 
     <!-- Media Preferences & Library Settings Modal -->
     <MediaSettingsModal

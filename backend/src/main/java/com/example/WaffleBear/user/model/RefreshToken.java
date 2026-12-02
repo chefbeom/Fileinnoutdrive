@@ -9,6 +9,11 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_refresh_token_email", columnList = "email"),
+        @Index(name = "idx_refresh_token_token", columnList = "token"),
+        @Index(name = "idx_refresh_token_expiry", columnList = "expiry_date")
+})
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor

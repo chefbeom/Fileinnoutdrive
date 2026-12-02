@@ -1,22 +1,24 @@
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from "vue";
+import { defineAsyncComponent, ref, onMounted, onBeforeUnmount, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/useAuthStore.js"; // 스토어 추가
 import Sidebar from "../components/Sidebar.vue";
 import Header from "../components/Header.vue";
-import Chat from "@/components/Chat.vue";
-import MediaTheaterModal from "@/components/media/MediaTheaterModal.vue";
-import MiniPlayerWidget from "@/components/media/MiniPlayerWidget.vue";
-import PhotoLightboxModal from "@/components/photos/PhotoLightboxModal.vue";
-import SecretPinModal from "@/components/file/SecretPinModal.vue";
-import SecretFolderDialog from "@/components/file/SecretFolderDialog.vue";
 import { useMediaPhotoStore } from "@/stores/useMediaPhotoStore.js";
+import { useSecretFolderStore } from "@/stores/useSecretFolderStore.js";
 import { registerPushNotification } from "@/utils/pushNotification.js";
-import { api } from "@/plugins/axiosinterceptor.js";
+
+const Chat = defineAsyncComponent(() => import("@/components/Chat.vue"));
+const MediaTheaterModal = defineAsyncComponent(() => import("@/components/media/MediaTheaterModal.vue"));
+const MiniPlayerWidget = defineAsyncComponent(() => import("@/components/media/MiniPlayerWidget.vue"));
+const PhotoLightboxModal = defineAsyncComponent(() => import("@/components/photos/PhotoLightboxModal.vue"));
+const SecretPinModal = defineAsyncComponent(() => import("@/components/file/SecretPinModal.vue"));
+const SecretFolderDialog = defineAsyncComponent(() => import("@/components/file/SecretFolderDialog.vue"));
 
 const isChatOpen = ref(false);
 const authStore = useAuthStore();
 const mediaPhotoStore = useMediaPhotoStore();
+const secretFolderStore = useSecretFolderStore();
 const route = useRoute();
 
 watch(
@@ -55,16 +57,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener("open-chat-room", handleOpenChatRoom);
 });
-
-// 2. 서버에서 가져오기 (GET)
-const loadContent = async () => {
-  try {
-    const response = await api.get("/posts/1");
-    content.value = response.data.content;
-  } catch (error) {
-    console.error("불러오기 실패:", error);
-  }
-};
 </script>
 
 <template>
@@ -84,6 +76,7 @@ const loadContent = async () => {
     </div>
 
     <MediaTheaterModal
+      v-if="mediaPhotoStore.activeTheaterVideoId"
       :video-id="mediaPhotoStore.activeTheaterVideoId"
       :playlist-ids="mediaPhotoStore.activeTheaterPlaylistIds"
       :collection-id="mediaPhotoStore.activeTheaterCollectionId"
@@ -91,15 +84,16 @@ const loadContent = async () => {
     />
 
     <PhotoLightboxModal
+      v-if="mediaPhotoStore.activeLightboxPhotoId"
       :photo-id="mediaPhotoStore.activeLightboxPhotoId"
       :pool-ids="mediaPhotoStore.activeLightboxPoolIds"
       :initial-slideshow="mediaPhotoStore.activeLightboxSlideshow"
       @close="mediaPhotoStore.closePhotoLightbox()"
     />
 
-    <MiniPlayerWidget />
-    <SecretPinModal />
-    <SecretFolderDialog />
+    <MiniPlayerWidget v-if="mediaPhotoStore.miniPlayer.active && mediaPhotoStore.miniPlayer.fileId" />
+    <SecretPinModal v-if="secretFolderStore.pinModal.open" />
+    <SecretFolderDialog v-if="secretFolderStore.folderDialog.open" />
   </div>
 </template>
 

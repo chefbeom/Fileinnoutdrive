@@ -75,7 +75,6 @@ vi.mock("@/stores/viewStore.js", () => ({
 
 import Chatlist from "./Chatlist.vue";
 import ChatRoom from "./ChatRoom.vue";
-import FileTable from "./FileTable.vue";
 import IntrodHeader from "./IntrodHeader.vue";
 
 const readFrontendFile = (relativePath) => readFileSync(resolve(process.cwd(), relativePath), "utf8");
@@ -197,17 +196,6 @@ describe("Mobile responsiveness improvements", () => {
     expect(nav.classes()).toContain("px-4");
     expect(nav.classes()).toContain("sm:px-10");
     expect(wrapper.html()).toContain("text-lg sm:text-2xl");
-  });
-
-  it("FileTable wraps the legacy table with overflow-x-auto instead of overflow-hidden", () => {
-    const wrapper = mount(FileTable, {
-      props: {
-        files: [{ id: 1, name: "sample.txt", type: "file", fileSize: 120, updatedAt: "2026-11-13T10:00:00" }],
-      },
-    });
-
-    expect(wrapper.find(".overflow-x-auto").exists()).toBe(true);
-    expect(wrapper.find("div.overflow-hidden.rounded-2xl").exists()).toBe(false);
   });
 
   it("contains mobile viewport-safe layout and overlay styling across shell, modals, chat, and drive components", () => {

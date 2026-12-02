@@ -1,17 +1,18 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BaseFilePaginationBar from "./BaseFilePaginationBar.vue";
 import BaseFileSelectionBar from "./BaseFileSelectionBar.vue";
-import BaseFileShareDialog from "./BaseFileShareDialog.vue";
-import DownloadShareLinkDialog from "./DownloadShareLinkDialog.vue";
 import BaseFileToolbar from "./BaseFileToolbar.vue";
-import BaseFolderPropertyDialog from "./BaseFolderPropertyDialog.vue";
-import BaseFolderRenameDialog from "./BaseFolderRenameDialog.vue";
-import FilePreviewModal from "@/components/FilePreviewModal.vue";
 import FileCollectionView from "@/components/file/FileCollectionView.vue";
-import VaultImportModal from "@/components/file/VaultImportModal.vue";
-import VaultExportModal from "@/components/file/VaultExportModal.vue";
+
+const BaseFileShareDialog = defineAsyncComponent(() => import("./BaseFileShareDialog.vue"));
+const DownloadShareLinkDialog = defineAsyncComponent(() => import("./DownloadShareLinkDialog.vue"));
+const BaseFolderPropertyDialog = defineAsyncComponent(() => import("./BaseFolderPropertyDialog.vue"));
+const BaseFolderRenameDialog = defineAsyncComponent(() => import("./BaseFolderRenameDialog.vue"));
+const FilePreviewModal = defineAsyncComponent(() => import("@/components/FilePreviewModal.vue"));
+const VaultImportModal = defineAsyncComponent(() => import("@/components/file/VaultImportModal.vue"));
+const VaultExportModal = defineAsyncComponent(() => import("@/components/file/VaultExportModal.vue"));
 import { downloadFileAsset } from "@/api/filesApi.js";
 import { extractDropItems, isDesktopDragEvent, triggerDesktopUpload } from "@/utils/desktopDropUpload.js";
 import { useFileStore } from "@/stores/useFileStore.js";
@@ -405,12 +406,11 @@ const isInitialLoading = computed(
 );
 
 watch(
-  effectiveFiles,
-  (files) => {
-    const validIds = new Set((files || []).map((file) => String(file?.id)));
+  () => (effectiveFiles.value || []).map((file) => String(file?.id)).join("|"),
+  () => {
+    const validIds = new Set((effectiveFiles.value || []).map((file) => String(file?.id)));
     selectedIds.value = selectedIds.value.filter((id) => validIds.has(String(id)));
-  },
-  { deep: true }
+  }
 );
 
 watch(
@@ -553,15 +553,16 @@ watch(
 );
 
 watch(
-  serverListQuery,
-  (query) => {
+  () => (serverListQuery.value ? JSON.stringify(serverListQuery.value) : null),
+  () => {
+    const query = serverListQuery.value;
     if (!query) {
       return;
     }
 
     fileStore.fetchDrivePage(query).catch(() => {});
   },
-  { immediate: true, deep: true }
+  { immediate: true }
 );
 
 watch(
@@ -1892,6 +1893,7 @@ onBeforeUnmount(() => {
       @cancel-share="cancelShare"
     />
     <FilePreviewModal
+      v-if="Boolean(previewTarget)"
       :file="previewTarget"
       :files="paginatedFiles"
       :allow-download-link-share="!isVaultMode && !sharedLibrary"
@@ -1900,6 +1902,7 @@ onBeforeUnmount(() => {
       @share-download-link="openDownloadLinkDialog"
     />
     <DownloadShareLinkDialog
+      v-if="isDownloadLinkDialogOpen && Boolean(downloadLinkTargetFile)"
       v-model:duration-mode="downloadLinkDurationMode"
       v-model:custom-minutes="downloadLinkCustomMinutes"
       v-model:custom-expires-at="downloadLinkCustomExpiresAt"
@@ -1925,6 +1928,7 @@ onBeforeUnmount(() => {
       @copy="copyDownloadShareUrl"
     />
     <VaultImportModal
+      v-if="vaultImportModal.open"
       :open="vaultImportModal.open"
       :target-folder-id="vaultImportModal.targetFolderId"
       :target-folder-name="vaultImportModal.targetFolderName"
@@ -1932,6 +1936,7 @@ onBeforeUnmount(() => {
       @imported="handleVaultImported"
     />
     <VaultExportModal
+      v-if="vaultExportModal.open"
       :open="vaultExportModal.open"
       :items="vaultExportModal.items"
       @close="closeVaultExportModal"

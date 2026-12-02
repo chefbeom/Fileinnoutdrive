@@ -123,7 +123,8 @@ watch(
     if (!fileStore.storageSummary && !fileStore.storageLoading) {
       fileStore.fetchStorageSummary().catch(() => {});
     }
-  }
+  },
+  { immediate: true }
 );
 
 const profileInitials = computed(() => getProfileInitials(profileForm.value, authStore.user));

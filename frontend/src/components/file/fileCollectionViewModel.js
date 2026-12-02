@@ -1,5 +1,7 @@
 import { IMAGE_EXTENSIONS, VIDEO_EXTENSIONS } from "@/constants/fileTypes.js";
+import { getFileExtension } from "@/utils/folderTreeBuilder.js";
 import { formatBytes } from "@/utils/formatBytes.js";
+import { formatDate } from "@/utils/formatDate.js";
 import { resolveFilePlaybackUrl, resolveFileThumbnailFallbackUrl } from "@/utils/fileMediaUrl.js";
 
 const MAX_MANAGED_IMAGE_THUMBNAIL_BYTES = 50 * 1024 * 1024;
@@ -81,34 +83,11 @@ export function buildCollectionStyle(viewMode, resolvedColumns, itemSize = "larg
 }
 
 export function extractCollectionExtension(fileName = "") {
-  const lastDot = fileName.lastIndexOf(".");
-  if (lastDot < 0 || lastDot === fileName.length - 1) {
-    return "";
-  }
-
-  return fileName
-    .slice(lastDot + 1)
-    .trim()
-    .toLowerCase();
+  return getFileExtension(String(fileName || "").trim());
 }
 
 export function formatCollectionDisplayDate(value) {
-  if (!value) {
-    return "-";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+  return formatDate(value);
 }
 
 export function formatCollectionDisplaySize(file) {

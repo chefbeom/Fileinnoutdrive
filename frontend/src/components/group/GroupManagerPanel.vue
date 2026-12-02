@@ -16,6 +16,7 @@ import {
   removeRelationshipFromGroup,
   renameGroup,
 } from "@/api/groupApi.js";
+import { formatDate } from "@/utils/formatDate.js";
 
 const REQUEST_PAGE_SIZE = 6;
 
@@ -149,25 +150,6 @@ const groupCount = computed(() => groups.value.length);
 const relationshipCount = computed(() => allRelationships.value.length);
 const uncategorizedCount = computed(() => uncategorizedRelationships.value.length);
 const pendingRequestCount = computed(() => pendingRequestItems.value.length);
-
-const formatDate = (value) => {
-  if (!value) {
-    return "-";
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return String(value);
-  }
-
-  return new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-};
 
 const setActionKey = (key) => {
   activeActionKey.value = key;
