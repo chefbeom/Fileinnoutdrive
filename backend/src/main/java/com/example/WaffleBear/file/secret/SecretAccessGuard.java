@@ -2,9 +2,14 @@ package com.example.WaffleBear.file.secret;
 
 import com.example.WaffleBear.common.exception.BaseException;
 import com.example.WaffleBear.common.model.BaseResponseStatus;
+import com.example.WaffleBear.file.FileUpDownloadRepository;
 import com.example.WaffleBear.file.model.FileInfo;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.Hibernate;
+import org.hibernate.proxy.HibernateProxy;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -15,6 +20,9 @@ public class SecretAccessGuard {
 
     private final SecretTokenService secretTokenService;
     private final SecretRequestContext secretRequestContext;
+
+    @Autowired(required = false)
+    private FileUpDownloadRepository fileUpDownloadRepository;
 
     public boolean hasValidVaultToken(Long userIdx) {
         if (userIdx == null || userIdx <= 0) {
@@ -34,14 +42,15 @@ public class SecretAccessGuard {
     }
 
     public boolean isFolderUnlocked(Long userIdx, FileInfo folder) {
-        if (folder == null) {
+        FileInfo resolvedFolder = resolveAccessibleNode(folder);
+        if (resolvedFolder == null) {
             return true;
         }
-        if (folder.isVaultSpace() && !hasValidVaultToken(userIdx)) {
+        if (resolvedFolder.isVaultSpace() && !hasValidVaultToken(userIdx)) {
             return false;
         }
         Set<Long> unlockedIds = getUnlockedFolderIds(userIdx);
-        return areAllPinAncestorsUnlocked(folder, unlockedIds);
+        return areAllPinAncestorsUnlocked(resolvedFolder, unlockedIds);
     }
 
     public void assertNodeAccess(Long userIdx, FileInfo node, boolean allowRevealedHidden) {
@@ -54,6 +63,10 @@ public class SecretAccessGuard {
         Set<Long> visited = new HashSet<>();
 
         while (cursor != null) {
+            cursor = resolveAccessibleNode(cursor);
+            if (cursor == null) {
+                break;
+            }
             Long idx = cursor.getIdx();
             if (idx != null && !visited.add(idx)) {
                 break;
@@ -77,6 +90,10 @@ public class SecretAccessGuard {
         FileInfo cursor = node;
         Set<Long> visited = new HashSet<>();
         while (cursor != null) {
+            cursor = resolveAccessibleNode(cursor);
+            if (cursor == null) {
+                break;
+            }
             Long idx = cursor.getIdx();
             if (idx != null && !visited.add(idx)) {
                 break;
@@ -89,5 +106,36 @@ public class SecretAccessGuard {
             cursor = cursor.getParent();
         }
         return true;
+    }
+
+    private FileInfo resolveAccessibleNode(FileInfo node) {
+        if (node == null) {
+            return null;
+        }
+        boolean uninitialized = !Hibernate.isInitialized(node);
+        if (!uninitialized && node instanceof HibernateProxy proxy) {
+            var initializer = proxy.getHibernateLazyInitializer();
+            uninitialized = initializer != null && initializer.isUninitialized();
+        }
+        if (uninitialized
+                && !TransactionSynchronizationManager.isActualTransactionActive()
+                && fileUpDownloadRepository != null) {
+            Long proxyIdx = extractNodeIdxWithoutInit(node);
+            if (proxyIdx != null && proxyIdx > 0L) {
+                return fileUpDownloadRepository.findById(proxyIdx).orElse(null);
+            }
+            return null;
+        }
+        return node;
+    }
+
+    private Long extractNodeIdxWithoutInit(FileInfo node) {
+        if (node instanceof HibernateProxy proxy) {
+            Object identifier = proxy.getHibernateLazyInitializer().getIdentifier();
+            if (identifier instanceof Long id) {
+                return id;
+            }
+        }
+        return node.getIdx();
     }
 }

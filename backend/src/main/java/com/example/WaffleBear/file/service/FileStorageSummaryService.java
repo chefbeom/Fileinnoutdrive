@@ -8,6 +8,7 @@ import com.example.WaffleBear.file.secret.SecretTreeRules;
 import com.example.WaffleBear.file.version.FileVersionLifecycleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -25,6 +26,7 @@ public class FileStorageSummaryService {
     private final StoragePlanService storagePlanService;
     private final FileVersionLifecycleService fileVersionLifecycleService;
 
+    @Transactional(readOnly = true)
     public FileInfoDto.StorageSummaryRes getStorageSummary(Long userIdx) {
         List<FileInfo> userFiles = fileUpDownloadRepository.findAllByUser_Idx(userIdx);
         java.util.Set<Long> secretSubtreeIds = SecretTreeRules.collectHiddenOrVaultSubtreeIds(userFiles);

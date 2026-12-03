@@ -295,6 +295,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     @Override
+    @Transactional
     public FileCommonDto.FileListItemRes createFolder(Long userIdx, FileManageDto.FolderReq request) {
         if (request == null || request.getFolderName() == null || request.getFolderName().isBlank()) {
             throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
@@ -363,6 +364,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     @Override
+    @Transactional
     public FileCommonDto.FileActionRes moveToTrash(Long userIdx, Long fileIdx) {
         FileInfo target = getOwnedFile(userIdx, fileIdx);
         assertSecretNodeAccess(userIdx, target, true);
@@ -394,6 +396,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     @Override
+    @Transactional
     public FileCommonDto.FileActionRes restoreFromTrash(Long userIdx, Long fileIdx) {
         return restoreFilesFromTrash(userIdx, List.of(fileIdx));
     }
@@ -526,8 +529,20 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
             boolean movingIntoVault,
             boolean movingOutOfVault,
             FileInfo resolvedTargetParent,
+            Long resolvedTargetParentId,
+            Long originParentId,
             List<FileInfo> activeSubtreeNodes,
             List<FileInfo> trashedDescendants
+    ) {
+    }
+
+    private record MovePreparationResult(
+            Long effectiveTargetParentId,
+            List<MoveSubtreePlan> movePlans,
+            List<FileInfo> filesToEncrypt,
+            List<FileInfo> filesToDecrypt,
+            List<FileInfo> topLevelSources,
+            Map<Long, FileInfo> fileById
     ) {
     }
 
@@ -551,162 +566,188 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
             throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
         }
 
-        boolean vaultAccessChecked = false;
-        if (requestedTargetSpace == FileSpaceType.VAULT || requestedTargetSpace == FileSpaceType.DRIVE) {
-            requireVaultUnlocked(userIdx);
-            vaultAccessChecked = true;
-        }
-
-        boolean restoreOriginMode = requestedTargetSpace == FileSpaceType.DRIVE && restoreOriginalParent;
-        Long effectiveTargetParentId = restoreOriginMode ? null : targetParentId;
-
-        List<FileInfo> userFiles = fileUpDownloadRepository.findAllByUser_Idx(userIdx);
-        Map<Long, FileInfo> fileById = userFiles.stream()
-                .filter(file -> file.getIdx() != null)
-                .collect(HashMap::new, (map, file) -> map.put(file.getIdx(), file), HashMap::putAll);
-        FileInfo targetParent = resolveParentFolder(userIdx, effectiveTargetParentId);
-        if (targetParent != null) {
-            assertSecretNodeAccess(userIdx, targetParent, true);
-            if (requestedTargetSpace != null && targetParent.resolveSpaceType() != requestedTargetSpace) {
-                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+        MovePreparationResult prepared = transactionTemplate.execute(status -> {
+            boolean vaultAccessChecked = false;
+            if (requestedTargetSpace == FileSpaceType.VAULT || requestedTargetSpace == FileSpaceType.DRIVE) {
+                requireVaultUnlocked(userIdx);
+                vaultAccessChecked = true;
             }
-        }
 
-        List<FileInfo> requestedSources = fileIdxList.stream()
-                .filter(Objects::nonNull)
-                .distinct()
-                .map(fileIdx -> resolveOwnedFile(fileById, userIdx, fileIdx))
-                .toList();
+            boolean restoreOriginMode = requestedTargetSpace == FileSpaceType.DRIVE && restoreOriginalParent;
+            Long effectiveTargetParentId = restoreOriginMode ? null : targetParentId;
 
-        if (requestedSources.isEmpty()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-
-        Set<Long> requestedSourceIds = requestedSources.stream()
-                .map(FileInfo::getIdx)
-                .filter(Objects::nonNull)
-                .collect(HashSet::new, HashSet::add, HashSet::addAll);
-
-        List<FileInfo> topLevelSources = requestedSources.stream()
-                .filter(source -> !FileTreeRules.hasSelectedAncestor(source, requestedSourceIds, fileById))
-                .toList();
-
-        if (targetParent != null) {
-            for (FileInfo source : topLevelSources) {
-                if (source.getIdx().equals(targetParent.getIdx())) {
+            List<FileInfo> userFiles = fileUpDownloadRepository.findAllByUser_Idx(userIdx);
+            Map<Long, FileInfo> fileById = userFiles.stream()
+                    .filter(file -> file.getIdx() != null)
+                    .collect(HashMap::new, (map, file) -> map.put(file.getIdx(), file), HashMap::putAll);
+            FileInfo targetParent = resolveParentFolder(userIdx, effectiveTargetParentId);
+            if (targetParent != null) {
+                assertSecretNodeAccess(userIdx, targetParent, true);
+                if (requestedTargetSpace != null && targetParent.resolveSpaceType() != requestedTargetSpace) {
                     throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
                 }
             }
-        }
 
-        FileSpaceType targetSpace = targetParent != null
-                ? targetParent.resolveSpaceType()
-                : (requestedTargetSpace != null ? requestedTargetSpace : topLevelSources.get(0).resolveSpaceType());
-        if (targetSpace == FileSpaceType.VAULT && !vaultAccessChecked) {
-            requireVaultUnlocked(userIdx);
-        }
-        boolean targetHiddenOrVault = targetSpace == FileSpaceType.VAULT
-                || (targetParent != null && SecretTreeRules.hasHiddenAncestor(targetParent));
-        boolean explicitVaultDestination = requestedTargetSpace == FileSpaceType.VAULT
-                || (targetParent != null && targetParent.isVaultSpace());
-        boolean explicitDriveDestination = requestedTargetSpace == FileSpaceType.DRIVE;
+            List<FileInfo> requestedSources = fileIdxList.stream()
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .map(fileIdx -> resolveOwnedFile(fileById, userIdx, fileIdx))
+                    .toList();
 
-        List<MoveSubtreePlan> movePlans = new ArrayList<>();
-        List<FileInfo> filesToEncrypt = new ArrayList<>();
-        Set<Long> queuedEncryptionIds = new HashSet<>();
-        List<FileInfo> filesToDecrypt = new ArrayList<>();
-        Set<Long> queuedDecryptionIds = new HashSet<>();
-
-        for (FileInfo source : topLevelSources) {
-            if (source.isTrashed()) {
-                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-            }
-            assertSecretNodeAccess(userIdx, source, true);
-
-            boolean movingIntoVault = explicitVaultDestination
-                    && targetSpace == FileSpaceType.VAULT
-                    && source.resolveSpaceType() == FileSpaceType.DRIVE;
-            boolean movingOutOfVault = explicitDriveDestination
-                    && targetSpace == FileSpaceType.DRIVE
-                    && source.resolveSpaceType() == FileSpaceType.VAULT;
-            if (source.resolveSpaceType() != targetSpace && !movingIntoVault && !movingOutOfVault) {
+            if (requestedSources.isEmpty()) {
                 throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
             }
 
-            List<FileInfo> subtree = FileTreeRules.resolveNodeType(source) == FileNodeType.FOLDER
-                    ? FileTreeRules.collectTargetTree(source, userFiles)
-                    : List.of(source);
-
-            Set<Long> subtreeIds = subtree.stream()
+            Set<Long> requestedSourceIds = requestedSources.stream()
                     .map(FileInfo::getIdx)
                     .filter(Objects::nonNull)
                     .collect(HashSet::new, HashSet::add, HashSet::addAll);
 
-            if (targetParent != null && subtreeIds.contains(targetParent.getIdx())) {
-                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-            }
+            List<FileInfo> topLevelSources = requestedSources.stream()
+                    .filter(source -> !FileTreeRules.hasSelectedAncestor(source, requestedSourceIds, fileById))
+                    .toList();
 
-            FileInfo resolvedSourceTargetParent = (movingOutOfVault && restoreOriginMode)
-                    ? resolveVaultOriginDriveParent(userIdx, source, fileById, subtreeIds)
-                    : targetParent;
-
-            List<FileInfo> activeSubtreeNodes = new ArrayList<>();
-            List<FileInfo> trashedDescendants = new ArrayList<>();
-            for (FileInfo node : subtree) {
-                if (node != source && node.isTrashed()) {
-                    trashedDescendants.add(node);
-                } else {
-                    activeSubtreeNodes.add(node);
-                }
-            }
-
-            for (FileInfo node : activeSubtreeNodes) {
-                if (node != source) {
-                    assertSecretNodeAccess(userIdx, node, true);
-                }
-            }
-            FileTreeRules.ensureNoLockedFileNodes(activeSubtreeNodes);
-
-            if (targetHiddenOrVault) {
-                ensureNoSharedNodesInSubtree(activeSubtreeNodes);
-            }
-
-            if (movingIntoVault && vaultFileCryptoService != null) {
-                for (FileInfo activeNode : activeSubtreeNodes) {
-                    if (FileTreeRules.resolveNodeType(activeNode) == FileNodeType.FILE
-                            && !activeNode.isEncrypted()
-                            && activeNode.getFileSavePath() != null
-                            && !activeNode.getFileSavePath().isBlank()
-                            && (activeNode.getIdx() == null || queuedEncryptionIds.add(activeNode.getIdx()))) {
-                        filesToEncrypt.add(activeNode);
+            if (targetParent != null) {
+                for (FileInfo source : topLevelSources) {
+                    if (source.getIdx().equals(targetParent.getIdx())) {
+                        throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
                     }
                 }
             }
 
-            if (movingOutOfVault) {
-                for (FileInfo activeNode : activeSubtreeNodes) {
-                    if (FileTreeRules.resolveNodeType(activeNode) == FileNodeType.FILE
-                            && activeNode.isEncrypted()
-                            && activeNode.getFileSavePath() != null
-                            && !activeNode.getFileSavePath().isBlank()
-                            && (activeNode.getIdx() == null || queuedDecryptionIds.add(activeNode.getIdx()))) {
-                        if (vaultFileCryptoService == null) {
-                            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            FileSpaceType targetSpace = targetParent != null
+                    ? targetParent.resolveSpaceType()
+                    : (requestedTargetSpace != null ? requestedTargetSpace : topLevelSources.get(0).resolveSpaceType());
+            if (targetSpace == FileSpaceType.VAULT && !vaultAccessChecked) {
+                requireVaultUnlocked(userIdx);
+            }
+            boolean targetHiddenOrVault = targetSpace == FileSpaceType.VAULT
+                    || (targetParent != null && SecretTreeRules.hasHiddenAncestor(targetParent));
+            boolean explicitVaultDestination = requestedTargetSpace == FileSpaceType.VAULT
+                    || (targetParent != null && targetParent.isVaultSpace());
+            boolean explicitDriveDestination = requestedTargetSpace == FileSpaceType.DRIVE;
+
+            List<MoveSubtreePlan> movePlans = new ArrayList<>();
+            List<FileInfo> filesToEncrypt = new ArrayList<>();
+            Set<Long> queuedEncryptionIds = new HashSet<>();
+            List<FileInfo> filesToDecrypt = new ArrayList<>();
+            Set<Long> queuedDecryptionIds = new HashSet<>();
+
+            for (FileInfo source : topLevelSources) {
+                if (source.isTrashed()) {
+                    throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+                }
+                assertSecretNodeAccess(userIdx, source, true);
+
+                boolean movingIntoVault = explicitVaultDestination
+                        && targetSpace == FileSpaceType.VAULT
+                        && source.resolveSpaceType() == FileSpaceType.DRIVE;
+                boolean movingOutOfVault = explicitDriveDestination
+                        && targetSpace == FileSpaceType.DRIVE
+                        && source.resolveSpaceType() == FileSpaceType.VAULT;
+                if (source.resolveSpaceType() != targetSpace && !movingIntoVault && !movingOutOfVault) {
+                    throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+                }
+
+                List<FileInfo> subtree = FileTreeRules.resolveNodeType(source) == FileNodeType.FOLDER
+                        ? FileTreeRules.collectTargetTree(source, userFiles)
+                        : List.of(source);
+
+                Set<Long> subtreeIds = subtree.stream()
+                        .map(FileInfo::getIdx)
+                        .filter(Objects::nonNull)
+                        .collect(HashSet::new, HashSet::add, HashSet::addAll);
+
+                if (targetParent != null && subtreeIds.contains(targetParent.getIdx())) {
+                    throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+                }
+
+                FileInfo resolvedSourceTargetParent = (movingOutOfVault && restoreOriginMode)
+                        ? resolveVaultOriginDriveParent(userIdx, source, fileById, subtreeIds)
+                        : targetParent;
+                Long resolvedSourceTargetParentId = resolvedSourceTargetParent != null
+                        ? resolvedSourceTargetParent.getIdx()
+                        : null;
+                Long originParentId = source.getParent() != null
+                        ? source.getParent().getIdx()
+                        : null;
+
+                List<FileInfo> activeSubtreeNodes = new ArrayList<>();
+                List<FileInfo> trashedDescendants = new ArrayList<>();
+                for (FileInfo node : subtree) {
+                    if (node != source && node.isTrashed()) {
+                        trashedDescendants.add(node);
+                    } else {
+                        activeSubtreeNodes.add(node);
+                    }
+                }
+
+                for (FileInfo node : activeSubtreeNodes) {
+                    if (node != source) {
+                        assertSecretNodeAccess(userIdx, node, true);
+                    }
+                }
+                FileTreeRules.ensureNoLockedFileNodes(activeSubtreeNodes);
+
+                if (targetHiddenOrVault) {
+                    ensureNoSharedNodesInSubtree(activeSubtreeNodes);
+                }
+
+                if (movingIntoVault && vaultFileCryptoService != null) {
+                    for (FileInfo activeNode : activeSubtreeNodes) {
+                        if (FileTreeRules.resolveNodeType(activeNode) == FileNodeType.FILE
+                                && !activeNode.isEncrypted()
+                                && activeNode.getFileSavePath() != null
+                                && !activeNode.getFileSavePath().isBlank()
+                                && (activeNode.getIdx() == null || queuedEncryptionIds.add(activeNode.getIdx()))) {
+                            filesToEncrypt.add(activeNode);
                         }
-                        filesToDecrypt.add(activeNode);
                     }
                 }
+
+                if (movingOutOfVault) {
+                    for (FileInfo activeNode : activeSubtreeNodes) {
+                        if (FileTreeRules.resolveNodeType(activeNode) == FileNodeType.FILE
+                                && activeNode.isEncrypted()
+                                && activeNode.getFileSavePath() != null
+                                && !activeNode.getFileSavePath().isBlank()
+                                && (activeNode.getIdx() == null || queuedDecryptionIds.add(activeNode.getIdx()))) {
+                            if (vaultFileCryptoService == null) {
+                                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+                            }
+                            filesToDecrypt.add(activeNode);
+                        }
+                    }
+                }
+
+                movePlans.add(new MoveSubtreePlan(
+                        source,
+                        movingIntoVault,
+                        movingOutOfVault,
+                        resolvedSourceTargetParent,
+                        resolvedSourceTargetParentId,
+                        originParentId,
+                        activeSubtreeNodes,
+                        trashedDescendants
+                ));
             }
 
-            movePlans.add(new MoveSubtreePlan(
-                    source,
-                    movingIntoVault,
-                    movingOutOfVault,
-                    resolvedSourceTargetParent,
-                    activeSubtreeNodes,
-                    trashedDescendants
-            ));
-        }
+            return new MovePreparationResult(
+                    effectiveTargetParentId,
+                    movePlans,
+                    filesToEncrypt,
+                    filesToDecrypt,
+                    topLevelSources,
+                    fileById
+            );
+        });
+
+        Long effectiveTargetParentId = prepared.effectiveTargetParentId();
+        List<MoveSubtreePlan> movePlans = prepared.movePlans();
+        List<FileInfo> filesToEncrypt = prepared.filesToEncrypt();
+        List<FileInfo> filesToDecrypt = prepared.filesToDecrypt();
+        List<FileInfo> topLevelSources = prepared.topLevelSources();
+        Map<Long, FileInfo> fileById = prepared.fileById();
 
         // Encrypt or decrypt files outside DB transaction so large streams never hold DB locks.
         Map<FileInfo, VaultFileCryptoService.VaultEncryptionResult> encryptionResults = new java.util.IdentityHashMap<>();
@@ -752,10 +793,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
 
                 for (MoveSubtreePlan plan : movePlans) {
                     if (plan.movingIntoVault()) {
-                        Long originParentId = plan.source().getParent() != null
-                                ? plan.source().getParent().getIdx()
-                                : null;
-                        plan.source().rememberVaultOriginParent(originParentId);
+                        plan.source().rememberVaultOriginParent(plan.originParentId());
                     }
                     plan.source().changeParent(plan.resolvedTargetParent());
                     queueNodeForSave(nodesToSave, queuedNodeIds, plan.source());
@@ -786,9 +824,14 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
                         }
                         for (FileInfo trashedDescendant : plan.trashedDescendants()) {
                             FileInfo descendantParent = trashedDescendant.getParent();
-                            if (descendantParent != null && !descendantParent.isTrashed()) {
-                                trashedDescendant.changeParent(null);
-                                queueNodeForSave(nodesToSave, queuedNodeIds, trashedDescendant);
+                            if (descendantParent != null) {
+                                FileInfo resolvedParent = descendantParent.getIdx() != null
+                                        ? fileById.getOrDefault(descendantParent.getIdx(), descendantParent)
+                                        : descendantParent;
+                                if (resolvedParent != null && !resolvedParent.isTrashed()) {
+                                    trashedDescendant.changeParent(null);
+                                    queueNodeForSave(nodesToSave, queuedNodeIds, trashedDescendant);
+                                }
                             }
                         }
                     } else if (plan.movingOutOfVault()) {
@@ -809,9 +852,14 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
                         }
                         for (FileInfo trashedDescendant : plan.trashedDescendants()) {
                             FileInfo descendantParent = trashedDescendant.getParent();
-                            if (descendantParent != null && !descendantParent.isTrashed()) {
-                                trashedDescendant.changeParent(null);
-                                queueNodeForSave(nodesToSave, queuedNodeIds, trashedDescendant);
+                            if (descendantParent != null) {
+                                FileInfo resolvedParent = descendantParent.getIdx() != null
+                                        ? fileById.getOrDefault(descendantParent.getIdx(), descendantParent)
+                                        : descendantParent;
+                                if (resolvedParent != null && !resolvedParent.isTrashed()) {
+                                    trashedDescendant.changeParent(null);
+                                    queueNodeForSave(nodesToSave, queuedNodeIds, trashedDescendant);
+                                }
                             }
                         }
                     }
@@ -842,8 +890,8 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
         String actionName = requestedTargetSpace == FileSpaceType.VAULT
                 ? "move-to-vault"
                 : (requestedTargetSpace == FileSpaceType.DRIVE ? "move-from-vault" : "move");
-        Long responseTargetIdx = movePlans.size() == 1 && movePlans.get(0).resolvedTargetParent() != null
-                ? movePlans.get(0).resolvedTargetParent().getIdx()
+        Long responseTargetIdx = movePlans.size() == 1 && movePlans.get(0).resolvedTargetParentId() != null
+                ? movePlans.get(0).resolvedTargetParentId()
                 : effectiveTargetParentId;
         return FileCommonDto.FileActionRes.builder()
                 .targetIdx(responseTargetIdx)
@@ -907,6 +955,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     @Override
+    @Transactional
     public FileCommonDto.FileActionRes restoreFilesFromTrash(Long userIdx, List<Long> fileIdxList) {
         if (fileIdxList == null || fileIdxList.isEmpty()) {
             throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
@@ -972,6 +1021,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     @Override
+    @Transactional
     public FileCommonDto.FileListItemRes renameFolder(Long userIdx, Long folderIdx, String folderName) {
         FileInfo item = getOwnedFile(userIdx, folderIdx);
         assertSecretNodeAccess(userIdx, item, true);
@@ -992,6 +1042,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public FileInfoDto.FolderPropertyRes getFolderProperties(Long userIdx, Long folderIdx) {
         FileInfo folder = getOwnedFile(userIdx, folderIdx);
         assertSecretNodeAccess(userIdx, folder, true);
@@ -1132,71 +1183,79 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
         );
     }
 
+    private record FolderZipPlan(String rootFolderName, List<FolderZipItem> items) {
+    }
+
     @Override
     public FileCommonDto.FolderZipDownloadPayload downloadFolderZip(Long userIdx, Long folderIdx) {
-        FileInfo rootFolder = getOwnedFile(userIdx, folderIdx);
-        assertSecretNodeAccess(userIdx, rootFolder, true);
-        if (rootFolder.isTrashed() || FileTreeRules.resolveNodeType(rootFolder) != FileNodeType.FOLDER) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-
-        String rawFolderName = rootFolder.getFileOriginName();
-        String rootFolderName = FileListQueryRules.sanitizeFolderName(rawFolderName);
-        if (rootFolderName == null || rootFolderName.isBlank()) {
-            rootFolderName = "folder";
-        }
-
-        List<FileInfo> userFiles = fileUpDownloadRepository.findAllByUser_Idx(userIdx);
-        List<FileInfo> targetTree = FileTreeRules.collectTargetTree(rootFolder, userFiles);
-        Set<Long> hiddenZipSkip = new HashSet<>();
-        if (!rootFolder.isHiddenFolder() && !rootFolder.isVaultSpace()) {
-            hiddenZipSkip.addAll(SecretTreeRules.collectHiddenSubtreeIds(targetTree));
-        }
-        hiddenZipSkip.addAll(collectLockedHiddenSubtreeIds(userIdx, targetTree, rootFolder.getIdx()));
-
-        Map<Long, FileInfo> fileMap = targetTree.stream()
-                .filter(f -> f.getIdx() != null)
-                .collect(Collectors.toMap(FileInfo::getIdx, f -> f, (a, b) -> a));
-
-        List<FolderZipItem> itemsToZip = new ArrayList<>();
-        Set<String> addedEntries = new HashSet<>();
-
-        String rootEntryPath = rootFolderName + "/";
-        itemsToZip.add(new FolderZipItem(true, rootEntryPath, null, null, rootFolder.getLastModifyDate()));
-        addedEntries.add(rootEntryPath);
-
-        for (FileInfo item : targetTree) {
-            if (item.getIdx() == null
-                    || item.getIdx().equals(rootFolder.getIdx())
-                    || item.isTrashed()
-                    || hiddenZipSkip.contains(item.getIdx())) {
-                continue;
+        FolderZipPlan zipPlan = transactionTemplate.execute(status -> {
+            FileInfo rootFolder = getOwnedFile(userIdx, folderIdx);
+            assertSecretNodeAccess(userIdx, rootFolder, true);
+            if (rootFolder.isTrashed() || FileTreeRules.resolveNodeType(rootFolder) != FileNodeType.FOLDER) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
             }
 
-            String relativePath = buildRelativePath(item, rootFolder, fileMap);
-            if (relativePath.isBlank()) {
-                continue;
+            String rawFolderName = rootFolder.getFileOriginName();
+            String resolvedRootFolderName = FileListQueryRules.sanitizeFolderName(rawFolderName);
+            if (resolvedRootFolderName == null || resolvedRootFolderName.isBlank()) {
+                resolvedRootFolderName = "folder";
             }
 
-            FileNodeType nodeType = FileTreeRules.resolveNodeType(item);
-            if (nodeType == FileNodeType.FOLDER) {
-                String dirPath = rootFolderName + "/" + relativePath + "/";
-                if (addedEntries.add(dirPath)) {
-                    itemsToZip.add(new FolderZipItem(true, dirPath, null, null, item.getLastModifyDate()));
-                }
-            } else if (nodeType == FileNodeType.FILE && !item.isLockedFile()) {
-                String objectKey = item.getFileSavePath();
-                if (objectKey == null || objectKey.isBlank()) {
+            List<FileInfo> userFiles = fileUpDownloadRepository.findAllByUser_Idx(userIdx);
+            List<FileInfo> targetTree = FileTreeRules.collectTargetTree(rootFolder, userFiles);
+            Set<Long> hiddenZipSkip = new HashSet<>();
+            if (!rootFolder.isHiddenFolder() && !rootFolder.isVaultSpace()) {
+                hiddenZipSkip.addAll(SecretTreeRules.collectHiddenSubtreeIds(targetTree));
+            }
+            hiddenZipSkip.addAll(collectLockedHiddenSubtreeIds(userIdx, targetTree, rootFolder.getIdx()));
+
+            Map<Long, FileInfo> fileMap = targetTree.stream()
+                    .filter(f -> f.getIdx() != null)
+                    .collect(Collectors.toMap(FileInfo::getIdx, f -> f, (a, b) -> a));
+
+            List<FolderZipItem> itemsToZip = new ArrayList<>();
+            Set<String> addedEntries = new HashSet<>();
+
+            String rootEntryPath = resolvedRootFolderName + "/";
+            itemsToZip.add(new FolderZipItem(true, rootEntryPath, null, null, rootFolder.getLastModifyDate()));
+            addedEntries.add(rootEntryPath);
+
+            for (FileInfo item : targetTree) {
+                if (item.getIdx() == null
+                        || item.getIdx().equals(rootFolder.getIdx())
+                        || item.isTrashed()
+                        || hiddenZipSkip.contains(item.getIdx())) {
                     continue;
                 }
 
-                String filePath = rootFolderName + "/" + relativePath;
-                filePath = ensureUniqueZipEntry(filePath, addedEntries);
-                itemsToZip.add(new FolderZipItem(false, filePath, objectKey, item, item.getLastModifyDate()));
-            }
-        }
+                String relativePath = buildRelativePath(item, rootFolder, fileMap);
+                if (relativePath.isBlank()) {
+                    continue;
+                }
 
-        final List<FolderZipItem> finalItems = itemsToZip;
+                FileNodeType nodeType = FileTreeRules.resolveNodeType(item);
+                if (nodeType == FileNodeType.FOLDER) {
+                    String dirPath = resolvedRootFolderName + "/" + relativePath + "/";
+                    if (addedEntries.add(dirPath)) {
+                        itemsToZip.add(new FolderZipItem(true, dirPath, null, null, item.getLastModifyDate()));
+                    }
+                } else if (nodeType == FileNodeType.FILE && !item.isLockedFile()) {
+                    String objectKey = item.getFileSavePath();
+                    if (objectKey == null || objectKey.isBlank()) {
+                        continue;
+                    }
+
+                    String filePath = resolvedRootFolderName + "/" + relativePath;
+                    filePath = ensureUniqueZipEntry(filePath, addedEntries);
+                    itemsToZip.add(new FolderZipItem(false, filePath, objectKey, item, item.getLastModifyDate()));
+                }
+            }
+
+            return new FolderZipPlan(resolvedRootFolderName, itemsToZip);
+        });
+
+        String rootFolderName = zipPlan.rootFolderName();
+        final List<FolderZipItem> finalItems = zipPlan.items();
         StreamingResponseBody streamingBody = outputStream -> {
             try (ZipOutputStream zos = new ZipOutputStream(outputStream, StandardCharsets.UTF_8)) {
                 for (FolderZipItem zipItem : finalItems) {
@@ -1361,6 +1420,7 @@ public class FileUpDownloadMinioService implements FileUpDownloadService {
     }
 
     @Override
+    @Transactional
     public FileCommonDto.FileActionRes setLockedFiles(Long userIdx, List<Long> fileIdxList, boolean locked) {
         if (fileIdxList == null || fileIdxList.isEmpty()) {
             throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);

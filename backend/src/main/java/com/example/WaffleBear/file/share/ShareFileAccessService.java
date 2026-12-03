@@ -115,31 +115,52 @@ class ShareFileAccessService {
         }
     }
 
+    private record SharedFileReadMetadata(
+            Long fileIdx,
+            String objectKey,
+            String fileOriginName,
+            String fileSaveName,
+            String fileFormat,
+            Long fileSize
+    ) {
+    }
+
     FileInfoDto.TextPreviewRes getSharedTextPreview(Long userIdx, Long fileIdx) {
         return getSharedTextPreview(userIdx, fileIdx, null);
     }
 
     FileInfoDto.TextPreviewRes getSharedTextPreview(Long userIdx, Long fileIdx, String sharePassword) {
         requireAuthenticated(userIdx);
-        FileShare share = getSharedRecord(userIdx, fileIdx);
-        if (!share.getEffectivePermission().canRead()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-        SharePolicyRules.ensureSharePolicyActive(share);
-        verifySharePassword(userIdx, share, sharePassword);
-        FileInfo file = share.getFile();
-        ensureAccessibleSharedFile(file);
+        SharedFileReadMetadata metadata = transactionTemplate.execute(status -> {
+            FileShare share = getSharedRecord(userIdx, fileIdx);
+            if (!share.getEffectivePermission().canRead()) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
+            SharePolicyRules.ensureSharePolicyActive(share);
+            verifySharePassword(userIdx, share, sharePassword);
+            FileInfo file = share.getFile();
+            ensureAccessibleSharedFile(file);
 
-        if (!isTextPreviewable(file.getFileFormat())) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
+            if (!isTextPreviewable(file.getFileFormat())) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
+
+            return new SharedFileReadMetadata(
+                    file.getIdx(),
+                    file.getFileSavePath(),
+                    file.getFileOriginName(),
+                    file.getFileSaveName(),
+                    file.getFileFormat(),
+                    file.getFileSize()
+            );
+        });
 
         return shareFileObjectStorageService.readTextPreview(
-                file.getIdx(),
-                file.getFileSavePath(),
-                file.getFileOriginName(),
-                file.getFileFormat(),
-                file.getFileSize()
+                metadata.fileIdx(),
+                metadata.objectKey(),
+                metadata.fileOriginName(),
+                metadata.fileFormat(),
+                metadata.fileSize()
         );
     }
 
@@ -149,28 +170,43 @@ class ShareFileAccessService {
 
     FileCommonDto.FileDownloadPayload downloadSharedFile(Long userIdx, Long fileIdx, String sharePassword) {
         requireAuthenticated(userIdx);
-        FileShare share = getSharedRecord(userIdx, fileIdx);
-        if (!share.getEffectivePermission().canDownload()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-        SharePolicyRules.ensureShareDownloadAvailable(share);
-        verifySharePassword(userIdx, share, sharePassword);
-        FileInfo file = share.getFile();
-        ensureAccessibleSharedFile(file);
+        SharedFileReadMetadata metadata = transactionTemplate.execute(status -> {
+            FileShare share = getSharedRecord(userIdx, fileIdx);
+            if (!share.getEffectivePermission().canDownload()) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
+            SharePolicyRules.ensureShareDownloadAvailable(share);
+            verifySharePassword(userIdx, share, sharePassword);
+            FileInfo file = share.getFile();
+            ensureAccessibleSharedFile(file);
 
-        String objectKey = file.getFileSavePath();
-        if (objectKey == null || objectKey.isBlank()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
+            String objectKey = file.getFileSavePath();
+            if (objectKey == null || objectKey.isBlank()) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
 
-        byte[] bytes = shareFileObjectStorageService.readObjectBytes(objectKey);
-        recordSharedDownload(share);
-        shareAuditService.record(share, userIdx, FileShareAuditAction.DOWNLOADED);
+            return new SharedFileReadMetadata(
+                    file.getIdx(),
+                    objectKey,
+                    file.getFileOriginName(),
+                    file.getFileSaveName(),
+                    file.getFileFormat(),
+                    file.getFileSize()
+            );
+        });
+
+        byte[] bytes = shareFileObjectStorageService.readObjectBytes(metadata.objectKey());
+        transactionTemplate.execute(status -> {
+            FileShare managedShare = getSharedRecord(userIdx, fileIdx);
+            recordSharedDownload(managedShare);
+            shareAuditService.record(managedShare, userIdx, FileShareAuditAction.DOWNLOADED);
+            return null;
+        });
         return new FileCommonDto.FileDownloadPayload(
                 bytes,
-                resolveDownloadContentType(file.getFileOriginName()),
-                sanitizeDownloadFileName(file.getFileOriginName(), file.getFileSaveName()),
-                file.getFileSize()
+                resolveDownloadContentType(metadata.fileOriginName()),
+                sanitizeDownloadFileName(metadata.fileOriginName(), metadata.fileSaveName()),
+                metadata.fileSize()
         );
     }
 
@@ -180,28 +216,30 @@ class ShareFileAccessService {
 
     String getSharedFileDownloadUrl(Long userIdx, Long fileIdx, String sharePassword) {
         requireAuthenticated(userIdx);
-        FileShare share = getSharedRecord(userIdx, fileIdx);
-        if (!share.getEffectivePermission().canDownload()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
-        SharePolicyRules.ensureShareDownloadAvailable(share);
-        verifySharePassword(userIdx, share, sharePassword);
-        FileInfo file = share.getFile();
-        ensureAccessibleSharedFile(file);
+        return transactionTemplate.execute(status -> {
+            FileShare share = getSharedRecord(userIdx, fileIdx);
+            if (!share.getEffectivePermission().canDownload()) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
+            SharePolicyRules.ensureShareDownloadAvailable(share);
+            verifySharePassword(userIdx, share, sharePassword);
+            FileInfo file = share.getFile();
+            ensureAccessibleSharedFile(file);
 
-        String objectKey = file.getFileSavePath();
-        if (objectKey == null || objectKey.isBlank()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
+            String objectKey = file.getFileSavePath();
+            if (objectKey == null || objectKey.isBlank()) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
 
-        String downloadUrl = shareFileObjectStorageService.generateAttachmentDownloadUrl(
-                objectKey,
-                sanitizeDownloadFileName(file.getFileOriginName(), file.getFileSaveName()),
-                resolveDownloadContentType(file.getFileOriginName())
-        );
-        recordSharedDownload(share);
-        shareAuditService.record(share, userIdx, FileShareAuditAction.DOWNLOAD_LINK_CREATED);
-        return downloadUrl;
+            String downloadUrl = shareFileObjectStorageService.generateAttachmentDownloadUrl(
+                    objectKey,
+                    sanitizeDownloadFileName(file.getFileOriginName(), file.getFileSaveName()),
+                    resolveDownloadContentType(file.getFileOriginName())
+            );
+            recordSharedDownload(share);
+            shareAuditService.record(share, userIdx, FileShareAuditAction.DOWNLOAD_LINK_CREATED);
+            return downloadUrl;
+        });
     }
 
     @Transactional

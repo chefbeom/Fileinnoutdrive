@@ -127,10 +127,12 @@ public class ShareService {
                 .toList();
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes shareFiles(Long userIdx, List<Long> fileIdxList, String recipientEmail, String permission) {
         return shareFiles(userIdx, fileIdxList, recipientEmail, permission, null, null, null, null);
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes shareFiles(
             Long userIdx,
             List<Long> fileIdxList,
@@ -141,6 +143,7 @@ public class ShareService {
         return shareFiles(userIdx, fileIdxList, recipientEmail, permission, permissions, null, null, null);
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes shareFiles(
             Long userIdx,
             List<Long> fileIdxList,
@@ -153,6 +156,7 @@ public class ShareService {
         return shareFiles(userIdx, fileIdxList, recipientEmail, permission, permissions, expiresAt, downloadLimit, null);
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes shareFiles(
             Long userIdx,
             List<Long> fileIdxList,
@@ -202,6 +206,7 @@ public class ShareService {
                 .build();
     }
 
+    @Transactional
     public int shareFilesToUsers(
             Long userIdx,
             List<Long> fileIdxList,
@@ -211,6 +216,7 @@ public class ShareService {
         return shareFilesToUsers(userIdx, fileIdxList, recipientUserIds, permission, null, null, null);
     }
 
+    @Transactional
     public int shareFilesToUsers(
             Long userIdx,
             List<Long> fileIdxList,
@@ -222,6 +228,7 @@ public class ShareService {
         return shareFilesToUsers(userIdx, fileIdxList, recipientUserIds, permission, expiresAt, downloadLimit, null);
     }
 
+    @Transactional
     public int shareFilesToUsers(
             Long userIdx,
             List<Long> fileIdxList,
@@ -276,6 +283,7 @@ public class ShareService {
         return affectedCount;
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes cancelShare(Long userIdx, List<Long> fileIdxList, String recipientEmail) {
         requireAuthenticated(userIdx);
         if (fileIdxList == null || fileIdxList.isEmpty() || recipientEmail == null || recipientEmail.isBlank()) {
@@ -311,6 +319,7 @@ public class ShareService {
                 .build();
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes cancelAllShares(Long userIdx, List<Long> fileIdxList) {
         requireAuthenticated(userIdx);
         if (fileIdxList == null || fileIdxList.isEmpty()) {
@@ -339,6 +348,7 @@ public class ShareService {
                 .build();
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes acceptSharedFile(Long userIdx, Long fileIdx) {
         FileShare share = getAnySharedRecord(userIdx, fileIdx);
         int affectedCount = shareTreeStatusService.changeTreeStatus(share, FileShareStatus.ACCEPTED, userIdx, FileShareAuditAction.ACCEPTED);
@@ -350,6 +360,7 @@ public class ShareService {
                 .build();
     }
 
+    @Transactional
     public FileCommonDto.FileActionRes rejectSharedFile(Long userIdx, Long fileIdx) {
         FileShare share = getAnySharedRecord(userIdx, fileIdx);
         int affectedCount = shareTreeStatusService.changeTreeStatus(share, FileShareStatus.REJECTED, userIdx, FileShareAuditAction.REJECTED);

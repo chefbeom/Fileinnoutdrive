@@ -13,12 +13,20 @@ import com.example.WaffleBear.user.model.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -109,5 +117,56 @@ class FileThumbnailQueryServiceTest {
         assertThatThrownBy(() -> queryService.loadSharedThumbnail(2L, 10L))
                 .isInstanceOf(BaseException.class);
         verifyNoInteractions(fileThumbnailService);
+    }
+
+    @Test
+    void loadThumbnailsRunLookupInTransactionBeforeThumbnailGeneration() {
+        TransactionTemplate txTemplate = mock(TransactionTemplate.class);
+        when(txTemplate.execute(any())).thenAnswer(invocation -> {
+            TransactionCallback<?> callback = invocation.getArgument(0);
+            return callback.doInTransaction(new SimpleTransactionStatus());
+        });
+        ReflectionTestUtils.setField(queryService, "transactionTemplate", txTemplate);
+
+        User owner = User.builder().idx(1L).email("owner@example.com").build();
+        User recipient = User.builder().idx(2L).email("recipient@example.com").build();
+        FileInfo file = FileInfo.builder()
+                .idx(10L)
+                .user(owner)
+                .nodeType(FileNodeType.FILE)
+                .spaceType(FileSpaceType.VAULT)
+                .fileOriginName("photo.png")
+                .fileFormat("png")
+                .fileSavePath("1/vault/photo.enc")
+                .build();
+        FileInfo sharedFile = FileInfo.builder()
+                .idx(20L)
+                .user(owner)
+                .nodeType(FileNodeType.FILE)
+                .spaceType(FileSpaceType.DRIVE)
+                .fileOriginName("public.png")
+                .fileFormat("png")
+                .fileSavePath("1/public.png")
+                .build();
+        FileShare share = FileShare.builder()
+                .idx(6L)
+                .file(sharedFile)
+                .owner(owner)
+                .recipient(recipient)
+                .permission(FileSharePermission.READ)
+                .status(FileShareStatus.ACCEPTED)
+                .build();
+
+        when(fileUpDownloadRepository.findByIdxAndUser_Idx(10L, 1L)).thenReturn(Optional.of(file));
+        when(shareRepository.findByFile_IdxAndRecipient_Idx(20L, 2L)).thenReturn(Optional.of(share));
+
+        queryService.loadOwnedThumbnail(1L, 10L);
+        queryService.loadSharedThumbnail(2L, 20L);
+
+        InOrder inOrder = inOrder(txTemplate, fileThumbnailService);
+        inOrder.verify(txTemplate).execute(any());
+        inOrder.verify(fileThumbnailService).loadThumbnail(file);
+        inOrder.verify(txTemplate).execute(any());
+        inOrder.verify(fileThumbnailService).loadThumbnail(sharedFile);
     }
 }

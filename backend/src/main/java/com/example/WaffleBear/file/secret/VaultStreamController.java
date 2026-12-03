@@ -19,6 +19,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRange;
@@ -26,6 +27,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -49,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @RestController
 @RequiredArgsConstructor
@@ -63,6 +66,9 @@ public class VaultStreamController {
     private final VaultFileCryptoService vaultFileCryptoService;
     private final FileObjectDownloadService fileObjectDownloadService;
     private final VaultEncryptionMigrationService vaultEncryptionMigrationService;
+
+    @Autowired(required = false)
+    private TransactionTemplate transactionTemplate;
 
     @RequestMapping(value = "/stream/{fileIdx}", method = {RequestMethod.GET, RequestMethod.HEAD})
     @Operation(summary = "Stream or download a secret vault file with HTTP Range decryption")
@@ -214,13 +220,16 @@ public class VaultStreamController {
             throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
         }
 
-        FileInfo file = fileUpDownloadRepository.findByIdxAndUser_Idx(fileIdx, userIdx)
-                .orElseThrow(() -> BaseException.from(BaseResponseStatus.REQUEST_ERROR));
-        secretAccessGuard.assertNodeAccess(userIdx, file, true);
-        FileNodeType nodeType = file.getNodeType() == null ? FileNodeType.FILE : file.getNodeType();
-        if (!file.isVaultSpace() || nodeType != FileNodeType.FILE || file.isTrashed() || file.isLockedFile()) {
-            throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
-        }
+        executeInTransaction(() -> {
+            FileInfo file = fileUpDownloadRepository.findByIdxAndUser_Idx(fileIdx, userIdx)
+                    .orElseThrow(() -> BaseException.from(BaseResponseStatus.REQUEST_ERROR));
+            secretAccessGuard.assertNodeAccess(userIdx, file, true);
+            FileNodeType nodeType = file.getNodeType() == null ? FileNodeType.FILE : file.getNodeType();
+            if (!file.isVaultSpace() || nodeType != FileNodeType.FILE || file.isTrashed() || file.isLockedFile()) {
+                throw BaseException.from(BaseResponseStatus.REQUEST_ERROR);
+            }
+            return null;
+        });
 
         String token = secretTokenService.createVaultStreamToken(userIdx, fileIdx);
         if (token == null || token.isBlank()) {
@@ -249,39 +258,48 @@ public class VaultStreamController {
     }
 
     private FileInfo authorizeStreamFile(Long fileIdx, String streamToken, AuthUserDetails authUser) {
-        if (streamToken != null && !streamToken.isBlank()) {
-            Optional<Long> tokenUserOpt = secretTokenService.verifyVaultStreamToken(streamToken, fileIdx);
-            if (tokenUserOpt.isEmpty()) {
-                return null;
-            }
-            Long tokenUserIdx = tokenUserOpt.get();
-            if (authUser != null && !Objects.equals(authUser.getIdx(), tokenUserIdx)) {
-                return null;
-            }
-            User user = userRepository.findById(tokenUserIdx).orElse(null);
-            if (user == null || !Boolean.TRUE.equals(user.getEnable()) || user.getAccountStatus() != UserAccountStatus.ACTIVE) {
-                return null;
-            }
-            FileInfo file = fileUpDownloadRepository.findByIdxAndUser_Idx(fileIdx, tokenUserIdx).orElse(null);
-            if (file == null || !file.isVaultSpace() || SecretTreeRules.hasHiddenAncestor(file)) {
-                return null;
-            }
-            return file;
-        }
-
-        if (authUser != null && authUser.getIdx() != null && authUser.getIdx() > 0L) {
-            FileInfo file = fileUpDownloadRepository.findByIdxAndUser_Idx(fileIdx, authUser.getIdx()).orElse(null);
-            if (file == null) {
-                return null;
-            }
-            try {
-                secretAccessGuard.assertNodeAccess(authUser.getIdx(), file, true);
+        return executeInTransaction(() -> {
+            if (streamToken != null && !streamToken.isBlank()) {
+                Optional<Long> tokenUserOpt = secretTokenService.verifyVaultStreamToken(streamToken, fileIdx);
+                if (tokenUserOpt.isEmpty()) {
+                    return null;
+                }
+                Long tokenUserIdx = tokenUserOpt.get();
+                if (authUser != null && !Objects.equals(authUser.getIdx(), tokenUserIdx)) {
+                    return null;
+                }
+                User user = userRepository.findById(tokenUserIdx).orElse(null);
+                if (user == null || !Boolean.TRUE.equals(user.getEnable()) || user.getAccountStatus() != UserAccountStatus.ACTIVE) {
+                    return null;
+                }
+                FileInfo file = fileUpDownloadRepository.findByIdxAndUser_Idx(fileIdx, tokenUserIdx).orElse(null);
+                if (file == null || !file.isVaultSpace() || SecretTreeRules.hasHiddenAncestor(file)) {
+                    return null;
+                }
                 return file;
-            } catch (RuntimeException exception) {
-                return null;
             }
+
+            if (authUser != null && authUser.getIdx() != null && authUser.getIdx() > 0L) {
+                FileInfo file = fileUpDownloadRepository.findByIdxAndUser_Idx(fileIdx, authUser.getIdx()).orElse(null);
+                if (file == null) {
+                    return null;
+                }
+                try {
+                    secretAccessGuard.assertNodeAccess(authUser.getIdx(), file, true);
+                    return file;
+                } catch (RuntimeException exception) {
+                    return null;
+                }
+            }
+            return null;
+        });
+    }
+
+    private <T> T executeInTransaction(Supplier<T> action) {
+        if (transactionTemplate == null) {
+            return action.get();
         }
-        return null;
+        return transactionTemplate.execute(status -> action.get());
     }
 
     private MediaType resolveSafeMediaType(String fileName, String fileFormat) {

@@ -25,9 +25,13 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpHeaders;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
@@ -43,10 +47,14 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -419,6 +427,45 @@ class VaultStreamControllerTest {
                 .andExpect(status().isOk())
                 .andReturn();
         assertThat(authCompleted.getResponse().getContentAsByteArray()).isEqualTo(plaintextBytes);
+    }
+
+    @Test
+    void issueStreamTokenAndAuthorizeStreamExecuteInsideTransactionTemplate() throws Exception {
+        TransactionTemplate txTemplate = mock(TransactionTemplate.class);
+        when(txTemplate.execute(any())).thenAnswer(invocation -> {
+            TransactionCallback<?> callback = invocation.getArgument(0);
+            return callback.doInTransaction(new SimpleTransactionStatus());
+        });
+
+        VaultStreamController txController = new VaultStreamController(
+                fileUpDownloadRepository,
+                userRepository,
+                secretTokenService,
+                secretAccessGuard,
+                new VaultFileCryptoService(
+                        minioClient,
+                        new MinioProperties(),
+                        keyManagementService
+                ),
+                fileObjectDownloadService,
+                vaultEncryptionMigrationService
+        );
+        ReflectionTestUtils.setField(txController, "transactionTemplate", txTemplate);
+
+        MockMvc txMockMvc = MockMvcBuilders.standaloneSetup(txController)
+                .setCustomArgumentResolvers(authUserArgumentResolver())
+                .build();
+
+        txMockMvc.perform(post("/file/secret/stream-token/{fileIdx}", 15L)
+                        .requestAttr(AUTH_USER_ATTR, authenticatedUser()))
+                .andExpect(status().isOk());
+
+        String streamToken = secretTokenService.createVaultStreamToken(7L, 15L);
+        txMockMvc.perform(head("/file/secret/stream/{fileIdx}", 15L)
+                        .param("st", streamToken))
+                .andExpect(status().isOk());
+
+        verify(txTemplate, times(2)).execute(any());
     }
 
     private HandlerMethodArgumentResolver authUserArgumentResolver() {
