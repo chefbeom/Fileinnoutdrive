@@ -224,6 +224,10 @@
   font-weight: 700;
 }
 
+:global(.dark) .settings-feedback {
+  color: #2dd4bf;
+}
+
 .settings-grid {
   display: grid;
   gap: 1rem;
@@ -434,6 +438,10 @@
   font-weight: 700;
 }
 
+:global(.dark) .settings-error {
+  color: #f87171;
+}
+
 .settings-empty {
   display: flex;
   align-items: center;
@@ -511,6 +519,10 @@
   text-transform: uppercase;
 }
 
+:global(.dark) .settings-danger-card__badge {
+  color: #f87171;
+}
+
 .settings-danger-card__title {
   font-size: 1.15rem;
   font-weight: 900;
@@ -522,6 +534,10 @@
   font-size: 0.84rem;
   font-weight: 700;
   color: #dc2626;
+}
+
+:global(.dark) .settings-danger-card__notice {
+  color: #f87171;
 }
 
 .settings-danger-button,
@@ -545,6 +561,12 @@
   border: 1px solid rgba(239, 68, 68, 0.45);
   background: rgba(239, 68, 68, 0.1);
   color: #dc2626;
+}
+
+:global(.dark) .settings-danger-button {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.14);
+  color: #f87171;
 }
 
 .settings-danger-button:hover:not(:disabled) {
@@ -619,12 +641,20 @@
   color: #dc2626;
 }
 
+:global(.dark) .settings-withdraw-dialog__icon {
+  color: #f87171;
+}
+
 .settings-withdraw-dialog__eyebrow {
   font-size: 0.7rem;
   font-weight: 900;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #dc2626;
+}
+
+:global(.dark) .settings-withdraw-dialog__eyebrow {
+  color: #f87171;
 }
 
 .settings-withdraw-dialog__title {

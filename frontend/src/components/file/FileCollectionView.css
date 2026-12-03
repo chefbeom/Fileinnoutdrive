@@ -376,6 +376,12 @@
 }
 
 .status-pill--shared-in {
+  border-color: color-mix(in srgb, #0891b2 32%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-elevated) 84%, #22d3ee 16%);
+  color: #0e7490;
+}
+
+:global(.dark) .status-pill--shared-in {
   border-color: color-mix(in srgb, #22d3ee 30%, var(--border-color));
   background: color-mix(in srgb, var(--bg-elevated) 78%, #22d3ee 22%);
   color: color-mix(in srgb, var(--text-main) 22%, #22d3ee 78%);
@@ -386,6 +392,12 @@
 }
 
 .status-pill--shared-out {
+  border-color: color-mix(in srgb, #059669 32%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-elevated) 84%, #34d399 16%);
+  color: #047857;
+}
+
+:global(.dark) .status-pill--shared-out {
   border-color: color-mix(in srgb, #34d399 30%, var(--border-color));
   background: color-mix(in srgb, var(--bg-elevated) 80%, #34d399 20%);
   color: color-mix(in srgb, var(--text-main) 24%, #34d399 76%);
@@ -396,6 +408,12 @@
 }
 
 .status-pill--locked {
+  border-color: color-mix(in srgb, #d97706 34%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-elevated) 82%, #f59e0b 18%);
+  color: #b45309;
+}
+
+:global(.dark) .status-pill--locked {
   border-color: color-mix(in srgb, #f59e0b 34%, var(--border-color));
   background: color-mix(in srgb, var(--bg-elevated) 76%, #f59e0b 24%);
   color: color-mix(in srgb, var(--text-main) 20%, #f59e0b 80%);
@@ -416,12 +434,24 @@
 }
 
 .status-pill--hidden {
+  border-color: color-mix(in srgb, #4f46e5 34%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-elevated) 84%, #6366f1 16%);
+  color: #4338ca;
+}
+
+:global(.dark) .status-pill--hidden {
   border-color: color-mix(in srgb, #6366f1 34%, var(--border-color));
   background: color-mix(in srgb, var(--bg-elevated) 78%, #6366f1 22%);
   color: color-mix(in srgb, var(--text-main) 20%, #818cf8 80%);
 }
 
 .status-pill--amber {
+  border-color: color-mix(in srgb, #d97706 38%, var(--border-color));
+  background: color-mix(in srgb, var(--bg-elevated) 82%, #f59e0b 18%);
+  color: #b45309;
+}
+
+:global(.dark) .status-pill--amber {
   border-color: color-mix(in srgb, #f59e0b 38%, var(--border-color));
   background: color-mix(in srgb, var(--bg-elevated) 78%, #f59e0b 22%);
   color: color-mix(in srgb, var(--text-main) 18%, #fbbf24 82%);

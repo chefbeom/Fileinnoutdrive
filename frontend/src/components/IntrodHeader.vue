@@ -2,6 +2,7 @@
 import { onMounted, computed, ref, onBeforeUnmount } from "vue";
 import BrandLogoIcon from "@/components/BrandLogoIcon.vue";
 import { useAuthStore } from "@/stores/useAuthStore.js";
+import { getSavedTheme, setTheme } from "@/utils/theme.js";
 import { useRouter } from "vue-router";
 const authStore = useAuthStore();
 const router = useRouter();
@@ -15,8 +16,13 @@ const userName = computed(() => {
   return "사용자";
 });
 
-// 드롭다운 상태 관리
+// 드롭다운 & 테마 상태 관리
 const showProfileDropdown = ref(false);
+const isDarkMode = ref(getSavedTheme() === "dark");
+
+const toggleTheme = () => {
+  isDarkMode.value = setTheme(!isDarkMode.value);
+};
 
 const toggleProfileMenu = () => {
   showProfileDropdown.value = !showProfileDropdown.value;
@@ -37,7 +43,7 @@ const handleClickOutside = (event) => {
 };
 
 onMounted(() => {
-  document.documentElement.classList.remove("dark");
+  isDarkMode.value = getSavedTheme() === "dark";
   document.addEventListener("click", handleClickOutside);
   if (!authStore.checkLogin()) authStore.ensureSession().catch(() => {});
 });
@@ -60,6 +66,15 @@ onBeforeUnmount(() => {
     </RouterLink>
 
     <div class="flex items-center gap-3 sm:gap-8 text-xs sm:text-sm font-semibold shrink-0">
+      <button
+        type="button"
+        class="w-9 h-9 rounded-full border border-[var(--border-color)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center justify-center transition"
+        :title="isDarkMode ? '라이트 모드로 변경' : '다크 모드로 변경'"
+        :aria-label="isDarkMode ? '라이트 모드로 변경' : '다크 모드로 변경'"
+        @click="toggleTheme"
+      >
+        <i :class="isDarkMode ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i>
+      </button>
       <template v-if="!isLoggedIn">
         <RouterLink :to="{ name: 'payment' }" class="text-gray-500 hover:text-blue-600 transition whitespace-nowrap"
           >요금제</RouterLink
@@ -119,10 +134,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 nav {
-  background-color: var(--bg-main); /* theme.css의 변수 사용 */
+  background-color: color-mix(in srgb, var(--bg-main) 90%, transparent);
   border-color: var(--border-color);
-}
-.font-bold {
-  color: var(--text-main);
 }
 </style>

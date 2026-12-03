@@ -824,7 +824,7 @@ const isSectionVisible = (sectionId) => {
   padding: 0.28rem 0.45rem;
   border-radius: 0.5rem;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-inverse, #ffffff);
   font-size: 0.66rem;
   font-weight: 700;
   text-align: center;
@@ -967,7 +967,7 @@ const isSectionVisible = (sectionId) => {
   padding: 0.18rem 0.42rem;
   border-radius: 0.45rem;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-inverse, #ffffff);
   font-size: 0.6rem;
   font-weight: 700;
 }
@@ -1001,7 +1001,7 @@ const isSectionVisible = (sectionId) => {
   height: 1.3rem;
   border-radius: 999px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-inverse, #ffffff);
   font-size: 0.56rem;
   font-weight: 800;
   display: inline-flex;
@@ -1175,7 +1175,7 @@ const isSectionVisible = (sectionId) => {
 
 .lc-segmented__btn.is-active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--text-inverse, #ffffff);
 }
 
 /* Order Columns */

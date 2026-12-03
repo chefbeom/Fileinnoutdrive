@@ -45,7 +45,7 @@ function updateUploadConcurrency(event) {
 
 <template>
   <button
-    class="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-sm font-bold text-blue-700 bg-sky-200 rounded-xl transition-all duration-150 hover:bg-sky-300 active:bg-sky-400"
+    class="w-full flex items-center justify-center gap-3 px-4 py-2.5 text-sm font-bold text-blue-700 bg-sky-200 rounded-xl transition-all duration-150 hover:bg-sky-300 active:bg-sky-400 dark:text-sky-200 dark:bg-sky-500/20 dark:hover:bg-sky-500/30 dark:active:bg-sky-500/40"
     @click="emit('toggle')"
   >
     <i class="fa-solid fa-plus"></i>

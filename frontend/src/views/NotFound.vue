@@ -52,7 +52,7 @@ const goBack = () => {
         </button>
         <button
           @click="goHome"
-          class="inline-flex items-center gap-2 px-8 py-3.5 text-[15px] font-semibold rounded-xl cursor-pointer transition-all duration-300 border-none bg-gradient-to-br from-[var(--accent)] to-[var(--accent-hover)] text-white shadow-[0_4px_15px_rgba(240,125,24,0.3)] hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(240,125,24,0.4)] relative overflow-hidden group"
+          class="inline-flex items-center gap-2 px-8 py-3.5 text-[15px] font-semibold rounded-xl cursor-pointer transition-all duration-300 border-none bg-gradient-to-br from-[var(--accent)] to-[var(--accent-hover)] text-[var(--text-inverse)] shadow-[0_4px_15px_rgba(240,125,24,0.3)] hover:-translate-y-0.5 hover:shadow-[0_6px_20px_rgba(240,125,24,0.4)] relative overflow-hidden group"
         >
           <span
             class="absolute top-1/2 left-1/2 w-0 h-0 rounded-full bg-white/30 -translate-x-1/2 -translate-y-1/2 transition-all duration-600 group-hover:w-[300px] group-hover:h-[300px]"

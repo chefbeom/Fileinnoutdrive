@@ -1609,7 +1609,7 @@ onBeforeUnmount(() => {
     >
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <i class="fa-solid fa-star text-amber-500"></i>
+          <i class="fa-solid fa-star text-amber-700 dark:text-amber-400"></i>
           <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾기</h2>
           <span
             class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400"
@@ -1650,7 +1650,9 @@ onBeforeUnmount(() => {
             >
               시리즈 · {{ series.episodeCount }}화
             </span>
-            <h3 class="mt-1 truncate text-xs font-black text-[var(--text-main)] group-hover:text-amber-500">
+            <h3
+              class="mt-1 truncate text-xs font-black text-[var(--text-main)] group-hover:text-amber-700 dark:group-hover:text-amber-400"
+            >
               {{ series.title }}
             </h3>
           </div>
@@ -1776,7 +1778,7 @@ onBeforeUnmount(() => {
             <button
               v-if="totalExcludedMediaCount > 0"
               type="button"
-              class="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-bold text-amber-500 hover:bg-amber-500/10"
+              class="flex w-full items-center gap-2 rounded-xl px-3 py-2 font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
               @click="
                 isSeriesToolsMenuOpen = false;
                 isRemovedSeriesModalOpen = true;
@@ -1793,7 +1795,7 @@ onBeforeUnmount(() => {
                 openSourcePickerModal('areas');
               "
             >
-              <i class="fa-solid fa-folder-tree text-teal-500"></i>
+              <i class="fa-solid fa-folder-tree text-teal-700 dark:text-teal-400"></i>
               <span>영역 · 폴더 지정 편집</span>
             </button>
           </div>
@@ -1807,7 +1809,7 @@ onBeforeUnmount(() => {
         class="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs"
       >
         <span class="inline-flex items-center gap-1.5 font-extrabold text-[var(--text-muted)]">
-          <i class="fa-solid fa-folder-tree text-teal-500"></i>
+          <i class="fa-solid fa-folder-tree text-teal-700 dark:text-teal-400"></i>
           <span>영역</span>
         </span>
         <button
@@ -1910,7 +1912,9 @@ onBeforeUnmount(() => {
               @click="openSourcePickerModal('areas')"
             >
               <div>
-                <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/15 text-teal-500">
+                <span
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-400"
+                >
                   <i class="fa-solid fa-folder-tree"></i>
                 </span>
                 <p class="mt-3 text-xs font-extrabold text-[var(--text-main)]">{{ storageNoun }} 폴더 · 영역 연결</p>
@@ -1918,7 +1922,9 @@ onBeforeUnmount(() => {
                   {{ vaultOnly ? "비밀 폴더" : "드라이브 폴더" }}(예: 애니메이션)를 지정해 시리즈로 자동 분류합니다.
                 </p>
               </div>
-              <span class="mt-3 text-[11px] font-extrabold text-teal-500 group-hover:underline">폴더 선택하기 →</span>
+              <span class="mt-3 text-[11px] font-extrabold text-teal-700 dark:text-teal-400 group-hover:underline"
+                >폴더 선택하기 →</span
+              >
             </button>
 
             <button
@@ -1931,7 +1937,7 @@ onBeforeUnmount(() => {
             >
               <div>
                 <span
-                  class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-500"
+                  class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                 >
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
                 </span>
@@ -1940,7 +1946,7 @@ onBeforeUnmount(() => {
                   보관 중인 {{ mediaPhotoStore.candidateVideos.length }}개 동영상을 별도 지정 없이 바로 표시합니다.
                 </p>
               </div>
-              <span class="mt-3 text-[11px] font-extrabold text-emerald-500 group-hover:underline"
+              <span class="mt-3 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 group-hover:underline"
                 >자동 표시 켜기 →</span
               >
             </button>
@@ -1969,7 +1975,7 @@ onBeforeUnmount(() => {
           <div v-if="(mediaPhotoStore.removedMediaSeries || []).length > 0" class="mt-4">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-500 hover:underline"
+              class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline"
               @click="isRemovedSeriesModalOpen = true"
             >
               <i class="fa-solid fa-arrow-rotate-left"></i>
@@ -2053,7 +2059,7 @@ onBeforeUnmount(() => {
               </span>
               <span
                 v-if="series.specialCount > 0"
-                class="rounded-lg bg-amber-500/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 shadow"
+                class="rounded-lg bg-amber-500/90 px-2 py-0.5 text-[10px] font-extrabold text-slate-950 dark:text-slate-950 shadow"
               >
                 특별편·극장판 {{ series.specialCount }}
               </span>
@@ -2131,7 +2137,7 @@ onBeforeUnmount(() => {
                     </span>
                     <span
                       v-if="series.specialCount > 0"
-                      class="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-500"
+                      class="rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-400"
                     >
                       특별편·극장판 {{ series.specialCount }}
                     </span>
@@ -2174,7 +2180,7 @@ onBeforeUnmount(() => {
                   class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition"
                   :class="
                     season.isSpecial
-                      ? 'bg-amber-500/15 text-amber-500 hover:bg-amber-500/25'
+                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 hover:bg-amber-500/25'
                       : 'bg-[var(--bg-input)] text-[var(--text-secondary)] hover:bg-blue-500/15 hover:text-blue-500'
                   "
                   :title="`${season.folderName} (${season.episodeCount}화)`"
@@ -2260,7 +2266,7 @@ onBeforeUnmount(() => {
                   <button
                     v-if="series.totalFolderCount > 1"
                     type="button"
-                    class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-amber-500 hover:bg-amber-500/10"
+                    class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
                     @click="handleUngroupSeries(series)"
                   >
                     <i class="fa-solid fa-link-slash w-4"></i>
@@ -2339,7 +2345,7 @@ onBeforeUnmount(() => {
                 </span>
                 <span
                   v-if="series.specialCount > 0"
-                  class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-500"
+                  class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-400"
                 >
                   특별편·극장판 {{ series.specialCount }}
                 </span>
@@ -2485,7 +2491,7 @@ onBeforeUnmount(() => {
             <button
               v-if="selectedSeries.totalFolderCount > 1"
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs font-extrabold text-amber-500 hover:bg-amber-500/20"
+              class="inline-flex items-center gap-1.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs font-extrabold text-amber-700 dark:text-amber-400 hover:bg-amber-500/20"
               @click="handleUngroupSeries(selectedSeries)"
             >
               <i class="fa-solid fa-link-slash"></i>
@@ -2546,8 +2552,8 @@ onBeforeUnmount(() => {
             class="inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-extrabold transition"
             :class="
               selectedSeasonFolderId === 'specials'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                : 'border border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20'
+                ? 'bg-amber-500 text-slate-950 dark:text-slate-950 shadow-sm'
+                : 'border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20'
             "
             @click="selectedSeasonFolderId = 'specials'"
           >
@@ -2566,8 +2572,8 @@ onBeforeUnmount(() => {
             class="inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-bold transition"
             :class="
               String(selectedSeasonFolderId) === String(spSeason.folderId)
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                : 'bg-[var(--bg-input)] text-amber-500 hover:bg-amber-500/15'
+                ? 'bg-amber-500 text-slate-950 dark:text-slate-950 shadow-sm'
+                : 'bg-[var(--bg-input)] text-amber-700 dark:text-amber-400 hover:bg-amber-500/15'
             "
             @click="selectedSeasonFolderId = String(spSeason.folderId)"
           >
@@ -2584,7 +2590,11 @@ onBeforeUnmount(() => {
           <div class="flex flex-wrap items-center gap-2">
             <span
               class="rounded-md px-2 py-0.5 text-[10px] font-extrabold"
-              :class="activeSeasonUnit.isSpecial ? 'bg-amber-500 text-slate-950' : 'bg-blue-600 text-white'"
+              :class="
+                activeSeasonUnit.isSpecial
+                  ? 'bg-amber-500 text-slate-950 dark:text-slate-950'
+                  : 'bg-blue-600 text-white'
+              "
             >
               {{ activeSeasonUnit.seasonLabel }}
             </span>
@@ -2599,13 +2609,13 @@ onBeforeUnmount(() => {
               class="inline-flex items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-elevated)] px-3 py-1 font-bold text-[var(--text-secondary)] hover:text-[var(--text-main)]"
               @click="mediaPhotoStore.navigateToOriginalFolder(activeSeasonUnit.episodes[0], router)"
             >
-              <i class="fa-regular fa-folder-open text-amber-500"></i>
+              <i class="fa-regular fa-folder-open text-amber-700 dark:text-amber-400"></i>
               <span>{{ vaultOnly ? "원본 비밀 폴더 열기" : "원본 저장소 폴더 열기" }}</span>
             </button>
             <button
               v-if="selectedSeries.totalFolderCount > 1"
               type="button"
-              class="inline-flex items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-bold text-amber-500 hover:bg-amber-500/20"
+              class="inline-flex items-center gap-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/20"
               title="이 폴더가 다른 작품이거나 잘못 묶였다면 별도 시리즈로 분리합니다"
               @click="handleSplitSeasonFolder(selectedSeries, activeSeasonUnit.folderId, activeSeasonUnit.folderName)"
             >
@@ -2736,11 +2746,13 @@ onBeforeUnmount(() => {
             >
               <span>{{ ep.uploadDateLabel }}</span>
               <div class="flex items-center gap-2">
-                <span v-if="ep.matchingSubtitles?.length" class="font-bold text-emerald-500">CC 자막</span>
+                <span v-if="ep.matchingSubtitles?.length" class="font-bold text-emerald-700 dark:text-emerald-400"
+                  >CC 자막</span
+                >
                 <button
                   type="button"
                   data-testid="episode-card-exclude"
-                  class="font-bold text-amber-500 hover:underline"
+                  class="font-bold text-amber-700 dark:text-amber-400 hover:underline"
                   title="미디어 목록에서 제외 (원본 파일은 유지)"
                   @click.stop="handleExcludeSingleMediaItem(ep)"
                 >
@@ -2834,7 +2846,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               data-testid="episode-list-exclude"
-              class="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-500 hover:bg-amber-500/20"
+              class="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/20"
               title="미디어 목록에서 제외 (원본 파일은 유지)"
               @click="handleExcludeSingleMediaItem(ep)"
             >
@@ -3046,7 +3058,7 @@ onBeforeUnmount(() => {
       class="space-y-3"
     >
       <div class="flex items-center gap-2">
-        <i class="fa-solid fa-star text-amber-500"></i>
+        <i class="fa-solid fa-star text-amber-700 dark:text-amber-400"></i>
         <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾는 시리즈 · 작품</h2>
         <span
           class="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-extrabold text-amber-600 dark:text-amber-400"
@@ -3077,7 +3089,9 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <div class="min-w-0 flex-1 cursor-pointer" @click="openSeriesDetail(series)">
-            <p class="truncate text-sm font-black text-[var(--text-main)] group-hover:text-amber-500">
+            <p
+              class="truncate text-sm font-black text-[var(--text-main)] group-hover:text-amber-700 dark:group-hover:text-amber-400"
+            >
               {{ series.title }}
             </p>
             <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">
@@ -3182,7 +3196,7 @@ onBeforeUnmount(() => {
                 mediaPhotoStore.preferences.mediaSourceMode === 'manual' && mediaPhotoStore.candidateVideos.length > 0
               "
               type="button"
-              class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-500 hover:bg-emerald-500/20"
+              class="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
               @click="mediaPhotoStore.updatePreferences({ mediaSourceMode: 'all' })"
             >
               전체 동영상 자동 표시 켜기 ({{ mediaPhotoStore.candidateVideos.length }}개)
@@ -3397,7 +3411,7 @@ onBeforeUnmount(() => {
                       mediaPhotoStore.navigateToOriginalFolder(item, router);
                     "
                   >
-                    <i class="fa-regular fa-folder-open w-4 text-amber-500"></i>
+                    <i class="fa-regular fa-folder-open w-4 text-amber-700 dark:text-amber-400"></i>
                     <span>원본 폴더로 이동</span>
                   </button>
                   <button
@@ -3409,7 +3423,7 @@ onBeforeUnmount(() => {
                       openShareDialog([item]);
                     "
                   >
-                    <i class="fa-solid fa-share-nodes w-4 text-emerald-500"></i>
+                    <i class="fa-solid fa-share-nodes w-4 text-emerald-700 dark:text-emerald-400"></i>
                     <span>공유 설정</span>
                   </button>
                   <button
@@ -3464,7 +3478,7 @@ onBeforeUnmount(() => {
                   <button
                     type="button"
                     data-testid="media-card-exclude"
-                    class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-amber-500 hover:bg-amber-500/10"
+                    class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
                     @click="handleExcludeSingleMediaItem(item)"
                   >
                     <i class="fa-solid fa-eye-slash w-4"></i>
@@ -3486,7 +3500,9 @@ onBeforeUnmount(() => {
               class="mt-2.5 flex items-center justify-between border-t border-[var(--border-color)] pt-2 text-[11px] text-[var(--text-muted)]"
             >
               <span>{{ item.uploadDateLabel }}</span>
-              <span v-if="item.matchingSubtitles?.length" class="font-bold text-emerald-500"> CC 자막 지원 </span>
+              <span v-if="item.matchingSubtitles?.length" class="font-bold text-emerald-700 dark:text-emerald-400">
+                CC 자막 지원
+              </span>
             </div>
           </div>
         </article>
@@ -3550,7 +3566,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               data-testid="media-list-exclude"
-              class="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-500 hover:bg-amber-500/20"
+              class="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/20"
               title="미디어 목록에서 제외 (원본 유지)"
               @click="handleExcludeSingleMediaItem(item)"
             >
@@ -3874,7 +3890,7 @@ onBeforeUnmount(() => {
               >
                 <div class="flex items-center justify-between">
                   <span class="inline-flex items-center gap-1.5 font-extrabold text-[var(--text-main)]">
-                    <i class="fa-solid fa-folder-tree text-teal-500"></i>
+                    <i class="fa-solid fa-folder-tree text-teal-700 dark:text-teal-400"></i>
                     <span>현재 지정된 미디어 영역 ({{ mediaPhotoStore.resolvedMediaAreas.length }})</span>
                   </span>
                   <span class="text-[11px] text-[var(--text-muted)]">새 작품 폴더를 올리면 자동으로 등록됩니다</span>
@@ -3941,7 +3957,7 @@ onBeforeUnmount(() => {
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <i class="fa-solid fa-folder-open text-amber-500"></i>
+                      <i class="fa-solid fa-folder-open text-amber-700 dark:text-amber-400"></i>
                       <span class="text-sm font-black text-[var(--text-main)]">{{
                         currentBrowsedAreaPreview.name
                       }}</span>
@@ -4015,7 +4031,7 @@ onBeforeUnmount(() => {
                       :title="`${child.pathLabel} · 동영상 ${child.videoCount}개`"
                       @click="browseAreaFolder(child.folderId)"
                     >
-                      <i class="fa-solid fa-tv text-[10px] text-teal-500"></i>
+                      <i class="fa-solid fa-tv text-[10px] text-teal-700 dark:text-teal-400"></i>
                       <span class="max-w-[140px] truncate">{{ child.name }}</span>
                       <span class="text-[10px] text-[var(--text-muted)]">
                         {{ child.videoCount }}화<template v-if="child.subfolderCount > 0">
@@ -4060,7 +4076,7 @@ onBeforeUnmount(() => {
                         class="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                         @click="browseAreaFolder(folder.idStr)"
                       >
-                        <i class="fa-solid fa-folder text-amber-500"></i>
+                        <i class="fa-solid fa-folder text-amber-700 dark:text-amber-400"></i>
                         <div class="min-w-0 flex-1">
                           <p class="truncate font-bold text-[var(--text-main)]">{{ folder.name }}</p>
                           <p class="truncate text-[11px] text-[var(--text-muted)]">{{ folder.pathLabel }}</p>
@@ -4137,7 +4153,11 @@ onBeforeUnmount(() => {
                       >
                         <i
                           class="fa-solid fa-folder"
-                          :class="folder.isRegisteredArea ? 'text-teal-500' : 'text-amber-500'"
+                          :class="
+                            folder.isRegisteredArea
+                              ? 'text-teal-700 dark:text-teal-400'
+                              : 'text-amber-700 dark:text-amber-400'
+                          "
                         ></i>
                         <div class="min-w-0 flex-1">
                           <p class="truncate font-bold text-[var(--text-main)]">{{ folder.name }}</p>
@@ -4235,7 +4255,7 @@ onBeforeUnmount(() => {
                     :checked="sourcePickerSelectedFolderIds.includes(String(folder.id))"
                     @change="toggleSourcePickerFolder(folder.id)"
                   />
-                  <i class="fa-solid fa-folder text-amber-500"></i>
+                  <i class="fa-solid fa-folder text-amber-700 dark:text-amber-400"></i>
                   <div class="min-w-0 flex-1">
                     <p class="truncate font-bold text-[var(--text-main)]">{{ folder.name }}</p>
                     <p class="truncate text-[11px] text-[var(--text-muted)]">

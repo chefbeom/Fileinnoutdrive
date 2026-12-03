@@ -401,6 +401,35 @@ const submitInvite = async () => {
   list-style: disc;
 }
 
+:global(.dark) .group-chat-modal__summary {
+  border-color: rgba(102, 200, 255, 0.28);
+  background: rgba(59, 130, 246, 0.15);
+}
+
+:global(.dark) .group-chat-modal__summary strong {
+  color: #93c5fd;
+}
+
+:global(.dark) .group-chat-modal__summary span {
+  color: var(--text-secondary);
+}
+
+:global(.dark) .group-chat-modal__feedback--error {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+}
+
+:global(.dark) .group-chat-modal__feedback--success {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+:global(.dark) .group-chat-modal__pending {
+  border-color: rgba(251, 191, 36, 0.34);
+  background: rgba(245, 158, 11, 0.15);
+  color: #fcd34d;
+}
+
 .group-chat-modal__secondary,
 .group-chat-modal__primary {
   border-radius: 999px;

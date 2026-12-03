@@ -825,7 +825,7 @@ onBeforeUnmount(() => {
                 class="rounded-full px-2.5 py-0.5 text-[11px] font-extrabold"
                 :class="
                   mediaPhotoStore.preferences.photoSourceMode === 'all'
-                    ? 'bg-emerald-500/15 text-emerald-500'
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                     : 'bg-blue-500/15 text-blue-500'
                 "
               >
@@ -882,7 +882,7 @@ onBeforeUnmount(() => {
 
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-500 transition hover:bg-emerald-500/20"
+            class="inline-flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-500/20"
             @click="openPhotoSourcePickerModal('files')"
           >
             <i class="fa-solid fa-folder-plus"></i>
@@ -903,7 +903,7 @@ onBeforeUnmount(() => {
             class="inline-flex items-center gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-main)] px-4 py-2.5 text-xs font-extrabold text-[var(--text-main)] transition hover:bg-[var(--bg-input)]"
             @click="openCreateAlbumModal(selectedIds)"
           >
-            <i class="fa-solid fa-book-open text-emerald-500"></i>
+            <i class="fa-solid fa-book-open text-emerald-700 dark:text-emerald-400"></i>
             <span>+ 새 앨범 만들기</span>
           </button>
 
@@ -1068,7 +1068,7 @@ onBeforeUnmount(() => {
             v-if="totalExcludedPhotosCount > 0"
             type="button"
             data-testid="photos-excluded-open-btn"
-            class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-extrabold text-amber-500 transition hover:bg-amber-500/20"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-extrabold text-amber-700 dark:text-amber-400 transition hover:bg-amber-500/20"
             @click="isExcludedPhotosModalOpen = true"
           >
             <i class="fa-solid fa-eye-slash"></i>
@@ -1315,7 +1315,7 @@ onBeforeUnmount(() => {
         v-if="albums.length === 0"
         class="rounded-3xl border border-dashed border-[var(--border-color)] bg-[var(--bg-elevated)] p-12 text-center"
       >
-        <i class="fa-solid fa-book-open text-3xl text-emerald-500"></i>
+        <i class="fa-solid fa-book-open text-3xl text-emerald-700 dark:text-emerald-400"></i>
         <h3 class="mt-3 text-base font-extrabold text-[var(--text-main)]">생성된 사진 앨범이 없습니다</h3>
         <button
           type="button"
@@ -1385,7 +1385,7 @@ onBeforeUnmount(() => {
               <button
                 v-if="canCreateShares && album.photoCount > 0"
                 type="button"
-                class="rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-500 hover:bg-emerald-500/10"
+                class="rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
                 @click="handleShareAlbum(album)"
               >
                 공유
@@ -1441,7 +1441,7 @@ onBeforeUnmount(() => {
           class="inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-xs font-bold transition"
           :class="
             activeAlbum.isFavorite
-              ? 'border-amber-400/50 bg-amber-500/15 text-amber-500'
+              ? 'border-amber-400/50 bg-amber-500/15 text-amber-700 dark:text-amber-400'
               : 'border-[var(--border-color)] bg-[var(--bg-elevated)] text-[var(--text-main)]'
           "
           @click="mediaPhotoStore.toggleAlbumFavorite(activeAlbum.id)"
@@ -1461,7 +1461,7 @@ onBeforeUnmount(() => {
         <button
           v-if="canCreateShares && activeAlbum.photoCount > 0"
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-500"
+          class="inline-flex items-center gap-1.5 rounded-2xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-400"
           @click="handleShareAlbum(activeAlbum)"
         >
           <i class="fa-solid fa-share-nodes"></i>
@@ -1499,7 +1499,7 @@ onBeforeUnmount(() => {
     >
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <i class="fa-solid fa-star text-amber-500"></i>
+          <i class="fa-solid fa-star text-amber-700 dark:text-amber-400"></i>
           <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾기 · 앨범 바로가기</h2>
           <span
             class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400"
@@ -1520,7 +1520,7 @@ onBeforeUnmount(() => {
           class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-bold text-[var(--text-main)] shadow-sm transition hover:border-amber-400"
           @click="selectedAlbumId = album.id"
         >
-          <i class="fa-solid fa-book-open text-emerald-500"></i>
+          <i class="fa-solid fa-book-open text-emerald-700 dark:text-emerald-400"></i>
           <span>{{ album.name }}</span>
           <span class="text-[10px] text-[var(--text-muted)]">({{ album.photoCount }}장)</span>
         </button>
@@ -1560,7 +1560,7 @@ onBeforeUnmount(() => {
       class="space-y-3"
     >
       <div class="flex items-center gap-2">
-        <i class="fa-solid fa-star text-amber-500"></i>
+        <i class="fa-solid fa-star text-amber-700 dark:text-amber-400"></i>
         <h2 class="text-base font-black text-[var(--text-main)]">즐겨찾는 앨범</h2>
         <span
           class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-400"
@@ -1602,7 +1602,9 @@ onBeforeUnmount(() => {
         v-if="visiblePhotos.length === 0"
         class="rounded-3xl border border-dashed border-[var(--border-color)] bg-[var(--bg-elevated)] p-12 text-center"
       >
-        <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500">
+        <div
+          class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+        >
           <i class="fa-regular fa-images text-2xl"></i>
         </div>
         <h3 class="mt-4 text-base font-extrabold text-[var(--text-main)]">
@@ -2030,7 +2032,7 @@ onBeforeUnmount(() => {
               <button
                 v-if="photoSourcePickerTab === 'files' && photoFileCandidateList.length > 0"
                 type="button"
-                class="font-bold text-emerald-500 hover:underline"
+                class="font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
                 @click="toggleSelectAllCandidatePhotos"
               >
                 검색 결과 전체 선택/해제
@@ -2103,7 +2105,7 @@ onBeforeUnmount(() => {
                     :checked="photoSourcePickerSelectedFolderIds.includes(String(folder.id))"
                     @change="togglePhotoSourcePickerFolder(folder.id)"
                   />
-                  <i class="fa-solid fa-folder text-amber-500"></i>
+                  <i class="fa-solid fa-folder text-amber-700 dark:text-amber-400"></i>
                   <div class="min-w-0 flex-1">
                     <p class="truncate font-bold text-[var(--text-main)]">{{ folder.name }}</p>
                     <p class="truncate text-[11px] text-[var(--text-muted)]">
@@ -2112,7 +2114,7 @@ onBeforeUnmount(() => {
                   </div>
                 </div>
                 <span
-                  class="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-500"
+                  class="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400"
                 >
                   직속 사진 {{ folder.folderPhotoCount }}장
                 </span>
@@ -2179,7 +2181,7 @@ onBeforeUnmount(() => {
             photoContextMenu.visible = false;
           "
         >
-          <i class="fa-solid fa-book-open w-4 text-emerald-500"></i>
+          <i class="fa-solid fa-book-open w-4 text-emerald-700 dark:text-emerald-400"></i>
           <span>앨범에 추가</span>
         </button>
         <button
@@ -2190,7 +2192,7 @@ onBeforeUnmount(() => {
             photoContextMenu.visible = false;
           "
         >
-          <i class="fa-regular fa-folder-open w-4 text-amber-500"></i>
+          <i class="fa-regular fa-folder-open w-4 text-amber-700 dark:text-amber-400"></i>
           <span>원본 폴더로 이동</span>
         </button>
         <button
@@ -2219,7 +2221,7 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-amber-500 hover:bg-amber-500/10"
+          class="flex w-full items-center gap-2 px-3.5 py-2 text-left font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
           @click="handleExcludeSinglePhoto(photoContextMenu.photo)"
         >
           <i class="fa-solid fa-eye-slash w-4"></i>

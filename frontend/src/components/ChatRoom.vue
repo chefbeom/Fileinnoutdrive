@@ -570,7 +570,7 @@ watch(
 
       <button
         type="button"
-        class="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#4169E1] hover:bg-blue-50"
+        class="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-semibold text-[#4169E1] hover:bg-blue-50 dark:text-sky-400 dark:hover:bg-sky-500/15"
         @click="$emit('open-invite')"
       >
         <i class="fa-solid fa-user-plus text-[11px]"></i>
@@ -748,7 +748,7 @@ watch(
           :href="imagePreviewUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="rounded-full bg-white px-4 py-2 text-xs font-bold text-[#123d88] shadow"
+          class="rounded-full bg-[var(--bg-elevated)] px-4 py-2 text-xs font-bold text-[#123d88] dark:text-sky-300 shadow"
         >
           새 창에서 열기
         </a>
@@ -777,7 +777,7 @@ watch(
           placeholder="메시지 입력..."
           class="w-full border border-gray-200 rounded-lg pl-9 pr-9 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
         />
-        <button @click="sendMessage" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#4169E1]">
+        <button @click="sendMessage" class="absolute right-3 top-1/2 -translate-y-1/2 text-[#4169E1] dark:text-sky-400">
           <i class="fa-solid fa-paper-plane"></i>
         </button>
       </div>

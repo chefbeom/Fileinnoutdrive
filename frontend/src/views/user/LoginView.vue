@@ -655,4 +655,90 @@ h1 {
     gap: 20px;
   }
 }
+
+:global(.dark) .login-page {
+  background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14) 0%, #060c17 48%, #0d1524 100%);
+  color: var(--text-main);
+}
+
+:global(.dark) .brand-badge {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+:global(.dark) h1,
+:global(.dark) .login-card__header h2 {
+  color: var(--text-main);
+}
+
+:global(.dark) .brand-copy p,
+:global(.dark) .login-card__header p,
+:global(.dark) .remember-check,
+:global(.dark) .section-divider,
+:global(.dark) .signup-footer {
+  color: var(--text-muted);
+}
+
+:global(.dark) .brand-features,
+:global(.dark) .field-group {
+  color: var(--text-secondary);
+}
+
+:global(.dark) .login-card {
+  border-color: var(--border-color);
+  background: var(--bg-elevated);
+  box-shadow: 0 24px 56px rgba(2, 6, 23, 0.55);
+}
+
+:global(.dark) .field-group input {
+  border-color: var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-main);
+}
+
+:global(.dark) .field-group input:focus {
+  background: var(--bg-elevated);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(102, 200, 255, 0.18);
+}
+
+:global(.dark) .password-toggle {
+  color: var(--text-muted);
+}
+
+:global(.dark) .password-toggle:hover {
+  color: var(--accent);
+  background: var(--bg-main);
+}
+
+:global(.dark) .text-link,
+:global(.dark) .signup-link {
+  color: var(--accent);
+}
+
+:global(.dark) .provider-google {
+  background: var(--bg-input);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+:global(.dark) .provider-google .provider-mark {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+:global(.dark) .section-divider::before,
+:global(.dark) .section-divider::after {
+  background: var(--border-color);
+}
+
+:global(.dark) .error-message {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.32);
+  color: #fda4af;
+}
+
+:global(.dark) .signup-footer {
+  border-top-color: var(--border-color);
+}
 </style>

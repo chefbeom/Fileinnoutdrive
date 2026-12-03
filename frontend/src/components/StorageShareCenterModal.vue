@@ -971,7 +971,7 @@ watch(
                     class="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-extrabold transition"
                     :class="
                       showSpaceDetailSettings
-                        ? 'border-slate-900 bg-slate-900 text-white'
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white'
                         : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
                     "
                     @click="showSpaceDetailSettings = !showSpaceDetailSettings"
@@ -1117,7 +1117,7 @@ watch(
                             </button>
                             <button
                               type="button"
-                              class="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white"
+                              class="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white"
                               @click="handleRequestDeleteNode(node)"
                             >
                               삭제 요청
@@ -1929,7 +1929,7 @@ watch(
                         <button
                           v-if="item.status === 'ACTIVE'"
                           type="button"
-                          class="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 hover:bg-rose-600 hover:text-white"
+                          class="rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600 hover:bg-rose-600 hover:text-white dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white"
                           @click="handleCancelGrant(item, true)"
                         >
                           공유 취소

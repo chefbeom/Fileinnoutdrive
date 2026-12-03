@@ -62,6 +62,11 @@
   background: color-mix(in srgb, var(--bg-main) 84%, #fecaca 16%);
 }
 
+.dark .admin-alert {
+  color: #fca5a5;
+  background: color-mix(in srgb, var(--bg-main) 82%, #dc2626 18%);
+}
+
 .admin-alert--info {
   color: var(--text-main);
   background: color-mix(in srgb, var(--bg-main) 92%, #e0f2fe 8%);
@@ -322,9 +327,17 @@
   color: #15803d;
 }
 
+.dark .admin-integrity__status--healthy {
+  color: #4ade80;
+}
+
 .admin-integrity__status--warning {
   background: rgba(245, 158, 11, 0.16);
   color: #b45309;
+}
+
+.dark .admin-integrity__status--warning {
+  color: #fbbf24;
 }
 
 .admin-integrity__list {
@@ -382,14 +395,26 @@
   color: #15803d;
 }
 
+.dark .admin-badge--active {
+  color: #4ade80;
+}
+
 .admin-badge--suspended {
   background: rgba(245, 158, 11, 0.16);
   color: #b45309;
 }
 
+.dark .admin-badge--suspended {
+  color: #fbbf24;
+}
+
 .admin-badge--banned {
   background: rgba(244, 63, 94, 0.14);
   color: #be123c;
+}
+
+.dark .admin-badge--banned {
+  color: #fb7185;
 }
 
 .admin-actions {
@@ -419,14 +444,26 @@
   color: #15803d;
 }
 
+.dark .admin-action--active {
+  color: #4ade80;
+}
+
 .admin-action--suspended {
   background: rgba(245, 158, 11, 0.16);
   color: #b45309;
 }
 
+.dark .admin-action--suspended {
+  color: #fbbf24;
+}
+
 .admin-action--banned {
   background: rgba(244, 63, 94, 0.14);
   color: #be123c;
+}
+
+.dark .admin-action--banned {
+  color: #fb7185;
 }
 
 .admin-visual-grid {
@@ -734,8 +771,8 @@
 }
 
 .admin-preset-btn:hover:not(:disabled) {
-  border-color: #2563eb;
-  color: #2563eb;
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .admin-upload-setting__input-row {
@@ -815,6 +852,10 @@
   font-weight: 800;
   background: rgba(245, 158, 11, 0.2);
   color: #b45309;
+}
+
+.dark .admin-tab__count {
+  color: #fbbf24;
 }
 
 .admin-tab--active .admin-tab__count {

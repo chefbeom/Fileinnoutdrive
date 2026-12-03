@@ -38,7 +38,7 @@
   padding: 0.12rem 0.4rem;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--text-inverse, #fff);
   font-size: 0.78rem;
 }
 
@@ -113,6 +113,10 @@
   color: #dc2626;
   font-size: 0.82rem;
   line-height: 1.5;
+}
+
+.dark .upload-error {
+  color: #f87171;
 }
 
 .upload-float {
@@ -221,6 +225,11 @@
   cursor: pointer;
 }
 
+.dark .upload-panel__cancel {
+  border-color: color-mix(in srgb, #f87171 45%, var(--border-color) 55%);
+  color: #f87171;
+}
+
 .upload-panel__clear {
   flex-shrink: 0;
   padding: 0.42rem 0.62rem;
@@ -311,9 +320,18 @@
   color: #16a34a;
 }
 
+.dark .upload-item__percent.is-completed {
+  color: #4ade80;
+}
+
 .upload-item__percent.is-canceled,
 .upload-item__percent.is-failed {
   color: #dc2626;
+}
+
+.dark .upload-item__percent.is-canceled,
+.dark .upload-item__percent.is-failed {
+  color: #f87171;
 }
 
 .upload-backdrop {
@@ -393,6 +411,12 @@
   border: 1px solid color-mix(in srgb, #dc2626 38%, var(--border-color) 62%);
   background: color-mix(in srgb, #dc2626 12%, var(--bg-elevated) 88%);
   color: #dc2626;
+}
+
+.dark .upload-exit__button--primary {
+  border-color: color-mix(in srgb, #f87171 42%, var(--border-color) 58%);
+  background: color-mix(in srgb, #f87171 14%, var(--bg-elevated) 86%);
+  color: #f87171;
 }
 
 @media (max-width: 767px) {

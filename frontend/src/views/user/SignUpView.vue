@@ -138,37 +138,41 @@ const getInputClass = (field) => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f8fafc] flex items-center justify-center p-6 relative overflow-hidden">
+  <div
+    class="min-h-screen bg-[var(--bg-secondary)] text-[var(--text-main)] flex items-center justify-center p-6 relative overflow-hidden"
+  >
     <!-- Abstract Background Decor -->
     <div
-      class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-100 rounded-full blur-[120px] opacity-60"
+      class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-100 dark:bg-indigo-500/15 rounded-full blur-[120px] opacity-60"
     ></div>
     <div
-      class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-50 rounded-full blur-[120px] opacity-60"
+      class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-50 dark:bg-sky-500/15 rounded-full blur-[120px] opacity-60"
     ></div>
 
     <div
-      class="bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 w-full max-w-[480px] p-8 md:p-12 z-10"
+      class="bg-[var(--bg-elevated)] rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-2xl border border-[var(--border-color)] w-full max-w-[480px] p-8 md:p-12 z-10"
     >
       <!-- Header Section -->
       <div class="text-center mb-10">
         <router-link to="/" class="inline-flex flex-col items-center cursor-pointer group">
           <BrandLogoIcon
-            class="w-14 h-14 rounded-[14px] shadow-lg shadow-blue-200/80 mb-6 transition-transform duration-200 group-hover:scale-105"
+            class="w-14 h-14 rounded-[14px] shadow-lg shadow-blue-200/80 dark:shadow-none mb-6 transition-transform duration-200 group-hover:scale-105"
           />
 
-          <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight group-hover:text-indigo-700 transition">
+          <h1
+            class="text-3xl font-extrabold text-[var(--text-main)] tracking-tight group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition"
+          >
             FileInNOut
           </h1>
         </router-link>
 
-        <p class="text-gray-500 mt-2 font-medium">나만의 클라우드 드라이브를 시작하세요</p>
+        <p class="text-[var(--text-muted)] mt-2 font-medium">나만의 클라우드 드라이브를 시작하세요</p>
       </div>
 
       <!-- Success State -->
       <div v-if="signupSuccess" class="text-center py-10 animate-fade-in">
         <div
-          class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4"
+          class="w-20 h-20 bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300 rounded-full flex items-center justify-center mx-auto mb-4"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -180,15 +184,15 @@ const getInputClass = (field) => {
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 class="text-2xl font-bold text-gray-800">환영합니다!</h2>
-        <p class="text-gray-500 mt-2">회원가입이 완료되었습니다.<br />잠시 후 로그인 페이지로 이동합니다.</p>
+        <h2 class="text-2xl font-bold text-[var(--text-main)]">환영합니다!</h2>
+        <p class="text-[var(--text-muted)] mt-2">회원가입이 완료되었습니다.<br />잠시 후 로그인 페이지로 이동합니다.</p>
       </div>
 
       <!-- Form Section -->
       <form v-else @submit.prevent="handleSignup" class="space-y-5" novalidate>
         <!-- Nickname -->
         <div class="space-y-1.5">
-          <label class="flex items-center text-sm font-bold text-gray-700 ml-1">
+          <label class="flex items-center text-sm font-bold text-[var(--text-secondary)] ml-1">
             <span>닉네임</span>
             <span
               v-if="signupInputError.name.errorMessage"
@@ -204,7 +208,7 @@ const getInputClass = (field) => {
               type="text"
               placeholder="영문, 숫자 포함 2~12자"
               :class="[
-                'w-full bg-gray-50 border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
+                'w-full bg-[var(--bg-input)] text-[var(--text-main)] border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
                 getInputClass('name'),
               ]"
             />
@@ -213,7 +217,7 @@ const getInputClass = (field) => {
 
         <!-- Email -->
         <div class="space-y-1.5">
-          <label class="flex items-center text-sm font-bold text-gray-700 ml-1">
+          <label class="flex items-center text-sm font-bold text-[var(--text-secondary)] ml-1">
             <span>이메일 </span>
             <span
               v-if="signupInputError.email.errorMessage"
@@ -228,7 +232,7 @@ const getInputClass = (field) => {
             type="email"
             placeholder="name@example.com"
             :class="[
-              'w-full bg-gray-50 border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
+              'w-full bg-[var(--bg-input)] text-[var(--text-main)] border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
               getInputClass('email'),
             ]"
           />
@@ -236,7 +240,7 @@ const getInputClass = (field) => {
 
         <!-- Password -->
         <div class="space-y-1.5">
-          <label class="flex items-center text-sm font-bold text-gray-700 ml-1">
+          <label class="flex items-center text-sm font-bold text-[var(--text-secondary)] ml-1">
             <span>비밀번호 </span>
             <span
               v-if="signupInputError.password.errorMessage"
@@ -251,7 +255,7 @@ const getInputClass = (field) => {
             type="password"
             placeholder="영문, 숫자, 특수문자 조합 8자 이상"
             :class="[
-              'w-full bg-gray-50 border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
+              'w-full bg-[var(--bg-input)] text-[var(--text-main)] border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
               getInputClass('password'),
             ]"
           />
@@ -259,7 +263,7 @@ const getInputClass = (field) => {
 
         <!-- Password Confirm -->
         <div class="space-y-1.5">
-          <label class="flex items-center text-sm font-bold text-gray-700 ml-1">
+          <label class="flex items-center text-sm font-bold text-[var(--text-secondary)] ml-1">
             <span>비밀번호 확인</span>
             <span
               v-if="signupInputError.passwordConfirm.errorMessage"
@@ -274,7 +278,7 @@ const getInputClass = (field) => {
             type="password"
             placeholder="비밀번호를 다시 입력하세요"
             :class="[
-              'w-full bg-gray-50 border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
+              'w-full bg-[var(--bg-input)] text-[var(--text-main)] border-2 rounded-xl px-4 py-3.5 text-sm transition-all outline-none focus:ring-4',
               getInputClass('passwordConfirm'),
             ]"
           />
@@ -283,7 +287,7 @@ const getInputClass = (field) => {
         <!-- Submit Button -->
         <button
           :disabled="!isFormValid || isLoading"
-          class="w-full relative bg-indigo-600 disabled:bg-gray-200 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-all transform hover:translate-y-[-1px] active:translate-y-[0] shadow-lg shadow-indigo-100 mt-6"
+          class="w-full relative bg-indigo-600 disabled:bg-gray-200 dark:disabled:bg-slate-700 dark:disabled:text-slate-400 disabled:cursor-not-allowed text-white font-bold py-4 rounded-xl transition-all transform hover:translate-y-[-1px] active:translate-y-[0] shadow-lg shadow-indigo-100 dark:shadow-none mt-6"
         >
           <span v-if="!isLoading">가입하기</span>
           <div v-else class="flex items-center justify-center">
@@ -305,9 +309,11 @@ const getInputClass = (field) => {
       </form>
 
       <div class="text-center mt-8">
-        <p class="text-sm text-gray-500 font-medium">
+        <p class="text-sm text-[var(--text-muted)] font-medium">
           이미 계정이 있으신가요?
-          <RouterLink to="/login" class="text-indigo-600 hover:text-indigo-700 font-bold ml-1 transition-colors"
+          <RouterLink
+            to="/login"
+            class="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold ml-1 transition-colors"
             >로그인
           </RouterLink>
         </p>

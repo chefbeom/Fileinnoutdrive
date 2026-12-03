@@ -471,7 +471,7 @@ onUnmounted(() => {
             >
               <i class="fa-solid fa-user-plus w-3"></i> 초대하기
             </button>
-            <div class="border-t border-gray-50 my-1"></div>
+            <div class="border-t border-[var(--border-color)] my-1"></div>
             <button
               @click="handleLeaveRoomFromMenu"
               class="w-full flex items-center gap-2 px-3 py-2 text-[11px] text-red-500 hover:bg-red-50 font-bold text-left"

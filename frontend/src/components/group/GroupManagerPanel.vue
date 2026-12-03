@@ -709,7 +709,7 @@ onBeforeUnmount(() => {
           />
           <button
             type="submit"
-            class="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:bg-slate-400"
+            class="rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:bg-slate-400 dark:bg-blue-600 dark:hover:bg-blue-500 dark:disabled:bg-slate-700"
             :disabled="isBusy('create-group')"
           >
             {{ isBusy("create-group") ? "생성 중..." : "그룹 만들기" }}
@@ -866,7 +866,7 @@ onBeforeUnmount(() => {
                     />
                     <button
                       type="button"
-                      class="rounded-2xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:bg-slate-400"
+                      class="rounded-2xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:bg-slate-400 dark:bg-blue-600 dark:hover:bg-blue-500 dark:disabled:bg-slate-700"
                       :disabled="isBusy(`rename-${group.groupId}`)"
                       @click="handleRenameGroup(group.groupId)"
                     >

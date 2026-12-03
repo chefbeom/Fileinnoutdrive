@@ -82,7 +82,7 @@ const emit = defineEmits(["close", "retry"]);
               <p class="truncate text-xs font-bold text-[var(--text-main)]">{{ participant.nickname }}</p>
               <span
                 v-if="participant.isMe"
-                class="shrink-0 rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-[#4169E1]"
+                class="shrink-0 rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-[#4169E1] dark:bg-sky-500/15 dark:text-sky-300"
               >
                 나
               </span>

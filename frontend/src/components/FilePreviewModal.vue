@@ -1786,7 +1786,7 @@ onBeforeUnmount(() => {
                       </div>
                       <button
                         type="button"
-                        class="shrink-0 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+                        class="shrink-0 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:bg-blue-600 dark:hover:bg-blue-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
                         :disabled="restoringVersionId === version.idx"
                         @click="handleRestoreVersion(version)"
                       >
@@ -1973,6 +1973,36 @@ onBeforeUnmount(() => {
 
 .status-pill--encrypted .status-pill__icon {
   background: rgba(79, 70, 229, 0.14);
+}
+
+:global(.dark) .status-pill--shared-in {
+  border-color: rgba(34, 211, 238, 0.32);
+  background: rgba(8, 145, 178, 0.18);
+  color: #67e8f9;
+}
+
+:global(.dark) .status-pill--shared-out {
+  border-color: rgba(52, 211, 153, 0.32);
+  background: rgba(5, 150, 105, 0.18);
+  color: #6ee7b7;
+}
+
+:global(.dark) .status-pill--locked {
+  border-color: rgba(251, 191, 36, 0.34);
+  background: rgba(217, 119, 6, 0.18);
+  color: #fcd34d;
+}
+
+:global(.dark) .status-pill--normal {
+  border-color: var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+}
+
+:global(.dark) .status-pill--encrypted {
+  border-color: rgba(129, 140, 248, 0.35);
+  background: rgba(79, 70, 229, 0.22);
+  color: #a5b4fc;
 }
 
 .persistent-video-range {

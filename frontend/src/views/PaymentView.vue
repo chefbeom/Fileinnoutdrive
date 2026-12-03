@@ -262,7 +262,9 @@ const startCheckout = async () => {
                 <h2 class="text-2xl font-black text-slate-950">멤버십 플랜</h2>
                 <p class="mt-2 text-sm text-slate-500">저장 공간과 파일 기능을 함께 바꾸는 연간 멤버십입니다.</p>
               </div>
-              <span class="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-700">
+              <span
+                class="rounded-full bg-sky-100 dark:bg-sky-500/15 px-3 py-1 text-xs font-bold text-sky-700 dark:text-sky-300"
+              >
                 {{ selectedCategory === "membership" ? "현재 선택 중" : "기능 포함 상품" }}
               </span>
             </div>
@@ -313,7 +315,9 @@ const startCheckout = async () => {
                 <h2 class="text-2xl font-black text-slate-950">추가 저장용량</h2>
                 <p class="mt-2 text-sm text-slate-500">현재 멤버십 기능은 유지하고 저장 공간만 평생 이용 추가합니다.</p>
               </div>
-              <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">
+              <span
+                class="rounded-full bg-amber-100 dark:bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300"
+              >
                 {{ selectedCategory === "storage" ? "추가 용량 선택 중" : "순수 용량 상품" }}
               </span>
             </div>
@@ -380,7 +384,7 @@ const startCheckout = async () => {
 
           <button
             type="button"
-            class="mt-6 w-full rounded-full bg-sky-600 px-5 py-3.5 text-sm font-black text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-sky-300"
+            class="mt-6 w-full rounded-full bg-sky-600 px-5 py-3.5 text-sm font-black text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:bg-sky-300 dark:disabled:bg-sky-900/50 dark:disabled:text-sky-200/60"
             :disabled="
               isProcessing ||
               selectedProduct.price <= 0 ||
@@ -399,10 +403,10 @@ const startCheckout = async () => {
             class="mt-6 rounded-[1.5rem] border px-4 py-4 text-sm"
             :class="
               paymentStatus.status === 'success'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300'
                 : paymentStatus.status === 'failed'
-                  ? 'border-rose-200 bg-rose-50 text-rose-600'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
+                  ? 'border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300'
+                  : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300'
             "
           >
             {{ paymentStatus.message }}
@@ -552,5 +556,49 @@ const startCheckout = async () => {
   font-size: 0.88rem;
   font-weight: 700;
   color: #0f172a;
+}
+
+:global(.dark) .billing-card {
+  border-color: var(--border-color);
+  background: var(--bg-elevated);
+}
+
+:global(.dark) .billing-card:hover {
+  box-shadow: 0 18px 36px rgba(2, 6, 23, 0.45);
+}
+
+:global(.dark) .billing-card.is-selected {
+  border-color: #38bdf8;
+  box-shadow: 0 18px 36px rgba(56, 189, 248, 0.18);
+}
+
+:global(.dark) .billing-card--addon.is-selected {
+  border-color: #fbbf24;
+  box-shadow: 0 18px 36px rgba(251, 191, 36, 0.18);
+}
+
+:global(.dark) .billing-card__badge {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+}
+
+:global(.dark) .billing-card--addon .billing-card__badge {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+:global(.dark) .billing-card__title,
+:global(.dark) .billing-card__price {
+  color: var(--text-main);
+}
+
+:global(.dark) .billing-card__description,
+:global(.dark) .billing-card__period {
+  color: var(--text-muted);
+}
+
+:global(.dark) .billing-card__features,
+:global(.dark) .billing-card__quota {
+  color: var(--text-secondary);
 }
 </style>

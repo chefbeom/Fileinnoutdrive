@@ -560,9 +560,12 @@ onBeforeUnmount(() => {
                         v-if="chip.key !== 'normal'"
                         class="rounded-full px-1.5 py-0.5 text-[10px] font-bold"
                         :class="{
-                          'bg-indigo-500/20 text-indigo-300': chip.tone === 'hidden',
-                          'bg-amber-500/20 text-amber-400': chip.tone === 'locked',
-                          'bg-sky-500/20 text-sky-300': chip.tone === 'shared-out' || chip.tone === 'shared-in',
+                          'bg-indigo-500/15 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300':
+                            chip.tone === 'hidden',
+                          'bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300':
+                            chip.tone === 'locked',
+                          'bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300':
+                            chip.tone === 'shared-out' || chip.tone === 'shared-in',
                         }"
                       >
                         {{ chip.label }}
@@ -621,7 +624,7 @@ onBeforeUnmount(() => {
 
         <div
           v-if="errorMessage"
-          class="mx-5 mt-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-400"
+          class="mx-5 mt-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-600 dark:text-rose-400"
         >
           {{ errorMessage }}
         </div>

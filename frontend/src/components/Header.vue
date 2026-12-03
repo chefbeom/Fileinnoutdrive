@@ -21,6 +21,7 @@ import { useSecretFolderStore } from "@/stores/useSecretFolderStore.js";
 import { useUiLayoutStore } from "@/stores/useUiLayoutStore.js";
 import { SEARCH_SCOPE_OPTIONS, normalizeSearchScope, parseExtensionTokens } from "@/utils/fileSearch.js";
 import { registerPushNotification } from "@/utils/pushNotification.js";
+import { initTheme as initDocumentTheme, setTheme as persistDocumentTheme } from "@/utils/theme.js";
 import {
   buildCustomSizeRangeLabel,
   canUseGamesHub,
@@ -458,16 +459,9 @@ const setupNotificationChannel = () => {
 };
 
 const initTheme = () => {
-  const savedTheme = localStorage.getItem("theme");
-  if (savedTheme === "dark") {
-    isDarkMode.value = true;
-    themeIcon.value = "fa-solid fa-sun";
-    document.documentElement.classList.add("dark");
-  } else {
-    isDarkMode.value = false;
-    themeIcon.value = "fa-solid fa-moon";
-    document.documentElement.classList.remove("dark");
-  }
+  const dark = initDocumentTheme();
+  isDarkMode.value = dark;
+  themeIcon.value = dark ? "fa-solid fa-sun" : "fa-solid fa-moon";
 };
 
 const loadSettingsProfile = async () => {
@@ -510,16 +504,8 @@ const resetSearchFilters = () => {
 };
 
 const handleToggleTheme = () => {
-  isDarkMode.value = !isDarkMode.value;
-  if (isDarkMode.value) {
-    themeIcon.value = "fa-solid fa-sun";
-    document.documentElement.classList.add("dark");
-    localStorage.setItem("theme", "dark");
-  } else {
-    themeIcon.value = "fa-solid fa-moon";
-    document.documentElement.classList.remove("dark");
-    localStorage.setItem("theme", "light");
-  }
+  isDarkMode.value = persistDocumentTheme(!isDarkMode.value);
+  themeIcon.value = isDarkMode.value ? "fa-solid fa-sun" : "fa-solid fa-moon";
   emit("toggle-theme", isDarkMode.value);
 };
 

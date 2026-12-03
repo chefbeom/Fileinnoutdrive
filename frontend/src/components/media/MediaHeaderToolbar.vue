@@ -255,7 +255,7 @@ onBeforeUnmount(() => {
               class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold transition"
               :class="
                 mediaSourceMode === 'all'
-                  ? 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25'
                   : 'bg-blue-500/15 text-blue-500 hover:bg-blue-500/25'
               "
               title="클릭해 미디어 표시 기준 및 영역·폴더를 관리합니다"
@@ -324,7 +324,7 @@ onBeforeUnmount(() => {
               @click="handleAction(() => emit('open-source-picker', 'areas'))"
             >
               <span
-                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-500"
+                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-400"
               >
                 <i class="fa-solid fa-folder-tree text-xs"></i>
               </span>
@@ -646,7 +646,7 @@ onBeforeUnmount(() => {
       <button
         v-if="activeAreaLabel"
         type="button"
-        class="inline-flex items-center gap-1 rounded-full bg-teal-500/15 px-2.5 py-0.5 font-extrabold text-teal-500 hover:bg-teal-500/25"
+        class="inline-flex items-center gap-1 rounded-full bg-teal-500/15 px-2.5 py-0.5 font-extrabold text-teal-700 dark:text-teal-400 hover:bg-teal-500/25"
         @click="emit('clear-area-filter')"
       >
         <span>영역: {{ activeAreaLabel }}</span>
