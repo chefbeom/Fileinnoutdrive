@@ -5,6 +5,15 @@ import { useMediaPhotoStore } from "@/stores/useMediaPhotoStore.js";
 import { downloadFileAsset, fetchFileVersions, restoreFileVersion } from "@/api/filesApi.js";
 import { isEncryptedVaultFile, refreshEncryptedStreamUrl, resolveFilePlaybackUrl } from "@/utils/fileMediaUrl.js";
 import { ModalBackHistoryManager, safeExitFullscreen, safePauseMedia } from "@/utils/modalBackHistory.js";
+import {
+  buildRotatedImageStyle,
+  buildRotatedVideoStyle,
+  exitDocumentFullscreen,
+  getFullscreenElement,
+  nextRotationDeg,
+  requestElementFullscreen,
+  tryUnlockScreenOrientation,
+} from "@/utils/fullscreenRotation.js";
 import { resumeThumbnailQueue, suspendThumbnailQueue } from "@/utils/fileThumbnailCache.js";
 import { formatBytes } from "@/utils/formatBytes.js";
 import { formatDate } from "@/utils/formatDate.js";
@@ -40,6 +49,7 @@ const fileStore = useFileStore();
 const mediaPhotoStore = useMediaPhotoStore();
 
 const previewPlayerShellRef = ref(null);
+const previewImageShellRef = ref(null);
 const videoPreviewRef = ref(null);
 const audioPreviewRef = ref(null);
 const isVideoPlaying = ref(false);
@@ -55,8 +65,14 @@ const isVideoScrubbing = ref(false);
 const videoScrubTime = ref(0);
 const videoBufferedPercent = ref(0);
 const isVideoFullscreen = ref(false);
+const isImageFullscreen = ref(false);
 const isIosNativeVideoFullscreen = ref(false);
 const isFullscreenControlsVisible = ref(true);
+const mediaRotationDeg = ref(0);
+const previewVideoRotationStyle = computed(() =>
+  isIosNativeVideoFullscreen.value ? {} : buildRotatedVideoStyle(mediaRotationDeg.value)
+);
+const previewImageRotationStyle = computed(() => buildRotatedImageStyle(mediaRotationDeg.value));
 const isStageOverlayVisible = ref(false);
 const isControlsTouchActive = ref(false);
 const isControlsHovered = ref(false);
@@ -736,15 +752,21 @@ const setPreviewSpeed = (rate) => {
 const syncPreviewFullscreen = () => {
   if (typeof document === "undefined") {
     isVideoFullscreen.value = false;
+    isImageFullscreen.value = false;
     isIosNativeVideoFullscreen.value = false;
     clearPreviewFullscreenHideTimer();
     hidePreviewStageOverlay();
     isFullscreenControlsVisible.value = true;
     return;
   }
+  const fsEl = getFullscreenElement();
   const iosNative = Boolean(videoPreviewRef.value?.webkitDisplayingFullscreen);
   isIosNativeVideoFullscreen.value = iosNative;
-  isVideoFullscreen.value = Boolean(document.fullscreenElement || document.webkitFullscreenElement || iosNative);
+  isImageFullscreen.value = Boolean(fsEl && previewImageShellRef.value && fsEl === previewImageShellRef.value);
+  isVideoFullscreen.value = Boolean(
+    (fsEl && (!previewImageShellRef.value || fsEl !== previewImageShellRef.value)) || iosNative
+  );
+  tryUnlockScreenOrientation();
   if (isVideoFullscreen.value && !iosNative) {
     revealPreviewFullscreenControls();
   } else {
@@ -758,34 +780,31 @@ const syncPreviewFullscreen = () => {
   }
 };
 
+const rotatePreviewMedia = () => {
+  mediaRotationDeg.value = nextRotationDeg(mediaRotationDeg.value);
+  revealPreviewFullscreenControls();
+};
+
+const togglePreviewImageFullscreen = () => {
+  const shellEl = previewImageShellRef.value;
+  if (!shellEl) return;
+  if (getFullscreenElement()) {
+    void exitDocumentFullscreen().then(() => syncPreviewFullscreen());
+    return;
+  }
+  void requestElementFullscreen(shellEl).then(() => syncPreviewFullscreen());
+};
+
 const togglePreviewFullscreen = () => {
   const shellEl = previewPlayerShellRef.value;
   const videoEl = videoPreviewRef.value;
   if (!shellEl && !videoEl) return;
-  if (document.fullscreenElement || document.webkitFullscreenElement) {
-    if (document.exitFullscreen) {
-      document
-        .exitFullscreen()
-        .then(() => syncPreviewFullscreen())
-        .catch(() => {});
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
-      syncPreviewFullscreen();
-    }
+  if (getFullscreenElement()) {
+    void exitDocumentFullscreen().then(() => syncPreviewFullscreen());
     return;
   }
   const fullscreenTarget = shellEl || videoEl;
-  if (fullscreenTarget?.requestFullscreen) {
-    fullscreenTarget
-      .requestFullscreen()
-      .then(() => syncPreviewFullscreen())
-      .catch(() => {});
-  } else if (fullscreenTarget?.webkitRequestFullscreen) {
-    fullscreenTarget.webkitRequestFullscreen();
-    syncPreviewFullscreen();
-  } else if (videoEl?.webkitEnterFullscreen) {
-    videoEl.webkitEnterFullscreen();
-  }
+  void requestElementFullscreen(fullscreenTarget, videoEl).then(() => syncPreviewFullscreen());
 };
 
 const retryMediaLoad = async () => {
@@ -934,6 +953,19 @@ const handlePreviewKeydown = (event) => {
   } else if (event.key === "ArrowRight" && hasNextFile.value) {
     event.preventDefault();
     goNextFile();
+  } else if (event.key === "r" || event.key === "R") {
+    if (previewKind.value === "video" || previewKind.value === "image") {
+      event.preventDefault();
+      rotatePreviewMedia();
+    }
+  } else if (event.key === "f" || event.key === "F") {
+    if (previewKind.value === "video") {
+      event.preventDefault();
+      togglePreviewFullscreen();
+    } else if (previewKind.value === "image") {
+      event.preventDefault();
+      togglePreviewImageFullscreen();
+    }
   }
 };
 
@@ -1037,7 +1069,9 @@ watch(
       videoScrubTime.value = 0;
       videoBufferedPercent.value = 0;
       isVideoFullscreen.value = false;
+      isImageFullscreen.value = false;
       isIosNativeVideoFullscreen.value = false;
+      mediaRotationDeg.value = 0;
       clearPreviewFullscreenHideTimer();
       hidePreviewStageOverlay();
       isControlsTouchActive.value = false;
@@ -1091,7 +1125,9 @@ watch(
       videoScrubTime.value = 0;
       videoBufferedPercent.value = 0;
       isVideoFullscreen.value = false;
+      isImageFullscreen.value = false;
       isIosNativeVideoFullscreen.value = false;
+      mediaRotationDeg.value = 0;
       clearPreviewFullscreenHideTimer();
       hidePreviewStageOverlay();
       isControlsTouchActive.value = false;
@@ -1284,15 +1320,67 @@ onBeforeUnmount(() => {
               </div>
             </div>
 
-            <img
+            <div
               v-else-if="previewKind === 'image' && previewUrl"
-              :key="previewMediaKey"
-              :src="previewUrl"
-              :alt="file.name"
-              class="max-h-[44vh] sm:max-h-[50vh] max-w-full rounded-2xl object-contain lg:max-h-full"
-              @load="onMediaReady"
-              @error="handlePreviewAssetError"
-            />
+              ref="previewImageShellRef"
+              data-testid="preview-image-shell"
+              class="player-fullscreen-shell relative flex flex-col items-center justify-center"
+              :class="
+                isImageFullscreen ? 'h-full w-full overflow-hidden bg-black gap-0' : 'w-full gap-2 lg:h-full lg:min-h-0'
+              "
+            >
+              <div
+                data-testid="preview-image-stage"
+                class="rotatable-media-stage relative flex w-full items-center justify-center overflow-hidden"
+                :class="
+                  isImageFullscreen ? 'h-full min-h-0 flex-1' : 'h-[44vh] sm:h-[50vh] lg:h-full lg:min-h-0 lg:flex-1'
+                "
+              >
+                <img
+                  :key="previewMediaKey"
+                  :src="previewUrl"
+                  :alt="file.name"
+                  class="rotatable-media-content max-h-full max-w-full rounded-2xl object-contain cursor-pointer"
+                  :style="previewImageRotationStyle"
+                  @dblclick="togglePreviewImageFullscreen"
+                  @load="onMediaReady"
+                  @error="handlePreviewAssetError"
+                />
+              </div>
+
+              <div
+                data-testid="preview-image-controls"
+                class="flex shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/95 px-2.5 py-1.5 text-xs text-slate-100"
+                :class="isImageFullscreen ? 'fullscreen-controls-dock w-fit shadow-2xl' : ''"
+              >
+                <button
+                  type="button"
+                  data-testid="preview-image-rotate-btn"
+                  class="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                  :class="
+                    mediaRotationDeg !== 0
+                      ? 'border-blue-500/50 bg-blue-500/20 text-blue-300'
+                      : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                  "
+                  title="화면 90도 회전 (R)"
+                  aria-label="화면 회전"
+                  @click="rotatePreviewMedia"
+                >
+                  <i class="fa-solid fa-rotate-right"></i>
+                  <span v-if="mediaRotationDeg !== 0" class="font-mono text-[11px]">{{ mediaRotationDeg }}°</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="preview-image-fullscreen-btn"
+                  class="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                  title="전체화면 (F)"
+                  aria-label="전체화면"
+                  @click="togglePreviewImageFullscreen"
+                >
+                  <i :class="isImageFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+                </button>
+              </div>
+            </div>
 
             <div
               v-else-if="previewKind === 'video' && previewUrl"
@@ -1308,12 +1396,13 @@ onBeforeUnmount(() => {
             >
               <div
                 data-testid="preview-video-stage"
-                class="relative flex w-full items-center justify-center overflow-hidden rounded-2xl bg-black isolate [transform:translateZ(0)]"
-                :class="
+                class="rotatable-media-stage relative flex w-full items-center justify-center overflow-hidden rounded-2xl bg-black isolate"
+                :class="[
                   isVideoFullscreen
                     ? 'h-full min-h-0 flex-1 rounded-none'
-                    : 'h-[36vh] sm:h-[44vh] lg:h-full lg:min-h-0 lg:flex-1'
-                "
+                    : 'h-[36vh] sm:h-[44vh] lg:h-full lg:min-h-0 lg:flex-1',
+                  mediaRotationDeg === 0 && '[transform:translateZ(0)]',
+                ]"
               >
                 <video
                   ref="videoPreviewRef"
@@ -1323,7 +1412,9 @@ onBeforeUnmount(() => {
                   playsinline
                   webkit-playsinline
                   preload="metadata"
-                  class="h-full w-full rounded-2xl bg-black object-contain [transform:translateZ(0)] cursor-pointer"
+                  class="rotatable-media-content h-full w-full rounded-2xl bg-black object-contain cursor-pointer"
+                  :class="mediaRotationDeg === 0 ? '[transform:translateZ(0)]' : ''"
+                  :style="previewVideoRotationStyle"
                   @click="handlePreviewVideoClick"
                   @dblclick="togglePreviewFullscreen"
                   @loadedmetadata="onVideoLoadedMetadata"
@@ -1550,6 +1641,23 @@ onBeforeUnmount(() => {
                         </option>
                       </select>
                     </div>
+
+                    <button
+                      type="button"
+                      data-testid="preview-rotate-btn"
+                      class="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                      :class="
+                        mediaRotationDeg !== 0
+                          ? 'border-blue-500/50 bg-blue-500/20 text-blue-300'
+                          : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      "
+                      title="화면 90도 회전 (R)"
+                      aria-label="화면 회전"
+                      @click="rotatePreviewMedia"
+                    >
+                      <i class="fa-solid fa-rotate-right"></i>
+                      <span v-if="mediaRotationDeg !== 0" class="font-mono text-[11px]">{{ mediaRotationDeg }}°</span>
+                    </button>
 
                     <button
                       type="button"
@@ -2056,6 +2164,14 @@ video:not([controls])::-webkit-media-controls-overlay-play-button {
   height: 100%;
   overflow: hidden;
   background: #000000;
+}
+
+.rotatable-media-stage {
+  container-type: size;
+}
+
+.rotatable-media-content {
+  transition: transform 0.2s ease;
 }
 
 .fullscreen-controls-dock {

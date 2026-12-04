@@ -5,6 +5,14 @@ import { useMediaPhotoStore } from "@/stores/useMediaPhotoStore.js";
 import { downloadFileAsset } from "@/api/filesApi.js";
 import { ModalBackHistoryManager } from "@/utils/modalBackHistory.js";
 import {
+  buildRotatedImageStyle,
+  exitDocumentFullscreen,
+  getFullscreenElement,
+  nextRotationDeg,
+  requestElementFullscreen,
+  tryUnlockScreenOrientation,
+} from "@/utils/fullscreenRotation.js";
+import {
   isEncryptedVaultFile,
   refreshEncryptedStreamUrl,
   resolveFilePlaybackUrl,
@@ -31,8 +39,13 @@ const emit = defineEmits(["close", "open-share"]);
 const router = useRouter();
 const mediaPhotoStore = useMediaPhotoStore();
 
+const lightboxShellRef = ref(null);
+const isFullscreen = ref(false);
 const zoomScale = ref(1);
 const rotationDeg = ref(0);
+const lightboxImageStyle = computed(() =>
+  buildRotatedImageStyle(rotationDeg.value, `translate(${panX.value}px, ${panY.value}px) scale(${zoomScale.value})`)
+);
 const panX = ref(0);
 const panY = ref(0);
 const isInfoDrawerOpen = ref(false);
@@ -163,7 +176,23 @@ const zoomOut = () => {
 };
 
 const rotateRight = () => {
-  rotationDeg.value = (rotationDeg.value + 90) % 360;
+  rotationDeg.value = nextRotationDeg(rotationDeg.value);
+};
+
+const syncLightboxFullscreen = () => {
+  const fsEl = getFullscreenElement();
+  isFullscreen.value = Boolean(fsEl && lightboxShellRef.value && fsEl === lightboxShellRef.value);
+  tryUnlockScreenOrientation();
+};
+
+const toggleFullscreen = () => {
+  const shellEl = lightboxShellRef.value;
+  if (!shellEl) return;
+  if (getFullscreenElement()) {
+    void exitDocumentFullscreen().then(() => syncLightboxFullscreen());
+    return;
+  }
+  void requestElementFullscreen(shellEl).then(() => syncLightboxFullscreen());
 };
 
 const onWheelZoom = (event) => {
@@ -261,6 +290,9 @@ const handleDownload = async () => {
 const onBeforeCloseTeardown = () => {
   stopSlideshowTimer();
   isSlideshowPlaying.value = false;
+  if (lightboxShellRef.value && getFullscreenElement() === lightboxShellRef.value) {
+    void exitDocumentFullscreen().then(() => syncLightboxFullscreen());
+  }
 };
 
 const historyManager = new ModalBackHistoryManager({
@@ -451,6 +483,9 @@ const handleKeydown = (event) => {
   } else if (event.key === "r" || event.key === "R") {
     event.preventDefault();
     rotateRight();
+  } else if (event.key === "f" || event.key === "F") {
+    event.preventDefault();
+    toggleFullscreen();
   } else if (event.key === "i" || event.key === "I") {
     event.preventDefault();
     isInfoDrawerOpen.value = !isInfoDrawerOpen.value;
@@ -513,10 +548,14 @@ watch(
 
 onMounted(() => {
   window.addEventListener("keydown", handleKeydown);
+  document.addEventListener("fullscreenchange", syncLightboxFullscreen);
+  document.addEventListener("webkitfullscreenchange", syncLightboxFullscreen);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", handleKeydown);
+  document.removeEventListener("fullscreenchange", syncLightboxFullscreen);
+  document.removeEventListener("webkitfullscreenchange", syncLightboxFullscreen);
   stopSlideshowTimer();
   unlockBodyScroll();
   historyManager.destroy();
@@ -525,7 +564,12 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div v-if="currentPhoto" class="fixed inset-0 z-[295] flex flex-col bg-slate-950 text-slate-100 isolate">
+    <div
+      v-if="currentPhoto"
+      ref="lightboxShellRef"
+      data-testid="lightbox-shell"
+      class="player-fullscreen-shell fixed inset-0 z-[295] flex flex-col bg-slate-950 text-slate-100 isolate"
+    >
       <!-- Top Control Bar -->
       <header
         class="relative flex items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-900 px-3 py-2 sm:px-6 sm:py-2.5 shrink-0 [transform:translateZ(0)]"
@@ -589,11 +633,24 @@ onBeforeUnmount(() => {
             </button>
             <button
               type="button"
-              class="rounded-lg px-2 py-1 text-xs text-slate-200 hover:bg-slate-700"
+              data-testid="lightbox-rotate-btn"
+              class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition"
+              :class="rotationDeg !== 0 ? 'bg-blue-600/30 text-blue-300' : 'text-slate-200 hover:bg-slate-700'"
               title="90도 회전 (R)"
               @click="rotateRight"
             >
               <i class="fa-solid fa-rotate-right text-xs"></i>
+              <span v-if="rotationDeg !== 0" class="font-mono text-[10px]">{{ rotationDeg }}°</span>
+            </button>
+            <button
+              type="button"
+              data-testid="lightbox-fullscreen-btn"
+              class="rounded-lg px-2 py-1 text-xs text-slate-200 hover:bg-slate-700"
+              title="전체화면 (F)"
+              aria-label="전체화면"
+              @click="toggleFullscreen"
+            >
+              <i :class="isFullscreen ? 'fa-solid fa-compress text-xs' : 'fa-solid fa-expand text-xs'"></i>
             </button>
           </div>
 
@@ -766,7 +823,7 @@ onBeforeUnmount(() => {
         <!-- Photo Canvas (touch/pinch/pan scoped to canvas only) -->
         <section
           data-testid="lightbox-photo-stage"
-          class="relative flex flex-1 items-center justify-center overflow-hidden bg-black p-2 sm:p-4 select-none touch-none"
+          class="rotatable-media-stage relative flex flex-1 items-center justify-center overflow-hidden bg-black p-2 sm:p-4 select-none touch-none"
           @wheel="onWheelZoom"
           @touchstart="onTouchStart"
           @touchmove.prevent="onTouchMove"
@@ -832,9 +889,7 @@ onBeforeUnmount(() => {
             draggable="false"
             class="max-h-full max-w-full object-contain transition-transform duration-150"
             :class="zoomScale > 1.05 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'"
-            :style="{
-              transform: `translate(${panX}px, ${panY}px) scale(${zoomScale}) rotate(${rotationDeg}deg)`,
-            }"
+            :style="lightboxImageStyle"
             @click="handleImageTap"
             @load="onImageLoad"
             @error="onImageError"
@@ -946,8 +1001,26 @@ onBeforeUnmount(() => {
           <button type="button" class="rounded-lg px-2 py-1 text-slate-200" title="확대" @click="zoomIn">
             <i class="fa-solid fa-magnifying-glass-plus"></i>
           </button>
-          <button type="button" class="rounded-lg px-2 py-1 text-slate-200" title="회전" @click="rotateRight">
+          <button
+            type="button"
+            data-testid="lightbox-rotate-btn-mobile"
+            class="inline-flex items-center gap-1 rounded-lg px-2 py-1"
+            :class="rotationDeg !== 0 ? 'bg-blue-600/30 text-blue-300' : 'text-slate-200'"
+            title="회전"
+            @click="rotateRight"
+          >
             <i class="fa-solid fa-rotate-right"></i>
+            <span v-if="rotationDeg !== 0" class="font-mono text-[10px]">{{ rotationDeg }}°</span>
+          </button>
+          <button
+            type="button"
+            data-testid="lightbox-fullscreen-btn-mobile"
+            class="rounded-lg px-2 py-1 text-slate-200"
+            title="전체화면"
+            aria-label="전체화면"
+            @click="toggleFullscreen"
+          >
+            <i :class="isFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
           </button>
         </div>
 
@@ -996,3 +1069,17 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.player-fullscreen-shell:fullscreen,
+.player-fullscreen-shell:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000000;
+}
+
+.rotatable-media-stage {
+  container-type: size;
+}
+</style>

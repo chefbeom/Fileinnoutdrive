@@ -922,4 +922,148 @@ describe("Modal playback, ordering & mobile touch guarantees", () => {
       vi.useRealTimers();
     }
   });
+
+  it("supports 90-degree rotation in fullscreen and inline modes for videos and images across all three viewers", async () => {
+    const videoItem = {
+      id: "901",
+      name: "rotate-video.mp4",
+      extension: "mp4",
+      mediaKind: "video",
+      downloadUrl: "/api/file/preview/901",
+      sizeBytes: 5 * 1024 * 1024,
+      sizeLabel: "5 MB",
+      folderPathLabel: "홈 / 영상",
+      durationSeconds: 60,
+    };
+    const imageItem = {
+      id: "902",
+      name: "rotate-photo.jpg",
+      extension: "jpg",
+      mediaKind: "image",
+      downloadUrl: "/api/file/preview/902",
+      dayLabel: "12월 5일",
+      sizeLabel: "2 MB",
+      folderPathLabel: "홈 / 사진",
+    };
+    const imageItem2 = {
+      ...imageItem,
+      id: "903",
+      name: "rotate-photo-2.jpg",
+      downloadUrl: "/api/file/preview/903",
+    };
+    storeState.candidateVideoById.set("901", videoItem);
+    storeState.candidatePhotoById.set("902", imageItem);
+    storeState.candidatePhotoById.set("903", imageItem2);
+
+    // 1. MediaTheaterModal: video rotation + R key + reset on item switch + image fullscreen/rotate
+    const theaterWrapper = mount(MediaTheaterModal, {
+      props: { videoId: "901", playlistIds: ["901", "902"] },
+      attachTo: document.body,
+    });
+    const root = new DOMWrapper(document.body);
+    try {
+      await nextTick();
+      expect(theaterWrapper.html()).not.toContain("backdrop-blur");
+
+      const rotateBtn = root.get("[data-testid='theater-rotate-btn']");
+      await rotateBtn.trigger("click");
+      await nextTick();
+      let videoStyle = root.get("video").attributes("style") || "";
+      expect(videoStyle).toContain("rotate(90deg)");
+      expect(videoStyle).toContain("max-width: none");
+      expect(videoStyle).toContain("max-height: none");
+
+      // Keyboard R increments to 180deg
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));
+      await nextTick();
+      videoStyle = root.get("video").attributes("style") || "";
+      expect(videoStyle).toContain("rotate(180deg)");
+
+      // Switching item resets rotation to 0 and exposes image fullscreen + rotate bar
+      await theaterWrapper.setProps({ videoId: "902" });
+      await nextTick();
+      const imageShell = root.get("[data-testid='theater-image-shell']").element;
+      expect(root.find("[data-testid='theater-image-shell'] .rotatable-media-stage").exists()).toBe(true);
+      const imageReqFs = vi.fn().mockResolvedValue(undefined);
+      imageShell.requestFullscreen = imageReqFs;
+
+      await root.get("[data-testid='theater-image-fullscreen-btn']").trigger("click");
+      expect(imageReqFs).toHaveBeenCalledTimes(1);
+
+      await root.get("[data-testid='theater-image-rotate-btn']").trigger("click");
+      await nextTick();
+      const imgStyle = root.get("[data-testid='theater-image-shell'] img").attributes("style") || "";
+      expect(imgStyle).toContain("rotate(90deg)");
+    } finally {
+      Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+      theaterWrapper.unmount();
+    }
+
+    // 2. FilePreviewModal: video rotate + image fullscreen + rotate without backdrop-blur
+    const previewWrapper = mount(FilePreviewModal, {
+      props: { file: videoItem, files: [videoItem, imageItem] },
+      attachTo: document.body,
+    });
+    try {
+      await nextTick();
+      expect(previewWrapper.html()).not.toContain("backdrop-blur");
+
+      await root.get("[data-testid='preview-rotate-btn']").trigger("click");
+      await nextTick();
+      const previewVideoStyle = root.get("video").attributes("style") || "";
+      expect(previewVideoStyle).toContain("rotate(90deg)");
+      expect(previewVideoStyle).toContain("max-width: none");
+
+      // Switch to image file -> resets rotation, exposes image fullscreen + rotate
+      await previewWrapper.setProps({ file: imageItem });
+      await nextTick();
+      expect(previewWrapper.html()).not.toContain("backdrop-blur");
+
+      const previewImgEl = root.get("[data-testid='preview-image-stage'] img");
+      expect(previewImgEl.attributes("style") || "").not.toContain("rotate(90deg)");
+
+      const previewImgShell = root.get("[data-testid='preview-image-shell']").element;
+      const previewImgReqFs = vi.fn().mockResolvedValue(undefined);
+      previewImgShell.requestFullscreen = previewImgReqFs;
+
+      await root.get("[data-testid='preview-image-fullscreen-btn']").trigger("click");
+      expect(previewImgReqFs).toHaveBeenCalledTimes(1);
+
+      await root.get("[data-testid='preview-image-rotate-btn']").trigger("click");
+      await nextTick();
+      expect(root.get("[data-testid='preview-image-stage'] img").attributes("style") || "").toContain("rotate(90deg)");
+    } finally {
+      Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+      previewWrapper.unmount();
+    }
+
+    // 3. PhotoLightboxModal: fullscreen target + 90-deg rotate + resets on navigation
+    const lightboxWrapper = mount(PhotoLightboxModal, {
+      props: { photoId: "902", poolIds: ["902", "903"] },
+      attachTo: document.body,
+    });
+    try {
+      await nextTick();
+      const lightboxShell = root.get("[data-testid='lightbox-shell']").element;
+      expect(root.get("[data-testid='lightbox-photo-stage']").classes()).toContain("rotatable-media-stage");
+      const lightboxReqFs = vi.fn().mockResolvedValue(undefined);
+      lightboxShell.requestFullscreen = lightboxReqFs;
+
+      await root.get("[data-testid='lightbox-fullscreen-btn']").trigger("click");
+      expect(lightboxReqFs).toHaveBeenCalledTimes(1);
+
+      await root.get("[data-testid='lightbox-rotate-btn']").trigger("click");
+      await nextTick();
+      const lbImgStyle = root.get("[data-testid='lightbox-photo-stage'] img").attributes("style") || "";
+      expect(lbImgStyle).toContain("rotate(90deg)");
+
+      // Navigating next resets rotation
+      await root.get("[data-testid='lightbox-next-btn']").trigger("click");
+      await nextTick();
+      expect(root.get("[data-testid='lightbox-photo-stage'] img").attributes("style") || "").toContain("rotate(0deg)");
+    } finally {
+      Object.defineProperty(document, "fullscreenElement", { value: null, configurable: true });
+      lightboxWrapper.unmount();
+    }
+  });
 });

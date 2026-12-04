@@ -51,6 +51,14 @@ video:not([controls])::-webkit-media-controls-overlay-play-button {
   background: #000000;
 }
 
+.rotatable-media-stage {
+  container-type: size;
+}
+
+.rotatable-media-content {
+  transition: transform 0.2s ease;
+}
+
 .fullscreen-controls-dock {
   position: absolute;
   left: 0;

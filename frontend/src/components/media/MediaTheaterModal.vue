@@ -17,6 +17,15 @@ import {
 } from "@/utils/fileMediaUrl.js";
 import { ModalBackHistoryManager, safeExitFullscreen, safePauseMedia } from "@/utils/modalBackHistory.js";
 import {
+  buildRotatedImageStyle,
+  buildRotatedVideoStyle,
+  exitDocumentFullscreen,
+  getFullscreenElement,
+  nextRotationDeg,
+  requestElementFullscreen,
+  tryUnlockScreenOrientation,
+} from "@/utils/fullscreenRotation.js";
+import {
   FULLSCREEN_CONTROLS_HIDE_MS,
   PLAYBACK_RATE_OPTIONS,
   isTheaterInputTarget,
@@ -44,6 +53,7 @@ const router = useRouter();
 const mediaPhotoStore = useMediaPhotoStore();
 
 const theaterPlayerShellRef = ref(null);
+const theaterImageShellRef = ref(null);
 const videoRef = ref(null);
 const subtitleInputRef = ref(null);
 const isPlaying = ref(false);
@@ -54,6 +64,11 @@ const duration = ref(0);
 const isFullscreen = ref(false);
 const isIosNativeFullscreen = ref(false);
 const isFullscreenControlsVisible = ref(true);
+const mediaRotationDeg = ref(0);
+const videoRotationStyle = computed(() =>
+  isIosNativeFullscreen.value ? {} : buildRotatedVideoStyle(mediaRotationDeg.value)
+);
+const imageRotationStyle = computed(() => buildRotatedImageStyle(mediaRotationDeg.value));
 const isStageOverlayVisible = ref(false);
 const isControlsTouchActive = ref(false);
 const isControlsHovered = ref(false);
@@ -716,7 +731,8 @@ const syncNativeFullscreen = () => {
   }
   const iosNative = Boolean(videoRef.value?.webkitDisplayingFullscreen);
   isIosNativeFullscreen.value = iosNative;
-  isFullscreen.value = Boolean(document.fullscreenElement || document.webkitFullscreenElement || iosNative);
+  isFullscreen.value = Boolean(getFullscreenElement() || iosNative);
+  tryUnlockScreenOrientation();
   if (isFullscreen.value && !iosNative) {
     revealTheaterFullscreenControls();
   } else {
@@ -728,6 +744,11 @@ const syncNativeFullscreen = () => {
     isVolumeDragging.value = false;
     isFullscreenControlsVisible.value = true;
   }
+};
+
+const rotateMediaRight = () => {
+  mediaRotationDeg.value = nextRotationDeg(mediaRotationDeg.value);
+  revealTheaterFullscreenControls();
 };
 
 const onPlay = () => {
@@ -931,34 +952,15 @@ const toggleMute = () => {
 };
 
 const toggleFullscreen = () => {
-  const shellEl = theaterPlayerShellRef.value;
-  const videoEl = videoRef.value;
+  const shellEl = isImageItem.value ? theaterImageShellRef.value : theaterPlayerShellRef.value;
+  const videoEl = isImageItem.value ? null : videoRef.value;
   if (!shellEl && !videoEl) return;
-  if (document.fullscreenElement || document.webkitFullscreenElement) {
-    if (document.exitFullscreen) {
-      document
-        .exitFullscreen()
-        .then(() => syncNativeFullscreen())
-        .catch(() => {});
-    } else if (document.webkitExitFullscreen) {
-      document.webkitExitFullscreen();
-      syncNativeFullscreen();
-    }
+  if (getFullscreenElement()) {
+    void exitDocumentFullscreen().then(() => syncNativeFullscreen());
     return;
   }
   const fullscreenTarget = shellEl || videoEl;
-  if (fullscreenTarget?.requestFullscreen) {
-    fullscreenTarget
-      .requestFullscreen()
-      .then(() => syncNativeFullscreen())
-      .catch(() => {});
-  } else if (fullscreenTarget?.webkitRequestFullscreen) {
-    fullscreenTarget.webkitRequestFullscreen();
-    syncNativeFullscreen();
-  } else if (videoEl?.webkitEnterFullscreen) {
-    // iOS Safari video fullscreen support
-    videoEl.webkitEnterFullscreen();
-  }
+  void requestElementFullscreen(fullscreenTarget, videoEl).then(() => syncNativeFullscreen());
 };
 
 const playPlaylistIndex = (index) => {
@@ -1114,10 +1116,11 @@ const handleKeydown = (event) => {
       toggleMute();
     }
   } else if (event.key === "f" || event.key === "F") {
-    if (!isImageItem.value) {
-      event.preventDefault();
-      toggleFullscreen();
-    }
+    event.preventDefault();
+    toggleFullscreen();
+  } else if (event.key === "r" || event.key === "R") {
+    event.preventDefault();
+    rotateMediaRight();
   }
 };
 
@@ -1158,6 +1161,7 @@ watch(
       bufferedPercent.value = 0;
       isFullscreen.value = false;
       isIosNativeFullscreen.value = false;
+      mediaRotationDeg.value = 0;
       clearTheaterFullscreenHideTimer();
       hideTheaterStageOverlay();
       isControlsTouchActive.value = false;
@@ -1202,6 +1206,7 @@ watch(
       bufferedPercent.value = 0;
       isFullscreen.value = false;
       isIosNativeFullscreen.value = false;
+      mediaRotationDeg.value = 0;
       clearTheaterFullscreenHideTimer();
       hideTheaterStageOverlay();
       isControlsTouchActive.value = false;
@@ -1459,36 +1464,107 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Image Item in Collection -->
-          <div v-else-if="isImageItem" class="relative flex min-h-0 flex-1 w-full flex-col items-center justify-center">
-            <button
-              v-if="hasPrevItem"
-              type="button"
-              data-testid="theater-image-prev"
-              class="absolute left-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-slate-900/90 text-white shadow-xl transition hover:bg-blue-600 sm:left-4"
-              title="이전 항목 (←)"
-              aria-label="이전 항목"
-              @click.stop="playPlaylistIndex(currentIndex - 1)"
+          <div
+            v-else-if="isImageItem"
+            ref="theaterImageShellRef"
+            data-testid="theater-image-shell"
+            class="player-fullscreen-shell relative flex min-h-0 flex-1 w-full flex-col items-center justify-center"
+            :class="isFullscreen ? 'h-full overflow-hidden bg-black' : ''"
+          >
+            <div
+              class="rotatable-media-stage relative flex min-h-0 flex-1 w-full items-center justify-center overflow-hidden"
             >
-              <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <img
-              :key="`${currentItem.id}:${streamRetryCount}:${refreshedStreamUrl}`"
-              :src="streamUrl"
-              :alt="currentItem.name"
-              class="max-h-full max-w-full rounded-2xl object-contain shadow-2xl"
-              @error="onVideoError"
-            />
-            <button
-              v-if="hasNextItem"
-              type="button"
-              data-testid="theater-image-next"
-              class="absolute right-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-slate-900/90 text-white shadow-xl transition hover:bg-blue-600 sm:right-4"
-              title="다음 항목 (→)"
-              aria-label="다음 항목"
-              @click.stop="playPlaylistIndex(currentIndex + 1)"
+              <button
+                v-if="hasPrevItem"
+                type="button"
+                data-testid="theater-image-prev"
+                class="absolute left-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-slate-900/90 text-white shadow-xl transition hover:bg-blue-600 sm:left-4"
+                title="이전 항목 (←)"
+                aria-label="이전 항목"
+                @click.stop="playPlaylistIndex(currentIndex - 1)"
+              >
+                <i class="fa-solid fa-chevron-left"></i>
+              </button>
+              <img
+                :key="`${currentItem.id}:${streamRetryCount}:${refreshedStreamUrl}`"
+                :src="streamUrl"
+                :alt="currentItem.name"
+                class="rotatable-media-content max-h-full max-w-full rounded-2xl object-contain shadow-2xl cursor-pointer"
+                :style="imageRotationStyle"
+                @dblclick="toggleFullscreen"
+                @error="onVideoError"
+              />
+              <button
+                v-if="hasNextItem"
+                type="button"
+                data-testid="theater-image-next"
+                class="absolute right-2 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-slate-900/90 text-white shadow-xl transition hover:bg-blue-600 sm:right-4"
+                title="다음 항목 (→)"
+                aria-label="다음 항목"
+                @click.stop="playPlaylistIndex(currentIndex + 1)"
+              >
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+
+            <!-- Image Item Quick Bar (Prev/Next + Rotate + Fullscreen) -->
+            <div
+              data-testid="theater-image-controls"
+              class="flex shrink-0 flex-wrap items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/95 px-3 py-1.5 text-xs"
+              :class="isFullscreen ? 'fullscreen-controls-dock w-fit shadow-2xl' : 'mt-2'"
             >
-              <i class="fa-solid fa-chevron-right"></i>
-            </button>
+              <template v-if="playlistItems.length > 1">
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-3 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
+                  :disabled="!hasPrevItem"
+                  @click="playPlaylistIndex(currentIndex - 1)"
+                >
+                  <i class="fa-solid fa-backward-step"></i>
+                  <span>이전</span>
+                </button>
+                <span class="font-mono text-[11px] font-bold text-slate-300">
+                  {{ currentIndex + 1 }} / {{ playlistItems.length }}
+                </span>
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-3 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
+                  :disabled="!hasNextItem"
+                  @click="playPlaylistIndex(currentIndex + 1)"
+                >
+                  <span>다음</span>
+                  <i class="fa-solid fa-forward-step"></i>
+                </button>
+              </template>
+
+              <button
+                type="button"
+                data-testid="theater-image-rotate-btn"
+                class="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                :class="
+                  mediaRotationDeg !== 0
+                    ? 'border-blue-500/50 bg-blue-500/20 text-blue-300'
+                    : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                "
+                title="화면 90도 회전 (R)"
+                aria-label="화면 회전"
+                @click="rotateMediaRight"
+              >
+                <i class="fa-solid fa-rotate-right"></i>
+                <span v-if="mediaRotationDeg !== 0" class="text-[11px] font-mono">{{ mediaRotationDeg }}°</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="theater-image-fullscreen-btn"
+                class="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1.5 font-bold text-slate-200 transition-colors hover:bg-slate-700"
+                title="전체화면 (F)"
+                aria-label="전체화면"
+                @click="toggleFullscreen"
+              >
+                <i :class="isFullscreen ? 'fa-solid fa-compress' : 'fa-solid fa-expand'"></i>
+              </button>
+            </div>
           </div>
 
           <!-- Video Streaming Element + Persistent Dock Shell (Container Fullscreen Target) -->
@@ -1502,8 +1578,11 @@ onBeforeUnmount(() => {
           >
             <div
               v-if="streamUrl"
-              class="relative flex min-h-0 flex-1 w-full items-center justify-center overflow-hidden bg-black isolate [transform:translateZ(0)]"
-              :class="isFullscreen ? 'max-w-none rounded-none' : 'max-w-6xl rounded-2xl'"
+              class="rotatable-media-stage relative flex min-h-0 flex-1 w-full items-center justify-center overflow-hidden bg-black isolate"
+              :class="[
+                isFullscreen ? 'max-w-none rounded-none' : 'max-w-6xl rounded-2xl',
+                mediaRotationDeg === 0 && '[transform:translateZ(0)]',
+              ]"
             >
               <video
                 ref="videoRef"
@@ -1513,7 +1592,9 @@ onBeforeUnmount(() => {
                 playsinline
                 webkit-playsinline
                 preload="auto"
-                class="max-h-full max-w-full w-full h-full bg-black object-contain shadow-2xl [transform:translateZ(0)] cursor-pointer"
+                class="rotatable-media-content max-h-full max-w-full w-full h-full bg-black object-contain shadow-2xl cursor-pointer"
+                :class="mediaRotationDeg === 0 ? '[transform:translateZ(0)]' : ''"
+                :style="videoRotationStyle"
                 @click="handleTheaterVideoClick"
                 @dblclick="toggleFullscreen"
                 @loadedmetadata="onLoadedMetadata"
@@ -1835,6 +1916,24 @@ onBeforeUnmount(() => {
                     </span>
                   </button>
 
+                  <!-- Rotate Toggle -->
+                  <button
+                    type="button"
+                    data-testid="theater-rotate-btn"
+                    class="inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl border px-2.5 py-1.5 font-bold transition-colors"
+                    :class="
+                      mediaRotationDeg !== 0
+                        ? 'border-blue-500/50 bg-blue-500/20 text-blue-300'
+                        : 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                    "
+                    title="화면 90도 회전 (R)"
+                    aria-label="화면 회전"
+                    @click="rotateMediaRight"
+                  >
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span v-if="mediaRotationDeg !== 0" class="text-[11px] font-mono">{{ mediaRotationDeg }}°</span>
+                  </button>
+
                   <!-- Fullscreen Toggle -->
                   <button
                     type="button"
@@ -1849,34 +1948,6 @@ onBeforeUnmount(() => {
                 </div>
               </div>
             </div>
-          </div>
-
-          <!-- Image Item Prev/Next Quick Bar on Mobile & Desktop -->
-          <div
-            v-if="!playbackError && isImageItem && playlistItems.length > 1"
-            class="mt-2 flex shrink-0 items-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 px-3 py-1.5 text-xs"
-          >
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-3 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
-              :disabled="!hasPrevItem"
-              @click="playPlaylistIndex(currentIndex - 1)"
-            >
-              <i class="fa-solid fa-backward-step"></i>
-              <span>이전</span>
-            </button>
-            <span class="font-mono text-[11px] font-bold text-slate-300">
-              {{ currentIndex + 1 }} / {{ playlistItems.length }}
-            </span>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 rounded-xl bg-slate-800 px-3 py-1.5 font-bold text-slate-200 transition hover:bg-slate-700 disabled:opacity-40"
-              :disabled="!hasNextItem"
-              @click="playPlaylistIndex(currentIndex + 1)"
-            >
-              <span>다음</span>
-              <i class="fa-solid fa-forward-step"></i>
-            </button>
           </div>
         </section>
 
